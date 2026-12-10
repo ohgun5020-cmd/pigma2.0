@@ -443,6 +443,12 @@ if (Test-Path $fontPostScriptMapBuilder) {
 }
 
 $bundle = [System.IO.File]::ReadAllText($source, [System.Text.Encoding]::UTF8)
+# A marked artboard row can exceed the ordinary area threshold even though
+# every child is a small, independently editable frame.
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'if(ir(s,l.containsHeavyEffects))return await fr(e,t,r,o,n,i,l);let u=lt(s,l.containsHeavyEffects);' `
+  -Replace 'let artboardExport=typeof globalThis!=="undefined"&&typeof globalThis.pigerHasActiveArtboardExport==="function"&&globalThis.pigerHasActiveArtboardExport(e);if(!artboardExport&&ir(s,l.containsHeavyEffects))return await fr(e,t,r,o,n,i,l);let u=!artboardExport&&lt(s,l.containsHeavyEffects);' `
+  -ExpectedCount 1 -Label 'PSD artboard export area guard'
 
 $bundle = Replace-Exact `
   -Text $bundle `
@@ -612,7 +618,7 @@ if ($bundle.Contains($runtimeCacheRefreshFind)) {
 }
 
 $exportCancelHelperFind = 'function N(e){S.postToUi(e)}'
-$exportCancelHelperReplace = 'function N(e){S.postToUi(e)}function pigerExportCancelMessage(){return w(P.locale,"PSD \uB9CC\uB4E4\uAE30\uB97C \uCDE8\uC18C\uD588\uC2B5\uB2C8\uB2E4.")}function pigerCancelActiveExport(){var e;let t=be;if(!t)return;t.cancelRequested=!0,t.cancelNotified=!0,be=null,Qe(),le();let r=pigerExportCancelMessage();N({type:"export-error",message:r,cancelled:!0}),(e=S.notify)==null||e.call(S,r)}function pigerExportWasCancelled(e){return!!(e&&e.cancelRequested)}function pigerCleanupCancelledExport(e,t=null){try{t&&qe(t)}catch(r){}Qe(),le();return!0}'
+$exportCancelHelperReplace = 'function N(e){S.postToUi(typeof globalThis!=="undefined"&&typeof globalThis.pigerArtboardExportMessage==="function"?globalThis.pigerArtboardExportMessage(e):e)}function pigerExportCancelMessage(){return w(P.locale,"PSD \uB9CC\uB4E4\uAE30\uB97C \uCDE8\uC18C\uD588\uC2B5\uB2C8\uB2E4.")}function pigerCancelActiveExport(){var e;let t=be;if(!t)return;t.cancelRequested=!0,t.cancelNotified=!0,be=null,Qe(),le();let r=pigerExportCancelMessage();N({type:"export-error",message:r,cancelled:!0}),(e=S.notify)==null||e.call(S,r)}function pigerExportWasCancelled(e){return!!(e&&e.cancelRequested)}function pigerCleanupCancelledExport(e,t=null){try{t&&qe(t)}catch(r){}Qe(),le();return!0}'
 if ($bundle.Contains($exportCancelHelperFind)) {
   $bundle = Replace-Exact `
     -Text $bundle `

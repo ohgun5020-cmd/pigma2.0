@@ -37,6 +37,19 @@
   ]);
   const PIGER_EXPORT_TEMP_NODE_NAME_SET = new Set(PIGER_EXPORT_TEMP_NODE_NAMES);
   let activeEditableSegmentSession = null;
+  let activeArtboardExports = new Map();
+
+  globalScope.pigerHasActiveArtboardExport = node => {
+    const plan = activeArtboardExports.get(node.name);
+    return !!plan && plan.rootId === node.id;
+  };
+  globalScope.pigerArtboardExportMessage = message => {
+    const decorated = addArtboardExportMetadata(message);
+    if (message && (message.type === "export-finished" || message.type === "export-error")) {
+      activeArtboardExports.clear();
+    }
+    return decorated;
+  };
 
   if (typeof originalOnMessage !== "function") {
     return;
@@ -67,6 +80,18 @@
 
     if (normalizedMessage.type === "request-export") {
       cleanupExportMemory("before-export");
+      activeArtboardExports.clear();
+      try {
+        activeArtboardExports = planArtboardExports(figma.currentPage.selection || []);
+      } catch (error) {
+        figma.ui.postMessage({ type: "export-error", message: error.message });
+        return;
+      }
+
+      if (activeArtboardExports.size) {
+        normalizedMessage.includeCompositePng = true;
+        return originalOnMessage(normalizedMessage);
+      }
 
       const segmentPlan = getLongEditableSegmentPlan(normalizedMessage);
       if (segmentPlan && normalizedMessage.longEditableSegmentConsent !== true) {
@@ -86,6 +111,59 @@
 
     return originalOnMessage(normalizedMessage);
   };
+
+  function isArtboardExportRoot(node) {
+    return !!node && (node.type === "FRAME" || node.type === "GROUP") && node.name.endsWith("-psd");
+  }
+
+  function planArtboardExports(selection) {
+    const plans = new Map();
+    for (const root of selection.filter(isArtboardExportRoot)) {
+      if (selection.filter(node => node.name === root.name).length > 1) {
+        throw new Error("Give each selected -psd export a unique name.");
+      }
+      const bounds = root.absoluteBoundingBox;
+      const children = root.children.filter(node => node.visible);
+      if (!bounds || !children.length || children.some(node => node.type !== "FRAME" || !node.absoluteBoundingBox)) {
+        throw new Error('"' + root.name + '" needs visible frames directly inside it for PSD artboard export.');
+      }
+
+      const width = Math.round(bounds.width);
+      const height = Math.round(bounds.height);
+      const boards = children.map(node => {
+        const child = node.absoluteBoundingBox;
+        const left = Math.round(child.x - bounds.x);
+        const top = Math.round(child.y - bounds.y);
+        const right = Math.round(child.x + child.width - bounds.x);
+        const bottom = Math.round(child.y + child.height - bounds.y);
+        if (left < 0 || top < 0 || right > width || bottom > height || right <= left || bottom <= top) {
+          throw new Error('"' + node.name + '" must fit inside "' + root.name + '" with positive width and height.');
+        }
+        return { id: node.id, name: node.name, rect: { left, top, right, bottom } };
+      });
+      plans.set(root.name, { rootId: root.id, width, height, boards });
+    }
+    return plans;
+  }
+
+  function addArtboardExportMetadata(message) {
+    if (message && message.type === "export-root-ready") {
+      const payload = message.payload;
+      const artboardPlan = payload && activeArtboardExports.get(payload.rootName);
+      if (artboardPlan) {
+        return Object.assign({}, message, { payload: Object.assign({}, payload, { artboardPlan }) });
+      }
+    }
+
+    if (message && message.type === "selection-state" && message.state && message.state.ready) {
+      const selection = figma.currentPage.selection || [];
+      if (selection.length === 1 && isArtboardExportRoot(selection[0])) {
+        const count = selection[0].children.filter(node => node.visible && node.type === "FRAME").length;
+        return Object.assign({}, message, { state: Object.assign({}, message.state, { psdArtboardCount: count }) });
+      }
+    }
+    return message;
+  }
 
   function isExportMessage(message) {
     return !!message && (message.type === "request-export" || message.type === "request-next-export-root");
