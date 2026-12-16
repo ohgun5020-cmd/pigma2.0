@@ -16,15 +16,15 @@
       "https://api.openai.com",
       "https://generativelanguage.googleapis.com",
       "https://pigerplugin.com",
+      "https://api.figma.com",
       "https://pub-8e2f2ec9d22c4c97b52fe244b86bc4cf.r2.dev",
       "https://cc-api-behance.adobe.io",
       "https://stock.adobe.io",
       "https://colorhunt.co"
     ],
     "devAllowedDomains": [
-      "http://localhost:3000",
-      "http://localhost:3847"
+      "http://localhost:3000"
     ],
-    "reasoning": "Reads frame geometry and copies user-selected comments via the Figma REST API, calls user-configured AI APIs, reads PIGER web account plan status, fetches design reference/color palette data, and can load externally hosted PDF.js and Ghostscript import assets."
+    "reasoning": "Uses pigerplugin.com for Figma OAuth and api.figma.com to read frame geometry and copy selected comments and replies, calls user-configured AI APIs, reads PIGER web account plan status, fetches design reference/color palette data, and can load externally hosted PDF.js and Ghostscript import assets."
   }
 }

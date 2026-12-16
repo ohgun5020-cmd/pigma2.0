@@ -5,8 +5,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const test = require("node:test");
-const crypto = require("node:crypto");
-const createServer = require("./comment-copy-oauth");
+const clipKey = "piger:comment-clipboard:v3";
+const connectUrl = "https://pigerplugin.com/api/plugin/figma/authorize?request=" + "a".repeat(43);
+const testTicket = "b".repeat(43);
 const runtime = fs.readFileSync(path.join(__dirname, "copy-frame-comments.js"), "utf8").trim();
 const source = "https://www.figma.com/design/source/test?node-id=1-2";
 const target = "https://www.figma.com/file/target/test?node-id=3%3A4";
@@ -24,7 +25,7 @@ const reply = (id, text, time) => ({
 });
 const success = data => ({ status: 200, ok: true, json: async () => data });
 
-function fixture(storage = new Map(), clips = new Map()) {
+function fixture(storage = new Map()) {
   const events = [], requests = [], posts = [];
   const from = frame("1:2", -100, 10, 200, 100, [frame("1:3", -75, 35, 60, 60)]);
   const to = frame("3:4", 800, -150, 100, 200);
@@ -42,7 +43,7 @@ function fixture(storage = new Map(), clips = new Map()) {
       root("16", anchor("0:1", 400, 400))
     ],
     nodes: { "3:4": to },
-    storage, clips, listeners: {}, figma: {
+    storage, oauth: [], listeners: {}, figma: {
       on: (type, handler) => { state.listeners[type] = handler; },
       openExternal: () => {},
       root: { children: [page] },
@@ -59,22 +60,15 @@ function fixture(storage = new Map(), clips = new Map()) {
     const req = new URL(url);
     const key = req.pathname.split("/")[3];
     const post = options.body && JSON.parse(options.body);
-    if (req.origin === "http://localhost:3847" && !req.pathname.startsWith("/v1/files/")) {
-      const ticket = (options.headers.Authorization || "").replace(/^Bearer /, "");
-      if (req.pathname === "/start") return success({ url: "https://www.figma.com/oauth?client_id=test", ticket: "test" });
-      if (req.pathname === "/result" || req.pathname === "/restore") {
-        return success({ expiresAt: Date.now() + 3600000, sealed: "encrypted" });
-      }
-      if (req.pathname === "/clip" && post) {
-        const id = "test-clip-" + (clips.size + 1);
-        post.summary.expiresAt = Date.now() + 3600000;
-        clips.set(id, post);
-        return success({ id, expiresAt: post.summary.expiresAt });
-      }
-      if (req.pathname === "/clip" && clips.has(ticket)) return success(clips.get(ticket).summary);
-      if (req.pathname === "/discard") {
-        clips.delete(ticket);
-        return { ok: true, status: 204 };
+    if (req.origin === "https://pigerplugin.com") {
+      state.oauth.push({ url, method: options.method });
+      assert.equal(options.body, undefined);
+      assert.equal(options.headers["X-Piger-Plugin"], "comment-copy");
+      if (state.authIntercept) return state.authIntercept(req);
+      if (req.pathname === "/api/plugin/figma/start") return success({ url: connectUrl, ticket: testTicket, display: "234567" });
+      if (req.pathname === "/api/plugin/figma/result" || req.pathname === "/api/plugin/figma/restore") {
+        assert.equal(options.headers.Authorization, "Bearer " + (req.pathname.endsWith("/restore") ? "encrypted" : testTicket));
+        return success({ expiresAt: Date.now() + 3600000, sealed: "encrypted", owner: "test-user", token });
       }
       return { status: 404 };
     }
@@ -83,7 +77,9 @@ function fixture(storage = new Map(), clips = new Map()) {
       const result = await state.intercept({ url, options, post, key });
       if (result) return result;
     }
-    if (req.origin !== "http://localhost:3847") throw Error("Unexpected host");
+    assert.equal(req.origin, "https://api.figma.com");
+    assert.equal(options.headers.Authorization, "Bearer " + token);
+    if (post) assert.equal(options.headers["Content-Type"], "application/json");
     if (post) {
       const item = { id: String(500 + posts.length), ...post, parent_id: post.comment_id };
       posts.push(item);
@@ -123,7 +119,9 @@ test("the generated plugin contains the source, accepts other messages, and requ
   assert.doesNotMatch(runtime, /getImageByHash|createImage|loadFontAsync|createFrame|createSection|\.clone\(|getStyledTextSegments|\/layers\b|\/image\//);
   assert.ok(!runtime.includes("X-Figma-Token"));
   assert.ok(!fs.readFileSync(path.join(__dirname, "ui.html"), "utf8").includes("ccToken"));
-  assert.ok(manifest.networkAccess.devAllowedDomains.includes("http://localhost:3847"));
+  assert.ok(manifest.networkAccess.allowedDomains.includes("https://api.figma.com"));
+  assert.ok(manifest.networkAccess.allowedDomains.includes("https://pigerplugin.com"));
+  assert.doesNotMatch(runtime, /localhost|127\.0\.0\.1|client_secret/);
   assert.ok(!runtime.includes("access_token"));
   const f = fixture();
   assert.equal(await f.figma.ui.onmessage({ type: "other" }), "other");
@@ -164,7 +162,7 @@ test("read-only preview maps nested regions and filters foreign pins, then posts
   assert.deepEqual(f.posts.map(item => item.message), ["[김민 · #10] 첫 줄\n두 번째 줄", "[Yu] 먼저", "[Yu] 나중"]);
   assert.ok(f.posts.slice(1).every(item => item.comment_id === "500" && !item.client_meta));
   assert.ok(f.requests.filter(r => r.post).every(r => r.key === "target" && r.options.method === "POST"));
-  assert.ok(f.requests.every(r => r.options.headers.Authorization === "Bearer encrypted"));
+  assert.ok(f.requests.every(r => r.options.headers.Authorization === "Bearer " + token));
   assert.ok(!JSON.stringify(f.events).includes(token));
   assert.equal((await f.copy(revision, ["10"])).payload.code, "stale");
   await f.do("disconnect");
@@ -246,7 +244,7 @@ test("retry a short rate limit once the wait expires, never retry an ambiguous n
     }
   };
   const second = await f.copy((await f.load()).payload.revision, ["13"]);
-  assert.equal(second.payload.code, "offline");
+  assert.equal(second.payload.code, "network");
   assert.equal(attempts, 1);
 });
 
@@ -263,67 +261,25 @@ test("cancellation prevents later POSTs, and authorization failure clears creden
   assert.equal((await f.do("preview", { source, target })).payload.code, "signin");
 });
 
-test("OAuth handoff validates state, exchanges with PKCE and gives the plugin a single-use result", async () => {
-  let exchange;
-  let upstream;
-  const server = createServer("test-id", "test-secret", async (url, options) => {
-    exchange = { url, options };
-    if (upstream) return upstream;
-    return success({ access_token: token });
-  });
-  const call = (url, headers = {}, method = "GET") => new Promise(resolve => {
-    const req = { method, headers: { host: "localhost:3847", ...headers }, url };
-    server.emit("request", req, {
-      setHeader() {},
-      writeHead(status) { this.status = status; },
-      end(body) { resolve({ status: this.status, body }); }
-    });
-  });
-  assert.equal((await call("/start", { origin: "https://example.com" }, "POST")).status, 403);
-  assert.equal((await call("/start", {}, "POST")).status, 404);
-  const start = await call("/start", { "x-piger-plugin": "comment-copy" }, "POST");
-  const { url, ticket } = JSON.parse(start.body);
-  const params = new URL(url).searchParams;
-  const state = params.get("state");
-  const poll = () => call("/result", { authorization: "Bearer " + ticket });
-  assert.ok(state && state !== ticket && !url.includes(ticket));
-  assert.ok(!start.body.includes("test-secret"));
-  assert.equal((await call("/callback?code=synthetic&state=wrong")).status, 400);
-  assert.equal((await poll()).status, 202);
-  const callback = "/callback?code=synthetic&state=" + state;
-  const result = await call(callback);
-  assert.equal(result.status, 200);
-  assert.ok(!result.body.includes(token));
-  assert.equal(exchange.url, "https://api.figma.com/v1/oauth/token");
-  const verifier = exchange.options.body.get("code_verifier");
-  assert.equal(crypto.createHash("sha256").update(verifier).digest("base64url"), params.get("code_challenge"));
-  assert.equal((await call(callback)).status, 400);
-  const account = JSON.parse((await poll()).body);
-  assert.equal(account.access_token, undefined);
-  assert.ok(!account.sealed.includes(token));
-  const restored = await call("/restore", { authorization: "Bearer " + account.sealed }, "POST");
-  assert.equal(JSON.parse(restored.body).access_token, undefined);
-  assert.equal(JSON.parse(restored.body).expiresAt, account.expiresAt);
-  assert.equal((await call("/restore", { authorization: "Bearer fake" }, "POST")).status, 401);
-  assert.equal((await poll()).status, 404);
-  const headers = { authorization: "Bearer " + account.sealed, "x-piger-plugin": "comment-copy" };
-  const path = "/v1/files/test/comments";
-  upstream = Response.json({ comments: [] });
-  assert.equal((await call(path, headers)).status, 200);
-  assert.equal(exchange.url, "https://api.figma.com" + path);
-  assert.equal(exchange.options.headers.Authorization, "Bearer " + token);
-  assert.equal((await call(path)).status, 401);
-  assert.equal((await call(path, headers, "DELETE")).status, 405);
-  assert.equal((await call("/v1/files/../me", headers)).status, 404);
-  assert.equal((await call("/v1/files/test/nodes?id=123", headers)).status, 400);
-  upstream = Response.json({ err: "Invalid token" }, { status: 403 });
-  assert.equal((await call(path, headers)).status, 401);
-  upstream = Response.json({ err: "Invalid scope" }, { status: 403 });
-  assert.equal(JSON.parse((await call(path, headers)).body).reason, "scope");
-  upstream = Response.json({ err: "Organization policy" }, { status: 403 });
-  assert.equal(JSON.parse((await call(path, headers)).body).reason, "policy");
-  upstream = Response.json({ err: "No access" }, { status: 403 });
-  assert.equal(JSON.parse((await call(path, headers)).body).reason, "access");
+test("a foreign confirmation page cannot be opened by the OAuth client", async () => {
+  const f = fixture();
+  let opened = false;
+  f.figma.openExternal = () => { opened = true; };
+  f.authIntercept = () => success({ url: connectUrl.replace("pigerplugin.com","pigerplugin.com.evil.example"),
+    ticket: testTicket, display: "123456" });
+  assert.equal((await f.do("connect")).payload.code, "oauth");
+  assert.equal(opened, false);
+  assert.equal(f.storage.size, 0);
+});
+
+test("Figma errors distinguish a denied file, a restricted organization, missing scopes and expired access", async () => {
+  for (const [message, reason] of [["file not found", "access"], ["organization restricted", "policy"],
+      ["invalid scope", "scope"], ["invalid oauth token", "signin"]]) {
+    const f = fixture();
+    f.intercept = () => ({ status: 403, text: async () => message });
+    assert.equal((await f.load()).payload.code, reason);
+    assert.equal(f.storage.size, reason === "signin" ? 0 : 1);
+  }
 });
 
 test("OAuth account connection keeps the bearer credential outside UI messages", async () => {
@@ -332,9 +288,11 @@ test("OAuth account connection keeps the bearer credential outside UI messages",
   f.figma.openExternal = url => { opened = url; };
   assert.equal((await f.do("init")).payload.connected, false);
   assert.equal((await f.do("connect")).event, "connected");
-  assert.equal(opened, "https://www.figma.com/oauth?client_id=test");
+  assert.equal(opened, connectUrl);
+  assert.equal(f.events.find(e => e.event === "waiting").payload.display, "234567");
+  assert.ok(!JSON.stringify(f.events).includes(testTicket));
   assert.equal((await f.load()).event, "preview");
-  assert.equal(f.requests.at(-1).options.headers.Authorization, "Bearer encrypted");
+  assert.equal(f.requests.at(-1).options.headers.Authorization, "Bearer " + token);
   assert.ok(!JSON.stringify(f.events).includes(token));
   assert.deepEqual([...f.storage.values()], ["encrypted"]);
   const reopened = fixture(f.storage);
@@ -343,8 +301,8 @@ test("OAuth account connection keeps the bearer credential outside UI messages",
   assert.equal(f.storage.size, 0);
 });
 
-function selectionFixture(storage, clips) {
-  const f = fixture(storage, clips);
+function selectionFixture(storage) {
+  const f = fixture(storage);
   const src = f.from;
   const page2 = { id: "8:1", type: "PAGE", children: [], selection: [] };
   const nested = frame("7:9", 1025, 2025, 60, 60);
@@ -389,7 +347,9 @@ test("capture reads comments and locations only, then targets an existing select
   assert.equal(captured.payload.target.issue, "same");
   assert.deepEqual(captured.payload.clip.rows.map(r => r.id), ["10","13","15"]);
   assert.deepEqual(captured.payload.clip.rows[1].anchor, { kind: "FRAME", x: 25, y: 25 });
-  assert.deepEqual(Object.keys([...f.clips.values()][0]), ["summary"]);
+  assert.deepEqual(Object.keys(f.storage.get(clipKey).rows[0]).sort(), ["anchor","frame","id","meta","path"]);
+  assert.ok(!JSON.stringify([...f.storage.values()]).includes(token));
+  assert.doesNotMatch(JSON.stringify(f.storage.get(clipKey)), /김민|첫 줄|먼저|replies|author/);
   assert.equal(f.posts.length, 0);
   f.select();
   assert.equal(f.events.at(-1).event, "target");
@@ -406,7 +366,7 @@ test("capture reads comments and locations only, then targets an existing select
   assert.equal(f.page2.children.length, 1);
   assert.equal(f.page2.children[0], f.dest);
   assert.deepEqual(f.forbidden, []);
-  assert.equal(f.clips.size, 0);
+  assert.equal(f.storage.has(clipKey), false);
   assert.deepEqual([...f.storage.values()], ["encrypted"]);
 });
 
@@ -414,7 +374,7 @@ test("a different file can paste into its native copy even if IDs coincide; sour
   const a = selectionFixture();
   await a.do("connect");
   await a.do("capture");
-  const b = selectionFixture(a.storage, a.clips);
+  const b = selectionFixture(a.storage);
   b.figma.fileKey = "target";
   b.dest.id = a.from.id;
   b.select();
@@ -424,9 +384,11 @@ test("a different file can paste into its native copy even if IDs coincide; sour
   assert.equal(result.event, "pasted");
   assert.equal(b.posts.length, 1);
   assert.equal(b.posts[0].client_meta.node_id, b.nested.id);
-  assert.ok(b.requests.every(r => r.key === "target" && r.url.endsWith("/comments")));
+  assert.equal(b.requests[0].key, "source");
+  assert.ok(b.requests.slice(1).every(r => r.key === "target" && r.url.endsWith("/comments")));
+  assert.ok(b.oauth.every(r => r.url.endsWith("/restore")));
   assert.equal(result.payload.cleared, true);
-  assert.equal(b.clips.size, 0);
+  assert.equal(b.storage.has(clipKey), false);
   assert.equal((await a.do("sync-clip")).payload.clip, null);
   assert.deepEqual([...a.forbidden, ...b.forbidden], []);
 });
@@ -463,7 +425,7 @@ test("no writes on the source, empty or multiple selections, another shape or a 
   assert.equal((await f.click([])).payload.code, "empty");
   assert.equal((await f.click(["15"])).payload.code, "empty");
   assert.equal(f.posts.length, 0);
-  assert.equal(f.clips.size, 1);
+  assert.equal(f.storage.has(clipKey), true);
 });
 
 test("switching selections while fetching the target comments prevents a late POST", async () => {
@@ -474,7 +436,7 @@ test("switching selections while fetching the target comments prevents a late PO
   f.intercept = ({post}) => { if (!post) f.select(null); };
   assert.equal((await f.click(["10"])).payload.code, "changedTarget");
   assert.equal(f.posts.length, 0);
-  assert.equal(f.clips.size, 1);
+  assert.equal(f.storage.has(clipKey), true);
 });
 
 test("capture keeps a previous clipboard when the new selection has no comments", async () => {
@@ -483,40 +445,37 @@ test("capture keeps a previous clipboard when the new selection has no comments"
   await f.do("capture");
   f.comments.length = 0;
   assert.equal((await f.do("capture")).payload.code, "empty");
-  assert.equal(f.clips.size, 1);
+  assert.equal(f.storage.has(clipKey), true);
   f.select();
   assert.equal((await f.click(["10"], { replies: false })).event, "pasted");
   assert.equal(f.posts.length, 1);
 });
 
-test("the helper caches only comment metadata and rejects old layer and image operations", async t => {
-  const server = createServer("test", "secret");
-  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  t.after(() => { server.close(); server.closeAllConnections(); });
-  const request = (url, method = "GET", id = "", body) => new Promise((resolve, reject) => {
-    const req = require("node:http").request({
-      host: "127.0.0.1", port: server.address().port, path: url, method,
-      headers: { host: "localhost:3847", "X-Piger-Plugin": "comment-copy", Authorization: "Bearer " + id }
-    }, res => {
-      const chunks = [];
-      res.on("data", chunk => chunks.push(chunk));
-      res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }));
-    });
-    req.on("error", reject);
-    req.end(body);
-  });
-  const metadata = { summary: { rows: [{ id: "10", text: "hello" }] } };
-  const result = await request("/clip", "POST", "", JSON.stringify(metadata));
-  assert.equal(result.status, 200);
-  const { id } = JSON.parse(result.body);
-  const read = await request("/clip", "GET", id);
-  assert.deepEqual(JSON.parse(read.body).rows, metadata.summary.rows);
-  assert.equal((await request("/clip", "GET", "wrong")).status, 404);
-  assert.equal((await request("/layers", "GET", id)).status, 404);
-  assert.equal((await request("/image/0", "POST", id, Buffer.from([1]))).status, 404);
-  assert.equal((await request("/clip", "POST", "", JSON.stringify({ ...metadata, layers: {} }))).status, 400);
-  assert.equal((await request("/discard", "POST", id)).status, 204);
-  assert.equal((await request("/clip", "GET", id)).status, 404);
+test("public plugin matches a pasted file link to the selected node before posting", async () => {
+  const f = selectionFixture();
+  Object.defineProperty(f.figma, "fileKey", { get() { throw Error("not available"); } });
+  assert.equal((await f.do("connect")).payload.canSelect, false);
+  assert.equal((await f.do("capture", { fileUrl: source })).event, "captured");
+  f.select();
+  assert.equal((await f.click(["10"], { fileUrl: target })).payload.code, "fileMismatch");
+  assert.equal(f.posts.length, 0);
+  f.nodes[f.dest.id] = f.dest;
+  assert.equal((await f.click(["10"], { fileUrl: target })).event, "pasted");
+  assert.equal(f.posts.length, 3);
+  assert.ok(!f.storage.has(clipKey));
+});
+
+test("expired pins disappear and deleted threads are never recreated in a second file", async () => {
+  const a = selectionFixture();
+  await a.do("connect");
+  await a.do("capture");
+  const b = selectionFixture(a.storage);
+  b.comments = b.comments.filter(c => c.id !== "10");
+  const clip = (await b.do("init")).payload.clip;
+  assert.deepEqual(clip.rows.map(row => row.id), ["13", "15"]);
+  b.storage.get(clipKey).expiresAt = Date.now() - 100;
+  assert.equal((await b.do("init")).payload.clip, null);
+  assert.ok(!a.storage.has(clipKey));
 });
 
 test("interrupted posting resumes on the same native section, skipping previously posted items", async () => {
@@ -528,7 +487,7 @@ test("interrupted posting resumes on the same native section, skipping previousl
   f.intercept = ({ post }) => post && f.posts.length === 1 ? { status: 500 } : null;
   const result = await f.click(["10"]);
   assert.equal(result.payload.pending, true);
-  assert.equal(f.clips.size, 1);
+  assert.equal(f.storage.has(clipKey), true);
   f.intercept = null;
   f.select({ ...f.dest, id: "7:20" });
   assert.equal(f.events.at(-1).payload.issue, "changedTarget");
@@ -537,19 +496,19 @@ test("interrupted posting resumes on the same native section, skipping previousl
   assert.equal((await f.do("resume", args)).event, "pasted");
   assert.equal(f.posts.length, 3);
   assert.equal(f.page2.children[0], f.dest);
-  assert.equal(f.clips.size, 0);
+  assert.equal(f.storage.has(clipKey), false);
 });
 
 test("clearing a stale panel does not erase a newer comment clipboard in another tab", async () => {
   const a = selectionFixture();
   await a.do("connect");
   await a.do("capture");
-  const b = selectionFixture(a.storage, a.clips);
+  const b = selectionFixture(a.storage);
   await b.do("init");
   b.from.name = "Latest";
   await b.do("capture");
   await a.do("clear-clip");
-  assert.equal(b.clips.size, 1);
+  assert.equal(b.storage.has(clipKey), true);
   assert.equal((await a.do("sync-clip")).payload.clip.name, "Latest");
 });
 
@@ -557,7 +516,7 @@ test("a newer selection copied in a second window survives completion of the fir
   const a = selectionFixture();
   await a.do("connect");
   await a.do("capture");
-  const b = selectionFixture(a.storage, a.clips);
+  const b = selectionFixture(a.storage);
   await b.do("init");
   a.select();
   b.from.name = "New selection";
@@ -565,6 +524,6 @@ test("a newer selection copied in a second window survives completion of the fir
     if (post) await b.do("capture");
   };
   assert.equal((await a.click(["13"])).event, "pasted");
-  assert.equal(a.clips.size, 1);
+  assert.equal(a.storage.has(clipKey), true);
   assert.equal((await a.do("init")).payload.clip.name, "New selection");
 });

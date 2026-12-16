@@ -10635,7 +10635,7 @@
             <footer class="settings-about" aria-label="PIGER app information">
               <div class="settings-about-main">
                 <strong>PIGER</strong>
-                <span id="pigerCurrentVersion" data-current-version="2.9.0">v2.9.0</span>
+                <span id="pigerCurrentVersion" data-current-version="2.9.1">v2.9.1</span>
               </div>
               <div class="settings-version-status" id="pigerVersionStatus" data-state="idle">Version status loads with notices.</div>
               <a href="mailto:ohgun5020@gmail.com">ohgun5020@gmail.com</a>
@@ -51093,17 +51093,19 @@ ${buildReferencePromptOutputRules()}
           clear: ["비우기", "Clear", "Vaciar", "クリア", "清空"],
           hour: ["붙여넣으면 비움", "Clears on paste", "Se borra al pegar", "貼り付け後に消去", "粘贴后清空"],
           autoClear: ["임시 댓글 데이터를 비웠습니다.", "Temporary comments cleared.", "Comentarios temporales eliminados.", "コメントの一時データを消去しました。", "已清空临时评论数据。"],
-          clearLater: ["도우미에 남은 복사본은 1시간 안에 만료됩니다.", "The local copy expires within an hour.", "La copia local caduca en una hora.", "ローカルコピーは 1 時間以内に消えます。", "本地副本将在一小时内过期。"],
+          clearLater: ["이 기기에 남은 복사본은 1시간 안에 만료됩니다.", "The local copy expires within an hour.", "La copia local caduca en una hora.", "ローカルコピーは 1 時間以内に消えます。", "本地副本将在一小时内过期。"],
           modeLegacy: ["링크로 댓글 복사", "Copy via links", "Copiar con enlaces", "リンクでコピー", "通过链接复制"],
           modeQuick: ["선택한 항목으로 돌아가기", "Back to selection", "Volver a la selección", "選択した項目に戻る", "返回所选项目"],
           currentUrl: ["현재 파일 링크", "Current file link", "Enlace del archivo actual", "現在のファイルのリンク", "当前文件链接"],
+          sourceLinkFirst: ["먼저 이 파일 링크를 입력하세요. 그다음 Figma에서 원본을 선택해 Ctrl+C를 누르고 댓글 복사를 누르세요.", "Enter this file’s link first. Then select the original in Figma, press Ctrl+C and click Copy comments.", "Primero pega el enlace del archivo. Luego selecciona el original en Figma, pulsa Ctrl+C y Copiar comentarios.", "先にファイルのリンクを入力し、Figma で元の項目を選び、Ctrl+C の後に「コメントをコピー」を押します。", "请先粘贴当前文件链接，再在 Figma 中选中原对象，按 Ctrl+C 并点击复制评论。"],
           pasted: ["댓글 붙여넣기 완료", "Comments pasted", "Comentarios pegados", "コメントの貼り付け完了", "已粘贴评论"],
           resume: ["댓글 이어 붙이기", "Resume comments", "Reanudar", "再開", "继续评论"],
           resumeNote: ["같은 대상을 선택한 뒤 남은 댓글만 이어서 등록할 수 있습니다.", "Select the same destination to resume the remaining comments.", "Selecciona el mismo destino para continuar.", "同じ対象を選択して残りのコメントを投稿できます。", "选中同一目标可继续发布剩余评论。"],
           clipExpired: ["복사한 항목이 만료되었거나 바뀌었습니다. 다시 열어 확인해 주세요.", "Clipboard changed or expired. Reopen to check.", "La copia cambió o caducó. Vuelve a abrir.", "コピー内容が変更されたか期限切れです。開き直してください。", "剪贴板已更改或过期，请重新打开。"],
           storage: ["댓글을 임시 저장하지 못했습니다. 다시 시도해 주세요.", "Could not save comments. Try again.", "No se pudieron guardar los comentarios. Inténtalo de nuevo.", "コメントを一時保存できませんでした。再試行してください。", "无法暂存评论，请重试。"],
           signin: ["Figma 계정을 연결해 주세요.", "Connect your Figma account.", "Conecta tu cuenta de Figma.", "Figma に接続してください。", "请连接 Figma 账号。"],
-          offline: ["이 PC에서 PIGER 연결 도우미를 실행한 뒤 다시 시도하세요.", "Start the local PIGER helper and retry.", "Inicia el asistente local de PIGER.", "PIGER ヘルパーを起動してください。", "请启动本机 PIGER 助手并重试。"],
+          offline: ["PIGER 연결 서버에 닿지 않습니다. 인터넷 연결을 확인하고 다시 시도하세요.", "Cannot reach PIGER. Check your connection and try again.", "No se pudo conectar con PIGER. Revisa la conexión e inténtalo de nuevo.", "PIGER に接続できません。通信環境を確認して再試行してください。", "无法连接 PIGER，请检查网络后重试。"],
+          fileMismatch: ["입력한 파일에서 선택 항목을 찾지 못했습니다. 파일 링크와 동기화 상태를 확인하세요.", "Selection not found in the linked file. Check the link and wait for Figma to sync.", "Revisa el enlace y espera a que Figma sincronice la selección.", "リンク先に選択項目がありません。リンクと同期状態を確認してください。", "链接文件中没有此选中项。请检查链接并等待 Figma 同步。"],
           expired: ["승인 시간이 지났습니다. 다시 연결하세요.", "Approval timed out. Reconnect.", "Tiempo agotado. Vuelve a conectar.", "期限切れです。再接続してください。", "已超时，请重新连接。"],
           busy: ["진행 중인 작업을 기다려 주세요.", "Wait for the current task.", "Espera la tarea actual.", "実行中です。", "请等待当前操作。"],
           retry: ["Figma 요청 대기 중", "Waiting for Figma", "Esperando a Figma", "Figma の制限解除を待機中", "正在等待 Figma"],
@@ -51134,7 +51136,7 @@ ${buildReferencePromptOutputRules()}
           back: ["뒤로", "Back", "Volver", "戻る", "返回"],
           again: ["다시 설정", "Start over", "Reiniciar", "再設定", "重新设置"],
           loading: ["댓글과 위치를 확인하고 있습니다…", "Reading comments and positions…", "Leyendo comentarios y posiciones…", "コメントと位置を取得中…", "正在读取评论和位置…"],
-          waiting: ["브라우저에서 Figma 연결을 승인하세요.", "Approve access in your browser.", "Autoriza el acceso en el navegador.", "ブラウザーで接続を許可してください。", "请在浏览器中授权。"],
+          waiting: ["브라우저에 같은 번호가 보일 때만 Figma 연결을 승인하세요.", "Continue only if the number in your browser matches.", "Continúa solo si el número del navegador coincide.", "ブラウザーと同じ番号のときだけ接続を許可してください。", "请仅在浏览器显示相同号码时授权。"],
           copying: ["복사 중", "Copying", "Copiando", "コピー中", "复制中"],
           done: ["복사 완료", "Complete", "Completado", "コピー完了", "复制完成"],
           comments: ["댓글", "Comments", "Comentarios", "コメント", "评论"],
@@ -51217,7 +51219,7 @@ ${buildReferencePromptOutputRules()}
           const issue = destination?.issue;
           const matches = !!clip && !!destination?.id && !issue;
           const invalid = clip && issue && !["same", "selection"].includes(issue);
-          const instruction = !clip ? "start" : invalid ? issue : matches ? "targeted" : "ready";
+          const instruction = !clip ? (get("ccFileFallback").hidden ? "start" : "sourceLinkFirst") : invalid ? issue : matches ? "targeted" : "ready";
           const step = get("ccStep");
           step.textContent = t(instruction).replace(/Ctrl\+/g, /Mac/i.test(navigator.platform) ? "⌘" : "Ctrl+");
           step.dataset.invalid = String(!!invalid);
@@ -51233,6 +51235,7 @@ ${buildReferencePromptOutputRules()}
           get("ccFrames").setAttribute("aria-pressed", String(!fileMode));
           get("ccFile").setAttribute("aria-pressed", String(fileMode));
           get("ccHint").textContent = t(fileMode ? "fileHint" : "frameHint");
+          current.placeholder = t("fileUrl");
           source.placeholder = target.placeholder = t(fileMode ? "fileUrl" : "frameUrl");
           modal.querySelectorAll("[data-field]").forEach(el => el.textContent = t(fileMode ? "current" : "selected"));
           get("ccClose").disabled = ["copy", "paste", "resume"].includes(busy);
@@ -51483,7 +51486,7 @@ ${buildReferencePromptOutputRules()}
             resetReview();
             return;
           }
-          if (msg.event === "waiting") return showStatus(t("waiting"));
+          if (msg.event === "waiting") return showStatus(data.display + "\n" + t("waiting"));
           if (msg.event === "rate-wait") {
             showStatus(t("retry") + " · " + data.remaining + "s" + (data.progress ? "\n" + counts(data.progress) : ""));
             return;
@@ -69062,7 +69065,7 @@ UPNG.encode.alphaMul = function(img, roundA) {
         const LEGACY_SERVER_URLS = new Set(["https://oy-tools-production.up.railway.app"]);
         const NOTICE_URL = "https://pub-8e2f2ec9d22c4c97b52fe244b86bc4cf.r2.dev/notices/piger-notices.json";
         const NOTICE_CACHE_KEY = "piger:notices:v1";
-        const CURRENT_PLUGIN_VERSION = "2.9.0";
+        const CURRENT_PLUGIN_VERSION = "2.9.1";
         const MAX_NOTICE_BYTES = 64 * 1024;
         const panel = document.getElementById("settingsNoticePanel");
         const list = document.getElementById("pigerNoticeList");

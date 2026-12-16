@@ -1,9 +1,9 @@
 ;(() => {
   const originalOnMessage = figma.ui.onmessage;
-  const api = "/v1/files/";
-  const bridge = "http://localhost:3847";
-  const authKey = "piger:comment-oauth:v1";
-  const clipKey = "piger:comment-clipboard:v2";
+  const api = "https://api.figma.com/v1/files/";
+  const bridge = "https://pigerplugin.com/api/plugin/figma";
+  const authKey = "piger:comment-oauth:v2";
+  const clipKey = "piger:comment-clipboard:v3";
   let selectionListener = null;
   if (typeof figma.on === "function") {
     figma.on("selectionchange", () => {
@@ -46,25 +46,25 @@
       if (active && active.ticket) cancelLogin(active);
       return;
     }
+    // A foreground action takes priority over an in-progress refresh from another tab.
+    if (active && active.sync && message.command !== "sync-clip") active = null;
     if (message.command === "sync-clip") {
       if (!auth || active) return;
+      const sync = { sync: true, send };
+      active = sync;
       const cached = clipboard;
-      const id = await read(clipKey);
-      if (active || clipboard !== cached || !auth) return;
-      if (id === (cached && cached.id) && (!cached || cached.summary.expiresAt > Date.now())) return;
-      if (!id && !cached) return;
-      let next = null;
-      if (id) {
-        try {
-          const res = await local("/clip", "GET", id);
-          if (res.ok) next = { id, summary: await res.json() };
-          else if (res.status !== 404) return;
-        } catch (_) { return; }
+      try {
+        await readClip(sync);
+        check(sync);
+        if (cached !== clipboard) send("synced", state());
+      } catch (error) {
+        if (active === sync && error.copyCode !== "stopped") {
+          if (error.copyCode === "signin") await forget();
+          send("error", Object.assign(state(), { code: error.copyCode || "network" }));
+        }
+      } finally {
+        if (active === sync) active = null;
       }
-      if (active || clipboard !== cached || !auth) return;
-      clipboard = next;
-      pending = null;
-      send("synced", state());
       return;
     }
     if (active) return send("error", { code: "busy" });
@@ -77,10 +77,14 @@
         if (!auth) {
           const sealed = await read(authKey);
           if (sealed) {
-            const result = await local("/restore", "POST", sealed);
+            const result = await oauth("/restore", "POST", sealed);
             check(job);
-            if (result.ok) auth = { sealed, expiresAt: (await result.json()).expiresAt };
-            else if (result.status === 401) await forget();
+            if (result.ok) {
+              const data = await result.json();
+              check(job);
+              auth = accountFrom(data, sealed);
+            } else if (result.status === 401) await forget();
+            else fail("offline");
           }
         }
         if (auth) await readClip(job);
@@ -88,7 +92,7 @@
         send("ready", state());
       } else if (message.command === "selection") {
         const selection = figma.currentPage.selection;
-        const file = figma.fileKey;
+        const file = currentKey();
         if (!file || (!message.fileMode && (selection.length !== 1 || !isFrame(selection[0])))) fail("selection");
         const node = message.fileMode ? "" : "?node-id=" + encodeURIComponent(selection[0].id);
         send("selection", { field: message.field, url: "https://www.figma.com/design/" + file + "/" + node });
@@ -96,7 +100,7 @@
         preview = null;
         const account = await connect(job);
         check(job);
-        auth = { sealed: account.sealed, expiresAt: account.expiresAt };
+        auth = account;
         if (account.sealed) {
           try { await figma.clientStorage.setAsync(authKey, account.sealed); } catch (_) {}
         }
@@ -208,45 +212,51 @@
   }
 
   async function forget() {
-    auth = null;
+    auth = clipboard = pending = preview = null;
     try { await figma.clientStorage.deleteAsync(authKey); } catch (_) {}
   }
 
-  async function local(path, method, ticket, body) {
+  function accountFrom(data, sealed) {
+    if (!sealed || typeof data.token !== "string" || !data.token || !(data.expiresAt > Date.now())) fail("oauth");
+    return { sealed, token: data.token, owner: String(data.owner || ""), expiresAt: data.expiresAt };
+  }
+
+  // This server handles only OAuth. Never send it a file ID, comment or pin.
+  async function oauth(path, method, ticket) {
     const headers = { "X-Piger-Plugin": "comment-copy" };
     if (ticket) headers.Authorization = "Bearer " + ticket;
-    const options = { method, headers };
-    if (body) options.body = JSON.stringify(body);
-    try { return await fetch(bridge + path, options); } catch (_) { fail("offline"); }
+    try { return await fetch(bridge + path, { method, headers }); } catch (_) { fail("offline"); }
   }
 
   function cancelLogin(job) {
-    local("/cancel", "POST", job.ticket).catch(() => {});
+    oauth("/cancel", "POST", job.ticket).catch(() => {});
     job.ticket = "";
   }
 
   async function connect(job) {
-    const response = await local("/start", "POST");
+    const response = await oauth("/start", "POST");
     if (!response.ok) fail("oauth");
     const session = await response.json();
-    if (!/^https:\/\/www\.figma\.com\/oauth\?/.test(session.url) || !session.ticket) fail("oauth");
+    if (!/^https:\/\/pigerplugin\.com\/api\/plugin\/figma\/authorize\?request=[A-Za-z0-9_-]{43}$/.test(session.url) ||
+        !/^[A-Za-z0-9_-]{43}$/.test(session.ticket) || !/^\d{6}$/.test(session.display)) fail("oauth");
     job.ticket = session.ticket;
     if (job !== active || job.stopped) cancelLogin(job);
     check(job);
     figma.openExternal(session.url);
-    job.send("waiting");
+    job.send("waiting", { display: session.display });
     for (let attempt = 0; attempt < 120; attempt++) {
       await new Promise(resolve => setTimeout(resolve, 1500));
       check(job);
-      const poll = await local("/result", "GET", session.ticket);
+      const poll = await oauth("/result", "GET", session.ticket);
       check(job);
       if (poll.status === 202) continue;
       if (!poll.ok) fail(poll.status === 404 ? "expired" : "oauth");
       const result = await poll.json();
       check(job);
-      if (!result.sealed || !(result.expiresAt > Date.now())) fail("oauth");
-      return result;
+      job.ticket = "";
+      return accountFrom(result, result.sealed);
     }
+    cancelLogin(job);
     fail("expired");
   }
 
@@ -270,7 +280,16 @@
 
   async function request(job, key, path, post, attempt = 0) {
     check(job);
-    const response = await local(api + encodeURIComponent(key) + path, post ? "POST" : "GET", auth.sealed, post);
+    if (!auth || auth.expiresAt <= Date.now()) fail("signin");
+    const headers = { Authorization: "Bearer " + auth.token };
+    const options = { method: post ? "POST" : "GET", headers };
+    if (post) {
+      headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(post);
+    }
+    let response;
+    try { response = await fetch(api + encodeURIComponent(key) + path, options); }
+    catch (_) { fail("network"); }
     if (response.status === 429) {
       const headers = response.headers || {};
       const value = typeof headers.get === "function" ? headers.get("Retry-After") : headers["retry-after"] || headers["Retry-After"];
@@ -287,9 +306,11 @@
     }
     if (response.status === 401) fail("signin");
     if (response.status === 403) {
-      let reason;
-      try { reason = (await response.json()).reason; } catch (_) {}
-      if (["scope", "policy", "writeAccess"].includes(reason)) fail(reason);
+      let reason = "";
+      try { reason = await response.text(); } catch (_) {}
+      if (/scope/i.test(reason)) fail("scope");
+      if (/invalid (?:oauth |access |developer )?token|expired|not authenticated|token is invalid|invalid_grant|bad credentials/i.test(reason)) fail("signin");
+      if (/\b(organi[sz]ation|admin|policy|restricted|disabled)\b/i.test(reason)) fail("policy");
       fail(post ? "writeAccess" : "access");
     }
     if (response.status === 404) fail("missing");
@@ -330,33 +351,63 @@
   }
 
   async function clearClip(consumed) {
-    const id = consumed || await read(clipKey);
     clipboard = pending = null;
-    if (!id) return true;
-    let cleared = false;
-    try { cleared = (await local("/discard", "POST", id)).ok; } catch (_) {}
-    // A different file could have captured a newer selection during posting.
-    if (await read(clipKey) === id) {
-      try { await figma.clientStorage.deleteAsync(clipKey); } catch (_) {}
-    }
-    return cleared;
+    // Another file can capture a newer selection while the previous one posts.
+    try {
+      const saved = await figma.clientStorage.getAsync(clipKey);
+      if (saved && (!consumed || saved.id === consumed)) await figma.clientStorage.deleteAsync(clipKey);
+      return true;
+    } catch (_) { return false; }
   }
 
   async function readClip(job) {
-    const id = await read(clipKey);
+    const saved = await read(clipKey);
     check(job);
-    if (clipboard && clipboard.id === id && clipboard.summary.expiresAt > Date.now()) return;
-    clipboard = pending = null;
-    if (!id) return;
-    const response = await local("/clip", "GET", id);
-    if (response.status === 404) {
-      await figma.clientStorage.deleteAsync(clipKey);
+    if (!saved || !saved.id || !(saved.expiresAt > Date.now()) || saved.owner !== auth.owner) {
+      clipboard = pending = null;
+      if (saved && saved.id && !(saved.expiresAt > Date.now())) await clearClip(saved.id);
       return;
     }
-    if (!response.ok) fail("offline");
-    const summary = await response.json();
+    if (clipboard && clipboard.id === saved.id) return;
+    // Only pin positions, layer references and IDs travel between plugin windows.
+    // Re-read the selected threads directly from Figma when a new window opens.
+    const source = await comments(job, saved.sourceKey);
     check(job);
-    clipboard = { id, summary };
+    const threads = new Map(groupThreads(source).map(t => [String(t.root.id), t]));
+    const rows = [];
+    for (const pin of saved.rows) {
+      const thread = threads.get(pin.id);
+      if (!thread || !String(thread.root.message || "").trim()) continue;
+      rows.push(Object.assign({}, pin, describe(thread.root), {
+        resolved: !!thread.root.resolved_at,
+        replies: thread.replies.filter(r => r.message && r.message.trim()).map(describe)
+      }));
+    }
+    const latest = await read(clipKey);
+    check(job);
+    if (!latest || latest.id !== saved.id || saved.expiresAt <= Date.now()) fail("clipExpired");
+    if (!rows.length) {
+      await clearClip(saved.id);
+      fail("clipExpired");
+    }
+    const summary = Object.assign({}, saved, { rows, skipped: saved.skipped + saved.rows.length - rows.length });
+    delete summary.owner;
+    delete summary.id;
+    clipboard = { id: saved.id, summary };
+    pending = null;
+  }
+
+  // In a public plugin the file key may be unavailable. Never post to an
+  // unverified file just because a user-supplied link contains a valid key.
+  async function verifyFile(job, key, node) {
+    if (currentKey()) return;
+    const file = await request(job, key, "/nodes?depth=1&ids=" + encodeURIComponent(node.id));
+    check(job);
+    const match = file.nodes && file.nodes[node.id];
+    const remote = match && match.document;
+    if (!usable(remote) || remote.type !== node.type || remote.name !== node.name ||
+        ["x","y","width","height"].some(p =>
+          Math.abs(remote.absoluteBoundingBox[p] - node.absoluteBoundingBox[p]) > 1)) fail("fileMismatch");
   }
 
   async function capture(job, message) {
@@ -364,6 +415,7 @@
     const node = selectedNode();
     if (!node) fail("selection");
     const key = currentKey() || parseLink(message.fileUrl, true).key;
+    await verifyFile(job, key, node);
     const threads = groupThreads(await comments(job, key));
     check(job);
     if (figma.currentPage.id !== page.id || !sameSelection({ key, nodeId: node.id, pageId: page.id })) fail("changedTarget");
@@ -426,21 +478,22 @@
       width: box.width, height: box.height, parentIds: Array.from(parents.keys()), rows, skipped
     };
     check(job);
-    const response = await local("/clip", "POST", null, { summary });
-    if (!response.ok) fail("storage");
-    const saved = await response.json();
-    if (!saved.id) fail("storage");
-    const old = await read(clipKey);
-    if (job !== active || job.stopped) {
-      await local("/discard", "POST", saved.id).catch(() => {});
+    summary.expiresAt = Date.now() + 3600000;
+    const id = Date.now() + "-" + Math.random().toString(36).slice(2);
+    const saved = Object.assign({}, summary, {
+      id, owner: auth.owner,
+      rows: rows.map(row => ({
+        id: row.id, path: row.path, frame: row.frame, anchor: row.anchor, meta: row.meta
+      }))
+    });
+    try { await figma.clientStorage.setAsync(clipKey, saved); }
+    catch (_) { fail("storage"); }
+    if (active !== job || job.stopped) {
+      await clearClip(id);
       fail("stopped");
     }
-    try { await figma.clientStorage.setAsync(clipKey, saved.id); }
-    catch (_) { await local("/discard", "POST", saved.id); fail("storage"); }
-    summary.expiresAt = saved.expiresAt;
-    clipboard = { id: saved.id, summary };
+    clipboard = { id, summary };
     pending = null;
-    if (old) await local("/discard", "POST", old).catch(() => {});
   }
 
   function relativeAnchor(node, box) {
@@ -474,9 +527,10 @@
 
   async function paste(job, message) {
     const key = currentKey() || parseLink(message.fileUrl, true).key;
-    const saved = await read(clipKey);
+    const record = await read(clipKey);
     check(job);
-    if (!clipboard || saved !== clipboard.id || clipboard.summary.expiresAt <= Date.now()) fail("clipExpired");
+    const saved = record && record.id;
+    if (!clipboard || saved !== clipboard.id || record.owner !== auth.owner || record.expiresAt <= Date.now()) fail("clipExpired");
     const clip = clipboard.summary;
     const dest = selectedNode();
     const issue = targetIssue(clip, dest, key);
@@ -485,6 +539,9 @@
     // Validate the selection shown in the panel again after all async work.
     // A late selectionchange must never redirect a click to another frame.
     if (message.targetId !== dest.id || message.pageId !== target.pageId) fail("changedTarget");
+    job.target = target;
+    await verifyFile(job, key, dest);
+    check(job);
     if (message.command === "resume") {
       if (!pending || pending.clipId !== saved || !sameSelection(pending) || pending.key !== key) fail("changedTarget");
     } else {
@@ -494,7 +551,6 @@
       pending = Object.assign({}, target, { clipId: saved, rows: rows.map(row => mapPin(row, dest)),
         replies: message.replies !== false });
     }
-    job.target = target;
     const progress = {};
     // copy() checks the target file for existing threads before any POST.
     await copy(job, target, pending.rows, pending.replies, (event, data) => {
