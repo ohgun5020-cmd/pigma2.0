@@ -34,6 +34,7 @@ const defaultFiles = [
   { file: "find-replace-layer-names.js" },
   { file: "split-long-frame.js" },
   { file: "copy-prototype-link.js" },
+  { file: "copy-frame-comments.js" },
   { file: "ai-color-extract.js" },
   { file: "ai-image-shared-bridge.js" },
   { file: "original-image-download.js", optional: true },

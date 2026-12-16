@@ -43,6 +43,28 @@ Safe implementation order:
 8. Add internal app sync.
 9. Only then retrieve memory inside `편집하기`.
 
+## Copy Comments in v2.9.0
+
+Open **편집하기 → 레이어 정리 → 댓글 복사·붙여넣기** in the development plugin. Connect Figma once. The PIGER web login is separate. No personal access token is required.
+
+1. Select one frame or section on the Figma canvas. Press **Ctrl+C** (**⌘C** on Mac), then click **댓글 복사** in PIGER. Figma holds the design on the system clipboard. PIGER records the comment threads and relative pin locations separately. If Figma does not provide a file key, enter the current file link.
+2. In the destination page or file, press **Ctrl+V** (**⌘V** on Mac). Leave the pasted frame or section selected. In another file, open the same development plugin there. Check the destination name in the panel. The original selection and incompatible layer types or sizes are blocked.
+3. Use **댓글 선택** in the destination to choose threads, replies and resolved comments. Only **댓글 붙여넣기** posts comments, using the [Figma comments API](https://developers.figma.com/docs/rest-api/comments-endpoints/). Posting can notify collaborators. If a nested frame moves or disappears, its pin is placed at the saved relative position inside the selected frame or section.
+4. **중단** stops subsequent requests. A request in flight can finish. **댓글 이어 붙이기** checks the same destination for prior posts before resuming. Success removes the temporary comments from the helper. **비우기** clears an unused copy. Remaining copies expire after one hour or when the helper exits. These actions leave the Figma design, system clipboard and account connection alone.
+
+For existing frames of different sizes and ID-matched file duplicates, **링크로 댓글 복사** opens the link-based workflow.
+
+The connected account authors the new comments. The original author and thread number appear in the text. Replies follow in chronological order. Previously resolved threads are optional and are posted open with a check mark. Ambiguous pins are skipped. Attachments, reactions, original timestamps and authorship cannot be recreated.
+
+### Local Figma OAuth setup on Windows
+
+Register an [OAuth app](https://developers.figma.com/docs/rest-api/oauth-apps/) with `file_content:read`, `file_comments:read`, `file_comments:write` and redirect `http://localhost:3847/callback`. A draft is for the owner and plan admins. If an otherwise accessible file in another team returns 403, check the draft audience and account. Choosing a draft audience does not publish the app.
+
+- Once per Windows user, run `pwsh -File .\setup-comment-copy-oauth.ps1` and use the one-time local address to store the client ID and secret with Windows DPAPI. Never add the credentials to this repository.
+- After a restart, double-click `start-comment-copy-oauth.cmd`. It starts the loopback helper at `localhost:3847`. In Figma, run **PIGER - PSD-ready handoff** from **플러그인 → 개발**. If needed, import this folder's `manifest.json`.
+- The helper exchanges a one-time code with PKCE. It keeps the OAuth bearer token out of the plugin through an encrypted session handle and only calls the allowed Figma file and comment routes. No refresh tokens are stored. Only the comment clipboard is cached in RAM on this PC, with up to 8 MiB per copy. No image data, design text, or fonts are sent to the clipboard helper.
+- Rebuild with `pwsh -File .\build-patched-main.ps1`. Run `node --test verify-comment-copy.js` to test the plugin and the loopback helper with synthetic data and no live comments.
+
 ## Plugin Manifest
 
 - Name: `PIGER 2.0 - PSD-ready handoff`
@@ -290,7 +312,7 @@ Use this map for stability work and manual tests. "Visible" means the user can n
 - Visible AI chat helpers: `다시 캡처`, `대화 비우기`, chat restart/send controls.
 - Visible 검수 action: `오타 검수`.
 - Hidden 검수 actions: `접근성 검수`, `디자인 일관성 검수`, `검수 주석 정리`.
-- Visible 레이어 정리 actions: `잠긴 레이어 해제`, `연결된 컴포넌트 해제`, `숨겨진 레이어 삭제`, `프레임 가이드 전체 지우기`, `긴 프레임 나누기`.
+- The 레이어 정리 menu includes `잠긴 레이어 해제`, `연결된 컴포넌트 해제`, `오토레이아웃 전체 해제`, `숨겨진 레이어 삭제`, `프레임 가이드 전체 지우기`, `레이어 이름 찾기/바꾸기`, `댓글 복사·붙여넣기` and `긴 프레임 나누기`.
 - Visible 정렬/교정 actions: `정수 픽셀 정렬 교정`, `버튼 사이즈 자동 맞춤`, `기울기 보정`, `모서리 둥글기 조정`, `픽셀 교정 주석 삭제`.
 - Visible 텍스트 actions: `오타 직접 수정`, `텍스트 번역`, `텍스트 하이라이트`, `텍스트 행간 조정`, `오타 주석 삭제`.
 - Visible 이미지 보정 actions: `이미지 보이는 영역 맞춤`, `원본 크기 맞춤`, `원본 이미지 저장`, `선명도 보정`, `색감 자동 보정`, `색상 추출`, `참고 이미지 검색`, `이미지 합치기`.

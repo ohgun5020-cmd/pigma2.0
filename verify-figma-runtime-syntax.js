@@ -24,6 +24,7 @@ const defaultFiles = [
   "delete-hidden-layers.js",
   "clear-frame-guides.js",
   "split-long-frame.js",
+  "copy-frame-comments.js",
   "original-image-download.js",
   "ai-image-shared-bridge.js",
 ];

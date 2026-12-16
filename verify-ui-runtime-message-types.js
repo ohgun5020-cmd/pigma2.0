@@ -35,6 +35,7 @@ const runtimeFiles = [
   "find-replace-layer-names.js",
   "split-long-frame.js",
   "copy-prototype-link.js",
+  "copy-frame-comments.js",
   "ai-color-extract.js",
   "ai-image-shared-bridge.js",
   "original-image-download.js",

@@ -28,6 +28,7 @@ $clearFrameGuidesPatch = Join-Path $root "clear-frame-guides.js"
 $findReplaceLayerNamesPatch = Join-Path $root "find-replace-layer-names.js"
 $splitLongFramePatch = Join-Path $root "split-long-frame.js"
 $copyPrototypeLinkPatch = Join-Path $root "copy-prototype-link.js"
+$copyFrameCommentsPatch = Join-Path $root "copy-frame-comments.js"
 $aiColorExtractPatch = Join-Path $root "ai-color-extract.js"
 $originalImageDownloadPatch = Join-Path $root "original-image-download.js"
 $psdOriginalImageSmartObjectPatch = Join-Path $root "psd-original-image-smart-object.js"
@@ -55,6 +56,7 @@ $figmaRuntimeSyntaxVerifier = Join-Path $root "verify-figma-runtime-syntax.js"
 $messageHandlerVerifier = Join-Path $root "verify-message-handler-pass-through.js"
 $uiRuntimeMessageVerifier = Join-Path $root "verify-ui-runtime-message-types.js"
 $uiSourceBoundaryVerifier = Join-Path $root "verify-ui-source-boundary.js"
+$commentCopyVerifier = Join-Path $root "verify-comment-copy.js"
 $fontPostScriptMapBuilder = Join-Path $root "build-font-postscript-map.js"
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
@@ -168,6 +170,10 @@ if (-not (Test-Path $findReplaceLayerNamesPatch)) {
 
 if (-not (Test-Path $splitLongFramePatch)) {
   throw "Missing long frame split patch: $splitLongFramePatch"
+}
+
+if (-not (Test-Path $copyFrameCommentsPatch)) {
+  throw "Missing frame comment copy patch: $copyFrameCommentsPatch"
 }
 
 if (-not (Test-Path $copyPrototypeLinkPatch)) {
@@ -344,6 +350,7 @@ $runtimeSyntaxSourceFiles = @(
   $findReplaceLayerNamesPatch,
   $splitLongFramePatch,
   $copyPrototypeLinkPatch,
+  $copyFrameCommentsPatch,
   $aiColorExtractPatch,
   $aiImageSharedBridgePatch
 )
@@ -3822,6 +3829,7 @@ $deleteHiddenLayersPatchContent = [System.IO.File]::ReadAllText($deleteHiddenLay
 $clearFrameGuidesPatchContent = [System.IO.File]::ReadAllText($clearFrameGuidesPatch, [System.Text.Encoding]::UTF8)
 $findReplaceLayerNamesPatchContent = [System.IO.File]::ReadAllText($findReplaceLayerNamesPatch, [System.Text.Encoding]::UTF8)
 $splitLongFramePatchContent = [System.IO.File]::ReadAllText($splitLongFramePatch, [System.Text.Encoding]::UTF8)
+$copyFrameCommentsPatchContent = [System.IO.File]::ReadAllText($copyFrameCommentsPatch, [System.Text.Encoding]::UTF8)
 $copyPrototypeLinkPatchContent = [System.IO.File]::ReadAllText($copyPrototypeLinkPatch, [System.Text.Encoding]::UTF8)
 $aiColorExtractPatchContent = [System.IO.File]::ReadAllText($aiColorExtractPatch, [System.Text.Encoding]::UTF8)
 $aiImageSharedBridgePatchContent = [System.IO.File]::ReadAllText($aiImageSharedBridgePatch, [System.Text.Encoding]::UTF8)
@@ -3859,6 +3867,7 @@ $patchedRuntimeParts = @(
   $findReplaceLayerNamesPatchContent,
   $splitLongFramePatchContent,
   $copyPrototypeLinkPatchContent,
+  $copyFrameCommentsPatchContent,
   $aiColorExtractPatchContent,
   $aiImageSharedBridgePatchContent
 )
@@ -3905,6 +3914,11 @@ if ($LASTEXITCODE -ne 0) {
 & node $shapeLayerExportVerifier
 if ($LASTEXITCODE -ne 0) {
   throw "PSD shape layer export verification failed."
+}
+
+& node --test $commentCopyVerifier
+if ($LASTEXITCODE -ne 0) {
+  throw "Comment copy verification failed."
 }
 
 & node -c $destination

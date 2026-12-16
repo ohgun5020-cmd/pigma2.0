@@ -1379,6 +1379,10 @@
         order: 70;
       }
 
+      #aiCopyFrameCommentsButton {
+        order: 85;
+      }
+
       #aiFindReplaceLayerNamesButton {
         order: 75;
       }
@@ -4120,6 +4124,94 @@
         color: var(--text);
         background: var(--modal-close-hover-bg);
       }
+
+      #commentCopyModal { padding: 10px; }
+      #commentCopyModal [hidden] { display: none !important; }
+      .cc-card {
+        width: min(420px, calc(100vw - 20px));
+        max-height: calc(100dvh - 20px);
+        box-sizing: border-box;
+        aspect-ratio: auto;
+        grid-template-columns: minmax(0, 1fr);
+        place-content: start stretch;
+        gap: 12px;
+        padding: 16px;
+        border-radius: 14px;
+        overflow: auto;
+        overscroll-behavior: contain;
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--text);
+        overflow-wrap: anywhere;
+      }
+      .cc-card:lang(ko) { word-break: keep-all; }
+      .cc-card .modal-title { padding-right: 30px; }
+      .cc-card .modal-close { top: 8px; right: 8px; }
+      .cc-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .cc-row, .cc-check, .cc-bar { display: flex; align-items: center; gap: 6px; }
+      .cc-row { justify-content: space-between; flex-wrap: wrap; }
+      .cc-row label, .cc-card strong { font-weight: 600; }
+      .cc-muted, .cc-card .cc-check { color: var(--text-muted); }
+      .cc-check { cursor: pointer; min-width: 0; }
+      .cc-check input, .cc-item input { accent-color: var(--accent); flex-shrink: 0; width: 14px; height: 14px; }
+      .cc-card .cc-action {
+        color: var(--accent); min-height: 22px; padding: 0;
+        background: none; box-shadow: none; border: 0; font-weight: 550;
+      }
+      .cc-modes { background: var(--surface-muted); border-radius: 9px; padding: 3px; gap: 2px; }
+      .cc-modes button {
+        flex: 1; border: 0; padding: 4px; min-height: 29px;
+        color: var(--text-muted); background: transparent; font-weight: 550;
+      }
+      .cc-modes button[aria-pressed="true"] {
+        background: var(--modal-bg); color: var(--accent); box-shadow: var(--shadow-soft);
+      }
+      .cc-input {
+        display: block; width: 100%; min-width: 0; height: 32px; padding: 0 9px;
+        border-radius: var(--radius-ui); border: 1px solid var(--border); box-sizing: border-box;
+        color: var(--text); background: var(--field-bg-strong); font-size: 11px;
+      }
+      .cc-input::placeholder { color: var(--text-faint); }
+      .cc-field { display: grid; gap: 4px; min-width: 0; }
+      #ccAccount strong { color: var(--success); }
+      #ccAccount strong::before { content: ""; display: inline-block; background: currentColor; width: 6px; height: 6px; margin: 0 6px 1px 0; border-radius: 50%; }
+      #ccClip { padding: 9px 10px; background: var(--surface-muted); border-radius: var(--radius-ui); }
+      #ccClipName { color: var(--text); max-width: 76%; }
+      #ccTargetName { color: var(--success); font-weight: 600; }
+      #ccStep[data-invalid="true"] { color: var(--error); }
+      .cc-card .cc-actions { position: sticky; bottom: -16px; margin: -6px 0; padding: 6px 0; background: var(--modal-bg); z-index: 1; }
+      #ccSwitch { border-top: 1px solid var(--border); border-radius: 0; padding-top: 10px; color: var(--text-muted); }
+      #ccCapture, #ccPaste { flex: 1 1 0; min-width: 0; }
+      #ccCapture, #ccPaste, #ccConnect { font-weight: 650; font-size: 12px; }
+      #ccPaste:disabled, #ccCapture:disabled { color: var(--text-faint); }
+      .cc-card summary { cursor: pointer; color: var(--accent); }
+      .cc-card details > div { margin-top: 5px; }
+      .cc-route {
+        display: grid; gap: 4px; padding: 9px 10px; border-radius: var(--radius-ui);
+        background: var(--surface-muted);
+      }
+      .cc-route div { display: flex; align-items: baseline; gap: 6px; }
+      .cc-route span { min-width: 32px; color: var(--text-muted); flex: none; }
+      .cc-route b { font-weight: 600; white-space: pre-wrap; }
+      .cc-route div:last-child b { color: var(--accent); }
+      .cc-list {
+        overflow: auto; overscroll-behavior: contain; max-height: clamp(128px, 39vh, 360px);
+        border: 1px solid var(--border); border-radius: var(--radius-ui);
+      }
+      .cc-item { padding: 9px; }
+      .cc-item + .cc-item { border-top: 1px solid var(--border); }
+      .cc-item:has(input:checked) { background: var(--accent-softer); }
+      .cc-item label { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 7px; cursor: pointer; }
+      .cc-item input { margin-top: 1px; }
+      .cc-body { white-space: pre-wrap; display: block; margin: 3px 0; }
+      .cc-item details { margin: 4px 0 0 21px; }
+      .cc-item details > div { padding-left: 7px; border-left: 2px solid var(--border); }
+      .cc-card .cc-actions button { padding: 5px 10px; font-weight: 600; }
+      .cc-card .cc-actions .button-primary { flex: 1; font-size: 12px; }
+      .cc-card .cc-actions .button-secondary:only-child { flex: 1; }
+      #ccStatus { color: var(--text-muted); white-space: pre-line; }
+      #ccStatus[data-tone="error"] { color: var(--error); }
+      #ccStatus[data-tone="success"] { color: var(--success); }
 
       .layer-name-replace-modal-card {
         width: min(430px, calc(100vw - 32px));
@@ -6963,6 +7055,16 @@
                   </button>
                   <button
                   class="button-secondary ai-correction-action"
+                  id="aiCopyFrameCommentsButton"
+                  type="button"
+                  data-ai-action="copy-frame-comments"
+                  title="댓글 복사·붙여넣기"
+                  aria-label="댓글 복사·붙여넣기"
+                  >
+                  댓글 복사·붙여넣기
+                  </button>
+                  <button
+                  class="button-secondary ai-correction-action"
                   id="aiSplitLongFrameButton"
                   type="button"
                   data-ai-action="split-long-frame"
@@ -7529,6 +7631,9 @@
                   select_all: [
                     "M3 5h2V3C3.9 3 3 3.9 3 5zm0 8h2v-2H3v2zm4 8h2v-2H7v2zm-4-4h2v-2H3v2zm2 4v-2H3c0 1.1.9 2 2 2zm14 0c1.1 0 2-.9 2-2h-2v2zm0-18v2h2c0-1.1-.9-2-2-2zm0 10h2v-2h-2v2zm0 4h2v-2h-2v2zm0-8h2V7h-2v2zM7 5h2V3H7v2zm4 16h2v-2h-2v2zm4 0h2v-2h-2v2zm0-16h2V3h-2v2zm-4 0h2V3h-2v2zM7 17h10V7H7v10zm2-8h6v6H9V9z",
                   ],
+                  comment_copy: [
+                    "M4 2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8l-6 4V4a2 2 0 0 1 2-2zm0 2v14.25L7.4 16H20V4H4zm3 3h10v2H7zm0 4h7v2H7z",
+                  ],
                   share: [
                     "M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 1 0 15 5c0 .24.04.47.09.7L8.04 9.81A3 3 0 1 0 8.04 14.2l7.12 4.18c-.05.2-.08.41-.08.62a2.92 2.92 0 1 0 2.92-2.92z",
                   ],
@@ -7554,6 +7659,7 @@
                   "auto-layout-off": "auto_layout_off",
                   "button-text-auto-size": "fit_width",
                   "color-extract": "palette",
+                  "copy-frame-comments": "comment_copy",
                   "copy-prototype-link": "share",
                   "corner-radius-adjust": "rounded_corner",
                   "clear-frame-guides": "rule",
@@ -7867,6 +7973,10 @@
                       "\uC120\uD0DD \uBC94\uC704 \uB610\uB294 \uD604\uC7AC \uD398\uC774\uC9C0\uC5D0\uC11C \uB808\uC774\uC5B4 \uC774\uB984\uC744 \uBBF8\uB9AC \uBCF4\uACE0 \uBC14\uAFB8\uB294 \uB3C4\uAD6C\uB97C \uC5FD\uB2C8\uB2E4.",
                     ariaLabel:
                       "\uB808\uC774\uC5B4 \uC774\uB984 \uCC3E\uAE30/\uBC14\uAFB8\uAE30. \uC120\uD0DD \uBC94\uC704 \uB610\uB294 \uD604\uC7AC \uD398\uC774\uC9C0\uC5D0\uC11C \uB808\uC774\uC5B4 \uC774\uB984\uC744 \uBBF8\uB9AC \uBCF4\uACE0 \uBC14\uAFB8\uB294 \uB3C4\uAD6C\uB97C \uC5FD\uB2C8\uB2E4.",
+                  },
+                  aiCopyFrameCommentsButton: {
+                    tooltip: "프레임이나 파일 복제본에 선택한 댓글과 답글을 복사합니다.",
+                    ariaLabel: "댓글 복사·붙여넣기",
                   },
                   aiSplitLongFrameButton: {
                     tooltip: "시스템 기준 또는 사용자가 만든 그룹 기준을 선택해 긴 프레임을 나눕니다.",
@@ -10525,7 +10635,7 @@
             <footer class="settings-about" aria-label="PIGER app information">
               <div class="settings-about-main">
                 <strong>PIGER</strong>
-                <span id="pigerCurrentVersion" data-current-version="2.8.0">v2.8.0</span>
+                <span id="pigerCurrentVersion" data-current-version="2.9.0">v2.9.0</span>
               </div>
               <div class="settings-version-status" id="pigerVersionStatus" data-state="idle">Version status loads with notices.</div>
               <a href="mailto:ohgun5020@gmail.com">ohgun5020@gmail.com</a>
@@ -10644,6 +10754,80 @@
           </div>
         </div>
       </div>
+      <div class="modal-backdrop" id="commentCopyModal" hidden>
+        <div class="modal-card cc-card" role="dialog" aria-modal="true" aria-labelledby="ccTitle">
+          <button type="button" class="modal-close" id="ccClose" aria-label="닫기">×</button>
+          <h2 class="modal-title" id="ccTitle" data-cc="title">댓글 복사·붙여넣기</h2>
+          <div class="cc-stack" id="ccSetup">
+            <div class="cc-row" id="ccAccount" hidden>
+              <strong data-cc="connected">Figma 연결됨</strong>
+              <button type="button" id="ccForget" class="cc-action" data-cc="forget">연결 해제</button>
+            </div>
+            <div class="cc-muted" id="ccIntro" data-cc="intro"></div>
+            <div class="cc-stack" id="ccQuick" hidden>
+              <div class="cc-muted" id="ccStep"></div>
+              <div class="cc-field" id="ccFileFallback" hidden>
+                <label for="ccCurrent" data-cc="currentUrl"></label>
+                <input type="url" class="cc-input" id="ccCurrent" autocomplete="off" spellcheck="false" />
+              </div>
+              <div id="ccClip" class="cc-field" hidden>
+                <div class="cc-row"><strong id="ccClipName"></strong><button type="button" class="cc-action" id="ccClear" data-cc="clear"></button></div>
+                <span class="cc-muted" id="ccSummary"></span>
+                <span id="ccTargetName" hidden></span>
+                <div class="cc-row"><button type="button" id="ccChoose" class="cc-action"></button><span class="cc-muted" data-cc="hour"></span></div>
+              </div>
+            </div>
+            <div class="cc-stack" id="ccLegacy" hidden>
+              <div class="cc-bar cc-modes">
+                <button type="button" id="ccFrames" data-cc="frames" aria-pressed="true">프레임 간</button>
+                <button type="button" id="ccFile" data-cc="duplicate" aria-pressed="false">파일 복제본</button>
+              </div>
+              <div class="cc-muted" id="ccHint"></div>
+              <div class="cc-field">
+                <div class="cc-row">
+                  <label for="ccSource" data-cc="source">원본</label>
+                  <button type="button" class="cc-action" data-field="ccSource" hidden></button>
+                </div>
+                <input type="url" class="cc-input" autocomplete="off" spellcheck="false" id="ccSource" />
+              </div>
+              <div class="cc-field">
+                <div class="cc-row">
+                  <label for="ccTarget" data-cc="target">대상</label>
+                  <button type="button" class="cc-action" data-field="ccTarget" hidden></button>
+                </div>
+                <input type="url" class="cc-input" autocomplete="off" spellcheck="false" id="ccTarget" />
+              </div>
+            </div>
+          </div>
+          <div id="ccReview" class="cc-stack" hidden>
+            <div class="cc-route" id="ccRoute">
+              <div><span data-cc="source">원본</span><b id="ccOrigin"></b></div>
+              <div><span data-cc="target">대상</span><b id="ccDestination"></b></div>
+            </div>
+            <div id="ccOptions" class="cc-row">
+              <label class="cc-check"><input type="checkbox" id="ccReplies" checked /><span data-cc="replies">답글 포함</span></label>
+              <label class="cc-check"><input type="checkbox" id="ccResolved" /><span data-cc="resolved">해결된 댓글 포함</span></label>
+            </div>
+            <div id="ccSelection" class="cc-row">
+              <label class="cc-check"><input type="checkbox" id="ccAll" /><span data-cc="all">전체 선택</span></label>
+              <strong id="ccCount"></strong>
+            </div>
+            <div id="ccList" class="cc-list"></div>
+            <div id="ccSkipped" class="cc-muted" hidden></div>
+            <div id="ccNotice" class="cc-muted" data-cc="notice"></div>
+          </div>
+          <div id="ccStatus" role="status" aria-live="polite" hidden></div>
+          <div class="cc-bar cc-actions">
+            <button type="button" id="ccBack" class="button-secondary" hidden></button>
+            <button type="button" id="ccConnect" class="button-primary" data-cc="connect">Figma 계정 연결</button>
+            <button type="button" id="ccCapture" class="button-secondary" data-cc="capture" hidden>댓글 복사</button>
+            <button type="button" id="ccPaste" class="button-primary" data-cc="paste" hidden>댓글 붙여넣기</button>
+            <button type="button" id="ccSubmit" class="button-primary" hidden></button>
+          </div>
+          <button type="button" id="ccSwitch" class="cc-action" hidden></button>
+        </div>
+      </div>
+
       <div class="modal-backdrop" id="layerNameReplaceModal" hidden aria-hidden="true">
         <div
           class="modal-card layer-name-replace-modal-card"
@@ -11635,6 +11819,8 @@ function Tm(){return{dropShadow:[],innerShadow:[],outerGlow:[],innerGlow:[]}}fun
             "실행": "Run",
             "선택": "Selection",
             "선택 없음": "No selection",
+            "댓글 복사·붙여넣기": "Copy & Paste Comments",
+            "프레임이나 파일 복제본에 선택한 댓글과 답글을 복사합니다.": "Copy selected comments and replies to a frame or duplicate file.",
             "레이어 이름 찾기/바꾸기": "Find/Replace Layer Names",
             "레이어 이름 찾기/바꾸기. 선택 범위 또는 현재 페이지에서 레이어 이름을 찾아 바꿉니다.":
               "Find/Replace Layer Names. Find layer names in the selection or current page, then replace them.",
@@ -12629,6 +12815,8 @@ function Tm(){return{dropShadow:[],innerShadow:[],outerGlow:[],innerGlow:[]}}fun
             "Could not load notices.": "No se pudieron cargar los avisos.",
             "Could not load notices. Check whether notices/piger-notices.json has been uploaded to R2.":
               "No se pudieron cargar los avisos. Comprueba si notices/piger-notices.json se subio a R2.",
+            "Copy & Paste Comments": "Copiar y pegar comentarios",
+            "Copy selected comments and replies to a frame or duplicate file.": "Copia comentarios y respuestas a un marco o a un archivo duplicado.",
             "Find/Replace Layer Names": "Buscar/reemplazar nombres de capa",
             "Find/Replace Layer Names. Find layer names in the selection or current page, then replace them.":
               "Buscar/reemplazar nombres de capa. Busca nombres de capa en la selección o en la página actual y luego reemplázalos.",
@@ -13486,6 +13674,8 @@ function Tm(){return{dropShadow:[],innerShadow:[],outerGlow:[],innerGlow:[]}}fun
             "Could not load notices.": "お知らせを読み込めませんでした。",
             "Could not load notices. Check whether notices/piger-notices.json has been uploaded to R2.":
               "お知らせを読み込めませんでした。notices/piger-notices.json が R2 にアップロードされているか確認してください。",
+            "Copy & Paste Comments": "コメントをコピー＆貼り付け",
+            "Copy selected comments and replies to a frame or duplicate file.": "選択したコメントと返信をフレームまたは複製ファイルにコピーします。",
             "Find/Replace Layer Names": "レイヤー名を検索/置換",
             "Find/Replace Layer Names. Find layer names in the selection or current page, then replace them.":
               "レイヤー名を検索/置換。選択範囲または現在のページでレイヤー名を検索し、置換します。",
@@ -14341,6 +14531,8 @@ function Tm(){return{dropShadow:[],innerShadow:[],outerGlow:[],innerGlow:[]}}fun
             "Could not load notices.": "无法加载通知。",
             "Could not load notices. Check whether notices/piger-notices.json has been uploaded to R2.":
               "无法加载通知。请检查 notices/piger-notices.json 是否已上传到 R2。",
+            "Copy & Paste Comments": "复制和粘贴评论",
+            "Copy selected comments and replies to a frame or duplicate file.": "将所选评论和回复复制到画框或文件副本。",
             "Find/Replace Layer Names": "查找/替换图层名称",
             "Find/Replace Layer Names. Find layer names in the selection or current page, then replace them.":
               "查找/替换图层名称。在所选范围或当前页面中查找图层名称并替换。",
@@ -15946,7 +16138,7 @@ function Tm(){return{dropShadow:[],innerShadow:[],outerGlow:[],innerGlow:[]}}fun
           if (!parent) {
             return true;
           }
-          return !!parent.closest("script, style, noscript, textarea");
+          return !!parent.closest("script, style, noscript, textarea, #commentCopyModal");
         }
 
         function applyTextNode(node) {
@@ -15988,6 +16180,7 @@ function Tm(){return{dropShadow:[],innerShadow:[],outerGlow:[],innerGlow:[]}}fun
         }
 
         function applyElementAttributes(element) {
+          if (element instanceof HTMLElement && element.closest("#commentCopyModal")) return;
           if (!(element instanceof HTMLElement) || (ignoredTags.has(element.tagName) && element.tagName !== "TEXTAREA")) {
             return;
           }
@@ -50873,6 +51066,486 @@ ${buildReferencePromptOutputRules()}
     </script>
     <script>
       (() => {
+        const get = id => document.getElementById(id);
+        const modal = get("commentCopyModal");
+        const button = get("aiCopyFrameCommentsButton");
+        const list = get("ccList");
+        const status = get("ccStatus");
+        const source = get("ccSource");
+        const target = get("ccTarget");
+        const back = get("ccBack");
+        const submit = get("ccSubmit");
+        const resolved = get("ccResolved");
+        const replies = get("ccReplies");
+        const all = get("ccAll");
+        const words = {
+          title: ["댓글 복사·붙여넣기", "Copy & Paste Comments", "Copiar y pegar comentarios", "コメントをコピー＆貼り付け", "复制和粘贴评论"],
+          intro: ["Figma 계정을 연결하면 프레임이나 섹션의 댓글과 답글을 같은 위치에 복사할 수 있어요.", "Connect Figma to copy comments and replies to the same positions.", "Conecta Figma para copiar comentarios y respuestas en su posición original.", "Figma を接続してコメントと返信を同じ位置にコピーできます。", "连接 Figma 即可在原位置复制评论和回复。"],
+          start: ["Figma에서 프레임이나 섹션 하나를 선택해 Ctrl+C를 누른 뒤, 댓글 복사를 누르세요.", "Select a frame or section in Figma, press Ctrl+C, then click Copy comments.", "Selecciona un marco o sección en Figma, pulsa Ctrl+C y luego Copiar comentarios.", "Figma でフレームかセクションを選び、Ctrl+C の後に「コメントをコピー」を押します。", "在 Figma 中选中一个画框或分区，按 Ctrl+C，再点击复制评论。"],
+          ready: ["대상 페이지나 파일에서 Ctrl+V로 붙여넣고, 붙여넣은 항목을 선택하세요.", "Use Ctrl+V on the destination page or file and select the pasted frame or section.", "Pulsa Ctrl+V en el destino y selecciona el marco o la sección pegados.", "別のページやファイルで Ctrl+V を押し、貼り付けた項目を選択します。", "在目标页面或文件按 Ctrl+V，选中刚粘贴的画框或分区。"],
+          targeted: ["선택한 대상에 연결된 계정으로 댓글을 등록합니다. 디자인은 그대로 유지됩니다.", "Comments post to the selection under your account. The design stays unchanged.", "Se publicarán comentarios en la selección con tu cuenta. El diseño se conserva.", "選択した対象に自分のアカウントでコメントを投稿します。デザインは変更しません。", "使用已连接的账号给选中项发表评论，设计保持不变。"],
+          wrongTarget: ["원본과 같은 종류와 크기의 프레임 또는 섹션을 선택하세요.", "Select a frame or section matching the original type and size.", "Selecciona el mismo tipo y tamaño que el original.", "元と同じ種類・サイズのフレームかセクションを選択してください。", "请选择与原始类型和尺寸一致的画框或分区。"],
+          changedTarget: ["선택이 바뀌었습니다. 대상을 다시 확인하세요.", "Selection changed. Check your destination again.", "La selección cambió. Comprueba el destino.", "選択が変わりました。貼り付け先を確認してください。", "选择已更改，请重新确认目标。"],
+          capture: ["댓글 복사", "Copy comments", "Copiar comentarios", "コメントをコピー", "复制评论"],
+          paste: ["댓글 붙여넣기", "Paste comments", "Pegar comentarios", "コメントを貼り付け", "粘贴评论"],
+          choose: ["댓글 선택", "Choose comments", "Elegir comentarios", "コメントを選択", "选择评论"],
+          fold: ["목록 접기", "Hide list", "Ocultar", "閉じる", "收起"],
+          clear: ["비우기", "Clear", "Vaciar", "クリア", "清空"],
+          hour: ["붙여넣으면 비움", "Clears on paste", "Se borra al pegar", "貼り付け後に消去", "粘贴后清空"],
+          autoClear: ["임시 댓글 데이터를 비웠습니다.", "Temporary comments cleared.", "Comentarios temporales eliminados.", "コメントの一時データを消去しました。", "已清空临时评论数据。"],
+          clearLater: ["도우미에 남은 복사본은 1시간 안에 만료됩니다.", "The local copy expires within an hour.", "La copia local caduca en una hora.", "ローカルコピーは 1 時間以内に消えます。", "本地副本将在一小时内过期。"],
+          modeLegacy: ["링크로 댓글 복사", "Copy via links", "Copiar con enlaces", "リンクでコピー", "通过链接复制"],
+          modeQuick: ["선택한 항목으로 돌아가기", "Back to selection", "Volver a la selección", "選択した項目に戻る", "返回所选项目"],
+          currentUrl: ["현재 파일 링크", "Current file link", "Enlace del archivo actual", "現在のファイルのリンク", "当前文件链接"],
+          pasted: ["댓글 붙여넣기 완료", "Comments pasted", "Comentarios pegados", "コメントの貼り付け完了", "已粘贴评论"],
+          resume: ["댓글 이어 붙이기", "Resume comments", "Reanudar", "再開", "继续评论"],
+          resumeNote: ["같은 대상을 선택한 뒤 남은 댓글만 이어서 등록할 수 있습니다.", "Select the same destination to resume the remaining comments.", "Selecciona el mismo destino para continuar.", "同じ対象を選択して残りのコメントを投稿できます。", "选中同一目标可继续发布剩余评论。"],
+          clipExpired: ["복사한 항목이 만료되었거나 바뀌었습니다. 다시 열어 확인해 주세요.", "Clipboard changed or expired. Reopen to check.", "La copia cambió o caducó. Vuelve a abrir.", "コピー内容が変更されたか期限切れです。開き直してください。", "剪贴板已更改或过期，请重新打开。"],
+          storage: ["댓글을 임시 저장하지 못했습니다. 다시 시도해 주세요.", "Could not save comments. Try again.", "No se pudieron guardar los comentarios. Inténtalo de nuevo.", "コメントを一時保存できませんでした。再試行してください。", "无法暂存评论，请重试。"],
+          signin: ["Figma 계정을 연결해 주세요.", "Connect your Figma account.", "Conecta tu cuenta de Figma.", "Figma に接続してください。", "请连接 Figma 账号。"],
+          offline: ["이 PC에서 PIGER 연결 도우미를 실행한 뒤 다시 시도하세요.", "Start the local PIGER helper and retry.", "Inicia el asistente local de PIGER.", "PIGER ヘルパーを起動してください。", "请启动本机 PIGER 助手并重试。"],
+          expired: ["승인 시간이 지났습니다. 다시 연결하세요.", "Approval timed out. Reconnect.", "Tiempo agotado. Vuelve a conectar.", "期限切れです。再接続してください。", "已超时，请重新连接。"],
+          busy: ["진행 중인 작업을 기다려 주세요.", "Wait for the current task.", "Espera la tarea actual.", "実行中です。", "请等待当前操作。"],
+          retry: ["Figma 요청 대기 중", "Waiting for Figma", "Esperando a Figma", "Figma の制限解除を待機中", "正在等待 Figma"],
+          frames: ["프레임 간", "Frames", "Marcos", "フレーム間", "画框之间"],
+          duplicate: ["파일 복제본", "Duplicate file", "Archivo duplicado", "複製ファイル", "文件副本"],
+          source: ["원본", "From", "Origen", "元", "来源"],
+          target: ["대상", "To", "Destino", "先", "目标"],
+          selected: ["현재 선택 사용", "Use selection", "Usar selección", "選択中の項目", "使用当前选择"],
+          current: ["현재 파일 사용", "Use current file", "Archivo actual", "現在のファイル", "使用当前文件"],
+          frameHint: ["각 프레임에서 ‘선택 항목 링크 복사’를 눌러 링크를 붙여넣으세요.", "Paste each frame’s link from Copy link to selection.", "Pega el enlace de cada marco con Copiar enlace a la selección.", "各フレームの「選択範囲へのリンクをコピー」で得たリンクを貼り付けます。", "分别复制所选画框的链接并粘贴。"],
+          fileHint: ["파일 전체에서 ID, 이름, 유형이 같은 레이어의 댓글을 찾습니다.", "Match layers across the entire file by ID, name and type.", "Compara ID, nombre y tipo de capa en todo el archivo.", "ファイル全体から ID、名前、種類が一致するレイヤーを探します。", "在整个文件中匹配 ID、名称和类型相同的图层。"],
+          frameLink: ["프레임 링크에 node-id가 필요합니다.", "Use a frame link with a node-id.", "Usa un enlace con node-id.", "node-id を含むリンクが必要です。", "请使用带有 node-id 的画框链接。"],
+          frameUrl: ["프레임 링크 붙여넣기", "Paste frame link", "Enlace del marco", "フレームのリンク", "粘贴画框链接"],
+          fileUrl: ["파일 링크 붙여넣기", "Paste file link", "Enlace del archivo", "ファイルのリンク", "粘贴文件链接"],
+          connect: ["Figma 계정 연결", "Connect Figma", "Conectar Figma", "Figma に接続", "连接 Figma"],
+          connected: ["Figma 연결됨", "Figma connected", "Figma conectado", "Figma 接続済み", "已连接 Figma"],
+          forget: ["연결 해제", "Disconnect", "Desconectar", "接続解除", "断开连接"],
+          replies: ["답글 포함", "Include replies", "Con respuestas", "返信を含む", "包含回复"],
+          resolved: ["해결된 댓글 포함", "Include resolved", "Incluir resueltos", "解決済みを含む", "包含已解决"],
+          doneLabel: ["해결됨", "Resolved", "Resuelto", "解決済み", "已解决"],
+          all: ["전체 선택", "Select all", "Seleccionar todo", "すべて選択", "全选"],
+          notice: ["내 계정으로 새로 등록하고 원작성자 이름을 본문에 표시합니다. 원본은 유지됩니다.", "Posts under your account with the original author in the text. Originals stay in place.", "Se publican con tu cuenta y el autor original en el texto. Los originales se conservan.", "自分のアカウントで元の投稿者名を本文に付けて投稿します。元のコメントは残ります。", "用你的账号发布，正文保留原作者姓名。原评论保持不变。"],
+          resolvedNote: ["해결된 댓글은 ✓ 표시가 있는 열린 댓글로 등록됩니다.", "Resolved threads reopen with a ✓ label.", "Los resueltos se publican abiertos con ✓.", "解決済みのものは ✓ 付きで未解決として投稿します。", "已解决的评论将标记为 ✓ 并以未解决状态发布。"],
+          preview: ["댓글 불러오기", "Load comments", "Cargar comentarios", "コメントを取得", "加载评论"],
+          copy: ["선택한 댓글 복사", "Copy selected", "Copiar selección", "選択したコメントをコピー", "复制所选评论"],
+          close: ["닫기", "Close", "Cerrar", "閉じる", "关闭"],
+          stop: ["중단", "Stop", "Detener", "停止", "停止"],
+          back: ["뒤로", "Back", "Volver", "戻る", "返回"],
+          again: ["다시 설정", "Start over", "Reiniciar", "再設定", "重新设置"],
+          loading: ["댓글과 위치를 확인하고 있습니다…", "Reading comments and positions…", "Leyendo comentarios y posiciones…", "コメントと位置を取得中…", "正在读取评论和位置…"],
+          waiting: ["브라우저에서 Figma 연결을 승인하세요.", "Approve access in your browser.", "Autoriza el acceso en el navegador.", "ブラウザーで接続を許可してください。", "请在浏览器中授权。"],
+          copying: ["복사 중", "Copying", "Copiando", "コピー中", "复制中"],
+          done: ["복사 완료", "Complete", "Completado", "コピー完了", "复制完成"],
+          comments: ["댓글", "Comments", "Comentarios", "コメント", "评论"],
+          reply: ["답글", "Replies", "Respuestas", "返信", "回复"],
+          duplicateCount: ["중복 제외", "Already copied", "Ya copiados", "コピー済み", "已复制"],
+          skipped: ["위치 또는 내용 확인 불가로 제외", "Skipped due to missing text or uncertain position", "Omitidos por texto o posición sin verificar", "位置または内容を確認できず除外", "因位置或内容不确定而跳过"],
+          empty: ["복사할 댓글이 없습니다.", "No comments to copy.", "Sin comentarios para copiar.", "コピーできるコメントはありません。", "没有可复制的评论。"],
+          link: ["원본과 대상의 Figma 링크를 확인하세요.", "Check both Figma links.", "Revisa ambos enlaces de Figma.", "両方の Figma リンクを確認してください。", "请检查两个 Figma 链接。"],
+          same: ["원본과 대상을 다르게 지정하세요.", "Choose a different destination.", "Elige otro destino.", "別のコピー先を指定してください。", "请选择不同的目标。"],
+          overlap: ["서로 포함되지 않는 프레임을 선택하세요.", "Choose frames that do not contain each other.", "Usa marcos que no estén anidados entre sí.", "親子関係にないフレームを選択してください。", "请选择没有嵌套关系的画框。"],
+          rotation: ["회전된 프레임은 위치를 확인할 수 없습니다.", "Rotated frames are unsupported.", "No se admiten marcos girados.", "回転したフレームには対応していません。", "不支持旋转的画框。"],
+          selection: ["프레임이나 섹션 하나를 선택하세요.", "Select a frame or section.", "Selecciona un marco.", "フレームを 1 つ選択してください。", "请选择一个画框。"],
+          frame: ["두 링크가 실제 프레임을 가리키는지 확인하세요.", "Check that both links point to frames.", "Comprueba que los enlaces sean de marcos.", "両方ともフレームのリンクか確認してください。", "请检查两个链接是否均指向画框。"],
+          oauth: ["Figma 계정을 다시 연결하세요.", "Reconnect your Figma account.", "Vuelve a conectar Figma.", "Figma に再接続してください。", "请重新连接 Figma 账号。"],
+          access: ["연결한 계정으로 이 파일을 읽을 수 없습니다. Figma에서 이 파일을 열 수 있는 계정인지 확인하세요.", "This account cannot read the file. Check which Figma account has access.", "Esta cuenta no puede leer el archivo. Comprueba la cuenta de Figma.", "このアカウントではファイルを読めません。Figma アカウントを確認してください。", "当前账号无法读取此文件。请确认 Figma 账号。"],
+          writeAccess: ["대상 파일에 댓글을 쓸 권한이 없습니다.", "You need permission to comment in the destination.", "Falta permiso para comentar en el destino.", "貼り付け先でコメントする権限がありません。", "没有权限在目标文件中发表评论。"],
+          scope: ["Figma 앱 권한이 부족합니다. 연결 해제 후 댓글과 파일 읽기 권한을 다시 승인하세요.", "Reconnect and grant access to comments and file content.", "Vuelve a conectar y autoriza los comentarios y el contenido.", "再接続してファイルとコメントへのアクセスを許可してください。", "请重新连接并授权访问文件内容和评论。"],
+          policy: ["이 파일의 조직 설정에서 앱 접근을 제한합니다. Figma 관리자에게 확인하세요.", "The organization restricts app access. Contact a Figma admin.", "La organización restringe el acceso. Consulta con el administrador.", "組織がアクセスを制限しています。管理者にご確認ください。", "组织限制了应用访问。请咨询管理员。"],
+          missing: ["파일이나 프레임을 찾을 수 없습니다.", "File or frame not found.", "Archivo o marco no encontrado.", "ファイルまたはフレームが見つかりません。", "找不到文件或画框。"],
+          rate: ["Figma 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요.", "Figma rate limit reached. Try again later.", "Límite de Figma alcanzado. Inténtalo más tarde.", "Figma の利用制限に達しました。後で再試行してください。", "已达 Figma 请求上限。请稍后重试。"],
+          stale: ["댓글을 다시 불러오세요.", "Reload the comments.", "Vuelve a cargar los comentarios.", "コメントを再取得してください。", "请重新加载评论。"],
+          stopped: ["복사를 중단했습니다.", "Stopped.", "Se detuvo la copia.", "停止しました。", "已停止。"],
+          post: ["Figma에서 댓글을 등록하지 못했습니다.", "Figma could not post a comment.", "No se pudo publicar el comentario.", "コメントを投稿できませんでした。", "评论发布失败。"],
+          network: ["Figma 응답을 확인하지 못했습니다. 연결을 확인하세요.", "No response from Figma. Check your connection.", "Figma no responde. Revisa tu conexión.", "Figma の応答がありません。接続を確認してください。", "未收到 Figma 响应。请检查连接。"],
+          partial: ["등록된 댓글은 유지됩니다. 다시 불러오면 중복을 확인합니다.", "Posted comments remain. Reload to check for duplicates.", "Lo publicado se conserva. Recarga para comprobar duplicados.", "投稿済みのコメントは残ります。再取得後に重複を確認します。", "已发布的评论会保留。重新加载后将检查重复项。"]
+        };
+        let locale = 0;
+        let request = 0;
+        let fileMode = false;
+        let connected = false;
+        let quick = true;
+        let clip = null;
+        let destination = null;
+        let pending = false;
+        let expanded = false;
+        const capture = get("ccCapture");
+        const paste = get("ccPaste");
+        const connect = get("ccConnect");
+        const current = get("ccCurrent");
+        let busy = "";
+        let review = null;
+        let finished = false;
+        let previousFocus;
+        const selected = new Set();
+        const t = key => (words[key] || words.network)[locale];
+        const post = (command, extra = {}) => {
+          parent.postMessage({ pluginMessage: { type: "comment-copy", command, request, ...extra } }, "*");
+        };
+        const showStatus = (text = "", tone = "") => {
+          status.hidden = !text;
+          status.textContent = text;
+          status.dataset.tone = tone;
+        };
+        const visibleRows = () => review.rows.filter(row => !row.resolved || resolved.checked);
+        const showTotal = () => {
+          if (!review || finished) return;
+          const rows = visibleRows();
+          const chosen = rows.filter(row => selected.has(row.id));
+          const count = chosen.reduce((sum, row) => sum + row.replies.length, 0);
+          all.disabled = !rows.length || !!busy;
+          all.checked = rows.length > 0 && chosen.length === rows.length;
+          all.indeterminate = chosen.length > 0 && !all.checked;
+          get("ccCount").textContent = chosen.length + "/" + rows.length +
+            (replies.checked ? " · " + t("reply") + " " + count : "");
+          get("ccNotice").textContent = t("notice") + (resolved.checked ? " " + t("resolvedNote") : "");
+          get("ccSummary").textContent = t("comments") + " " + chosen.length + " · " +
+            t("reply") + " " + (replies.checked ? count : 0);
+          if (!quick) submit.disabled = !!busy || !chosen.length;
+          else paste.disabled = !!busy || !clip || !destination?.id || !!destination.issue || (!pending && !chosen.length);
+        };
+        const refresh = () => {
+          get("ccSetup").hidden = !quick && !!review && connected;
+          get("ccReview").hidden = !connected || !review || (quick && !expanded);
+          get("ccRoute").hidden = quick;
+          get("ccQuick").hidden = !quick || !connected;
+          get("ccLegacy").hidden = quick || !connected;
+          get("ccIntro").hidden = connected || !!busy;
+          get("ccAccount").hidden = !connected;
+          get("ccTitle").textContent = t(quick ? "title" : "modeLegacy");
+          const issue = destination?.issue;
+          const matches = !!clip && !!destination?.id && !issue;
+          const invalid = clip && issue && !["same", "selection"].includes(issue);
+          const instruction = !clip ? "start" : invalid ? issue : matches ? "targeted" : "ready";
+          const step = get("ccStep");
+          step.textContent = t(instruction).replace(/Ctrl\+/g, /Mac/i.test(navigator.platform) ? "⌘" : "Ctrl+");
+          step.dataset.invalid = String(!!invalid);
+          get("ccTargetName").textContent = matches ? t("target") + " · " + destination.name : "";
+          get("ccTargetName").hidden = !matches;
+          get("ccClip").hidden = !clip;
+          get("ccClipName").textContent = clip?.name || "";
+          get("ccChoose").textContent = t(expanded ? "fold" : "choose");
+          get("ccChoose").hidden = !clip?.rows.length || pending;
+          get("ccSwitch").textContent = t(quick ? "modeLegacy" : "modeQuick");
+          get("ccSwitch").hidden = !connected || !!busy || (!quick && !!review);
+          for (const id of ["ccSelection", "ccOptions", "ccList", "ccNotice"]) get(id).hidden = finished;
+          get("ccFrames").setAttribute("aria-pressed", String(!fileMode));
+          get("ccFile").setAttribute("aria-pressed", String(fileMode));
+          get("ccHint").textContent = t(fileMode ? "fileHint" : "frameHint");
+          source.placeholder = target.placeholder = t(fileMode ? "fileUrl" : "frameUrl");
+          modal.querySelectorAll("[data-field]").forEach(el => el.textContent = t(fileMode ? "current" : "selected"));
+          get("ccClose").disabled = ["copy", "paste", "resume"].includes(busy);
+          for (const el of modal.querySelectorAll("#ccSetup input, #ccSetup button, #ccReview input")) {
+            el.disabled = !!busy;
+          }
+          const running = ["copy", "connect", "capture", "preview", "paste", "resume"].includes(busy);
+          back.hidden = !running && (quick || !review || !connected);
+          back.textContent = t(busy ? "stop" : finished ? "again" : "back");
+          back.disabled = false;
+          connect.hidden = connected || !!busy;
+          submit.hidden = quick || !connected || running;
+          submit.textContent = t(finished ? "close" : review ? "copy" : "preview");
+          submit.disabled = !!busy;
+          capture.hidden = !quick || !connected || running;
+          capture.disabled = !!busy;
+          capture.className = clip ? "button-secondary" : "button-primary";
+          paste.hidden = capture.hidden;
+          paste.disabled = !!busy || !clip;
+          paste.textContent = t(pending ? "resume" : "paste");
+          showTotal();
+        };
+        function append(parent, tag, text, className = "") {
+          const el = document.createElement(tag);
+          if (className) el.className = className;
+          el.textContent = text;
+          parent.appendChild(el);
+          return el;
+        }
+        function render() {
+          const rows = visibleRows();
+          list.replaceChildren();
+          if (!rows.length) append(list, "div", t("empty"), "cc-item cc-muted");
+          const fragment = document.createDocumentFragment();
+          for (const row of rows) {
+            const block = append(fragment, "div", "", "cc-item");
+            const label = append(block, "label", "");
+            const check = append(label, "input", "");
+            check.type = "checkbox";
+            check.value = row.id;
+            check.checked = selected.has(row.id);
+            const text = append(label, "span", "");
+            const detail = [row.number && "#" + row.number, row.author, row.resolved && t("doneLabel")];
+            append(text, "strong", detail.filter(Boolean).join(" · "));
+            append(text, "span", row.text, "cc-body");
+            const { x, y } = row.meta.node_offset || row.meta;
+            const coords = Math.round(x) + ", " + Math.round(y);
+            append(text, "span", (quick || fileMode ? row.frame + " · " : "") + coords + " px", "cc-muted");
+            if (row.replies.length && replies.checked) {
+              const expand = append(block, "details", "");
+              append(expand, "summary", t("reply") + " " + row.replies.length);
+              for (const reply of row.replies) {
+                const entry = append(expand, "div", "");
+                append(entry, "strong", reply.author);
+                append(entry, "span", reply.text, "cc-body");
+              }
+            }
+          }
+          list.appendChild(fragment);
+          showTotal();
+        }
+        function setReview(value) {
+          review = value;
+          selected.clear();
+          list.replaceChildren();
+          get("ccOrigin").textContent = value?.source || "";
+          get("ccDestination").textContent = value?.target || "";
+          get("ccSkipped").hidden = !value?.skipped;
+          get("ccSkipped").textContent = value?.skipped ? t("skipped") + " " + value.skipped : "";
+          if (value) {
+            for (const row of visibleRows()) selected.add(row.id);
+            if (!quick || expanded) render();
+          }
+        }
+        function resetReview() {
+          finished = expanded = false;
+          setReview(quick ? clip : null);
+          showStatus();
+          refresh();
+        }
+        function open() {
+          if (!modal.hidden) return;
+          previousFocus = document.activeElement;
+          request++;
+          const lang = get("uiLanguageSelect")?.value;
+          const language = lang && lang !== "auto" ? lang : document.documentElement.lang;
+          locale = ["ko", "en", "es", "ja", "zh"].indexOf(String(language).split("-")[0]);
+          if (locale < 0) locale = 1;
+          modal.querySelectorAll("[data-cc]").forEach(el => el.textContent = t(el.dataset.cc));
+          get("ccClose").setAttribute("aria-label", t("close"));
+          busy = "init";
+          quick = true;
+          destination = clip = null;
+          fileMode = connected = pending = false;
+          resolved.checked = false;
+          replies.checked = true;
+          modal.hidden = false;
+          resetReview();
+          get("ccClose").focus();
+          post("init");
+        }
+        function close() {
+          if (get("ccClose").disabled) return;
+          post("reset");
+          request++;
+          busy = "";
+          modal.hidden = true;
+          clip = null;
+          source.value = target.value = current.value = "";
+          modal.querySelectorAll("details").forEach(el => el.open = false);
+          resetReview();
+          previousFocus?.focus();
+        }
+        button.addEventListener("click", open);
+        get("ccClose").addEventListener("click", close);
+        modal.addEventListener("click", event => { if (event.target === modal) close(); });
+        modal.addEventListener("keydown", event => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            close();
+          }
+          if (event.key === "Tab") {
+            const items = Array.from(modal.querySelectorAll("button:enabled, input:enabled, summary"))
+              .filter(el => el.getClientRects().length);
+            const first = items[0], last = items[items.length - 1];
+            if (event.shiftKey && document.activeElement === first || !event.shiftKey && document.activeElement === last) {
+              event.preventDefault();
+              (event.shiftKey ? last : first)?.focus();
+            }
+          }
+        });
+        for (const id of ["ccFrames", "ccFile"]) {
+          get(id).addEventListener("click", () => {
+            fileMode = id === "ccFile";
+            showStatus();
+            refresh();
+          });
+        }
+        modal.querySelectorAll("[data-field]").forEach(el => el.addEventListener("click", () => {
+          busy = "selection";
+          showStatus();
+          refresh();
+          post("selection", { field: el.dataset.field, fileMode });
+        }));
+        function run(command, label, extra = {}) {
+          if (busy) return;
+          busy = command;
+          showStatus(label ? t(label) : "");
+          refresh();
+          post(command, extra);
+        }
+        connect.addEventListener("click", () => run("connect", "waiting"));
+        const syncClip = () => {
+          if (!modal.hidden && quick && connected && !busy && !document.hidden) post("sync-clip");
+        };
+        window.addEventListener("focus", syncClip);
+        document.addEventListener("visibilitychange", syncClip);
+        get("ccForget").addEventListener("click", () => run("disconnect"));
+        get("ccClear").addEventListener("click", () => run("clear-clip"));
+        get("ccSwitch").addEventListener("click", () => {
+          quick = !quick;
+          resetReview();
+          if (!quick) source.focus();
+        });
+        get("ccChoose").addEventListener("click", () => {
+          expanded = !expanded;
+          if (expanded) render();
+          refresh();
+        });
+        capture.addEventListener("click", () => run("capture", "loading", { fileUrl: current.value }));
+        paste.addEventListener("click", () => run(pending ? "resume" : "paste", "copying", {
+          fileUrl: current.value, ids: Array.from(selected), replies: replies.checked, resolved: resolved.checked,
+          targetId: destination?.id, pageId: destination?.pageId
+        }));
+        replies.addEventListener("change", render);
+        resolved.addEventListener("change", () => {
+          const include = resolved.checked && (all.checked || !review.rows.some(row => !row.resolved));
+          for (const row of review.rows) {
+            if (row.resolved) {
+              if (include) selected.add(row.id);
+              else selected.delete(row.id);
+            }
+          }
+          render();
+        });
+        list.addEventListener("change", event => {
+          const check = event.target;
+          if (check.checked) selected.add(check.value);
+          else selected.delete(check.value);
+          showTotal();
+        });
+        all.addEventListener("change", () => {
+          selected.clear();
+          for (const check of list.querySelectorAll("input")) {
+            check.checked = all.checked;
+            if (check.checked) selected.add(check.value);
+          }
+          showTotal();
+        });
+        back.addEventListener("click", () => {
+          if (busy) {
+            post("stop");
+            back.disabled = true;
+            return;
+          }
+          resetReview();
+          source.focus();
+        });
+        submit.addEventListener("click", () => {
+          if (busy) return;
+          if (finished) return close();
+          if (!review) {
+            busy = "preview";
+            showStatus(t("loading"));
+            post("preview", { source: source.value, target: target.value, fileMode });
+          } else {
+            busy = "copy";
+            showStatus(t("copying"));
+            post("copy", {
+              revision: review.revision, ids: Array.from(selected),
+              replies: replies.checked, resolved: resolved.checked
+            });
+          }
+          refresh();
+        });
+        function counts(data) {
+          return t("comments") + " " + data.roots + " · " + t("reply") + " " + data.replies +
+            (data.skipped ? " · " + t("duplicateCount") + " " + data.skipped : "");
+        }
+        window.addEventListener("message", event => {
+          const msg = event.data?.pluginMessage;
+          if (modal.hidden || msg?.type !== "comment-copy-event" || msg.request !== request) return;
+          const data = msg.payload;
+          if (msg.event === "target") {
+            destination = data;
+            if (!busy && quick) {
+              if (clip && !pending && status.dataset.tone === "error") showStatus();
+              refresh();
+              syncClip();
+            }
+            return;
+          }
+          if (msg.event === "synced") {
+            if (busy || !quick) return;
+            clip = data.clip || null;
+            destination = data.target;
+            pending = false;
+            resetReview();
+            return;
+          }
+          if (msg.event === "waiting") return showStatus(t("waiting"));
+          if (msg.event === "rate-wait") {
+            showStatus(t("retry") + " · " + data.remaining + "s" + (data.progress ? "\n" + counts(data.progress) : ""));
+            return;
+          }
+          if (msg.event === "progress") {
+            const n = data.roots + data.replies + data.skipped;
+            showStatus(t("copying") + " " + n + "/" + data.total);
+            return;
+          }
+          const command = busy;
+          busy = "";
+          showStatus();
+          if (["ready", "connected", "disconnected", "cleared", "captured"].includes(msg.event)) {
+            connected = !!data.connected;
+            pending = !!data.pending;
+            destination = data.target;
+            clip = data.clip || null;
+            get("ccFileFallback").hidden = data.canSelect;
+            modal.querySelectorAll("[data-field]").forEach(el => el.hidden = !data.canSelect);
+            if (msg.event === "disconnected") quick = true;
+            resetReview();
+            if (pending) showStatus(t("resumeNote"));
+            if (msg.event === "captured") showStatus(t("done") + (clip.skipped ? " · " + t("skipped") + " " + clip.skipped : ""), "success");
+          } else if (msg.event === "selection") {
+            if (data.field === "ccSource" || data.field === "ccTarget") get(data.field).value = data.url;
+          } else if (msg.event === "preview") {
+            setReview(data);
+          } else if (msg.event === "pasted") {
+            pending = expanded = false;
+            clip = null;
+            replies.checked = true;
+            resolved.checked = false;
+            setReview(null);
+            showStatus(t("pasted") + "\n" + counts(data) + "\n" + t(data.cleared ? "autoClear" : "clearLater"), "success");
+          } else if (msg.event === "error") {
+            connected = !!data.connected;
+            pending = !!data.pending;
+            if (data.target) destination = data.target;
+            if (data.canSelect !== undefined) get("ccFileFallback").hidden = data.canSelect;
+            if (!connected || data.code === "clipExpired") {
+              clip = null;
+              setReview(null);
+            }
+            finished = command === "copy";
+            const progress = data.progress ? "\n" + counts(data.progress) : "";
+            const help = pending ? "\n" + t("resumeNote") : data.progress ? "\n" + t("partial") : "";
+            const wait = data.seconds ? " (" + data.seconds + "s)" : "";
+            if (finished || pending || data.code !== "stopped") showStatus(t(data.code) + wait + progress + help, "error");
+          } else if (msg.event === "done") {
+            finished = true;
+            showStatus(t("done") + "\n" + counts(data), "success");
+          }
+          refresh();
+          if (finished || msg.event === "preview") modal.querySelector(".cc-card").scrollTop = 0;
+        });
+        window.__PIGER_AI_CORRECTION_SHORTCUT_RUNNERS__ = window.__PIGER_AI_CORRECTION_SHORTCUT_RUNNERS__ || {};
+        window.__PIGER_AI_CORRECTION_SHORTCUT_RUNNERS__.aiCopyFrameCommentsButton = open;
+        window.__PIGER_AI_CORRECTION_REFRESH_SHORTCUTS__?.();
+      })();
+    </script>
+    <script>
+      (() => {
         if (window.__PIGER_AI_CORRECTION_COPY_PROTOTYPE_LINK__) {
           return;
         }
@@ -68389,7 +69062,7 @@ UPNG.encode.alphaMul = function(img, roundA) {
         const LEGACY_SERVER_URLS = new Set(["https://oy-tools-production.up.railway.app"]);
         const NOTICE_URL = "https://pub-8e2f2ec9d22c4c97b52fe244b86bc4cf.r2.dev/notices/piger-notices.json";
         const NOTICE_CACHE_KEY = "piger:notices:v1";
-        const CURRENT_PLUGIN_VERSION = "2.8.0";
+        const CURRENT_PLUGIN_VERSION = "2.9.0";
         const MAX_NOTICE_BYTES = 64 * 1024;
         const panel = document.getElementById("settingsNoticePanel");
         const list = document.getElementById("pigerNoticeList");

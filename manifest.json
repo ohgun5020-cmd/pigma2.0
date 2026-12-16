@@ -22,8 +22,9 @@
       "https://colorhunt.co"
     ],
     "devAllowedDomains": [
-      "http://localhost:3000"
+      "http://localhost:3000",
+      "http://localhost:3847"
     ],
-    "reasoning": "Calls user-configured AI APIs, reads PIGER web account plan status, fetches design reference/color palette data, and can load externally hosted PDF.js and Ghostscript import assets."
+    "reasoning": "Reads frame geometry and copies user-selected comments via the Figma REST API, calls user-configured AI APIs, reads PIGER web account plan status, fetches design reference/color palette data, and can load externally hosted PDF.js and Ghostscript import assets."
   }
 }

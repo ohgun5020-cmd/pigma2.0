@@ -1,0 +1,735 @@
+;(() => {
+  const originalOnMessage = figma.ui.onmessage;
+  const api = "/v1/files/";
+  const bridge = "http://localhost:3847";
+  const authKey = "piger:comment-oauth:v1";
+  const clipKey = "piger:comment-clipboard:v2";
+  let selectionListener = null;
+  if (typeof figma.on === "function") {
+    figma.on("selectionchange", () => {
+      // Selection changes are hints only. Posting always requires a button click.
+      if (selectionListener && auth && !active) selectionListener("target", destination());
+    });
+  }
+  let auth = null;
+  let clipboard = null;
+  let pending = null;
+  let active = null;
+  let preview = null;
+  let revision = 0;
+
+  // The UI can choose IDs from a preview. Only this closure owns the destination,
+  // the original text, and the credentials used for the actual POST requests.
+  figma.ui.onmessage = async message => {
+    const isCopyMessage = message && message.type === "comment-copy";
+    if (!isCopyMessage) {
+      return originalOnMessage(message);
+    }
+    const send = (event, payload) => figma.ui.postMessage({
+      type: "comment-copy-event", request: message.request, event, payload
+    });
+    if (message.command === "reset" || message.command === "disconnect") {
+      if (message.command === "reset") selectionListener = null;
+      if (active && active.ticket) cancelLogin(active);
+      if (active) active.stopped = true;
+      if (!active || !active.pasting) active = null;
+      if (message.command === "disconnect") {
+        await forget();
+        await clearClip();
+        send("disconnected");
+      }
+      preview = null;
+      return;
+    }
+    if (message.command === "stop") {
+      if (active) active.stopped = true;
+      if (active && active.ticket) cancelLogin(active);
+      return;
+    }
+    if (message.command === "sync-clip") {
+      if (!auth || active) return;
+      const cached = clipboard;
+      const id = await read(clipKey);
+      if (active || clipboard !== cached || !auth) return;
+      if (id === (cached && cached.id) && (!cached || cached.summary.expiresAt > Date.now())) return;
+      if (!id && !cached) return;
+      let next = null;
+      if (id) {
+        try {
+          const res = await local("/clip", "GET", id);
+          if (res.ok) next = { id, summary: await res.json() };
+          else if (res.status !== 404) return;
+        } catch (_) { return; }
+      }
+      if (active || clipboard !== cached || !auth) return;
+      clipboard = next;
+      pending = null;
+      send("synced", state());
+      return;
+    }
+    if (active) return send("error", { code: "busy" });
+    const job = { stopped: false, send };
+    active = job;
+    try {
+      if (message.command === "init") {
+        selectionListener = send;
+        if (auth && auth.expiresAt <= Date.now()) await forget();
+        if (!auth) {
+          const sealed = await read(authKey);
+          if (sealed) {
+            const result = await local("/restore", "POST", sealed);
+            check(job);
+            if (result.ok) auth = { sealed, expiresAt: (await result.json()).expiresAt };
+            else if (result.status === 401) await forget();
+          }
+        }
+        if (auth) await readClip(job);
+        check(job);
+        send("ready", state());
+      } else if (message.command === "selection") {
+        const selection = figma.currentPage.selection;
+        const file = figma.fileKey;
+        if (!file || (!message.fileMode && (selection.length !== 1 || !isFrame(selection[0])))) fail("selection");
+        const node = message.fileMode ? "" : "?node-id=" + encodeURIComponent(selection[0].id);
+        send("selection", { field: message.field, url: "https://www.figma.com/design/" + file + "/" + node });
+      } else if (message.command === "connect") {
+        preview = null;
+        const account = await connect(job);
+        check(job);
+        auth = { sealed: account.sealed, expiresAt: account.expiresAt };
+        if (account.sealed) {
+          try { await figma.clientStorage.setAsync(authKey, account.sealed); } catch (_) {}
+        }
+        await readClip(job);
+        check(job);
+        send("connected", state());
+      } else if (!auth || auth.expiresAt <= Date.now()) {
+        fail("signin");
+      } else if (message.command === "capture") {
+        await capture(job, message);
+        send("captured", state());
+      } else if (message.command === "paste" || message.command === "resume") {
+        job.pasting = true;
+        await paste(job, message);
+      } else if (message.command === "clear-clip") {
+        if (clipboard) await clearClip(clipboard.id);
+        send("cleared", state());
+      } else if (message.command === "preview") {
+        preview = null;
+        const source = parseLink(message.source, message.fileMode);
+        const target = parseLink(message.target, message.fileMode);
+        if (source.key === target.key && source.id === target.id) fail("same");
+        const result = await prepare(job, source, target);
+        check(job);
+        preview = { revision: ++revision, target, rows: result.rows, created: Date.now() };
+        send("preview", Object.assign({ revision }, result));
+      } else if (message.command === "copy") {
+        if (!preview || preview.revision !== message.revision || Date.now() - preview.created > 300000) fail("stale");
+        const ids = new Set(message.ids || []);
+        const rows = preview.rows.filter(row => ids.has(row.id) && (!row.resolved || message.resolved));
+        if (!rows.length || rows.length !== ids.size) fail("empty");
+        const plan = preview;
+        preview = null;
+        await copy(job, plan.target, rows, message.replies !== false, send);
+      }
+    } catch (error) {
+      if (active === job) {
+        const code = error.copyCode || "network";
+        if (code === "signin") await forget();
+        send("error", Object.assign(state(), { code, progress: job.progress, seconds: error.seconds || 0 }));
+      }
+    } finally {
+      if (active === job) active = null;
+    }
+  };
+
+  function fail(code, seconds) {
+    const error = new Error(code);
+    error.copyCode = code;
+    error.seconds = seconds;
+    throw error;
+  }
+
+  function check(job) {
+    if (job !== active || job.stopped) fail("stopped");
+    if (job.target && !sameSelection(job.target)) fail("changedTarget");
+  }
+
+  function currentKey() {
+    try { return figma.fileKey || ""; } catch (_) { return ""; }
+  }
+
+  // The normal Figma clipboard owns the artwork. Keep just enough geometry
+  // to verify the selection and place the pins in the new coordinate system.
+  function selectedNode() {
+    const selection = figma.currentPage.selection;
+    const node = selection.length === 1 && selection[0];
+    return node && (node.type === "FRAME" || node.type === "SECTION") && usable(node) ? node : null;
+  }
+
+  function sameSelection(target) {
+    const node = selectedNode();
+    return node && node.id === target.nodeId && figma.currentPage.id === target.pageId &&
+      (!currentKey() || currentKey() === target.key);
+  }
+
+  function targetIssue(clip, node, key) {
+    if (!node) return "selection";
+    if (key === clip.sourceKey && node.id === clip.sourceId) return "same";
+    const box = node.absoluteBoundingBox;
+    if (node.type !== clip.kind || Math.abs(box.width - clip.width) > 1 ||
+        Math.abs(box.height - clip.height) > 1) return "wrongTarget";
+    if (key === clip.sourceKey) {
+      for (let n = node.parent; n && n.type !== "DOCUMENT"; n = n.parent) {
+        if (n.id === clip.sourceId) return "overlap";
+      }
+      if (clip.parentIds.includes(node.id)) return "overlap";
+    }
+    return "";
+  }
+
+  function destination() {
+    const node = selectedNode();
+    let issue = clipboard ? targetIssue(clipboard.summary, node, currentKey()) : "";
+    if (!issue && pending && !sameSelection(pending)) issue = "changedTarget";
+    return { id: node ? node.id : "", name: node ? node.name : "", pageId: figma.currentPage.id, issue };
+  }
+
+  function state() {
+    return {
+      canSelect: !!currentKey(), connected: !!auth,
+      clip: auth && clipboard ? clipboard.summary : null,
+      target: auth ? destination() : null, pending: !!pending
+    };
+  }
+
+  async function read(name) {
+    try { return await figma.clientStorage.getAsync(name); } catch (_) { return null; }
+  }
+
+  async function forget() {
+    auth = null;
+    try { await figma.clientStorage.deleteAsync(authKey); } catch (_) {}
+  }
+
+  async function local(path, method, ticket, body) {
+    const headers = { "X-Piger-Plugin": "comment-copy" };
+    if (ticket) headers.Authorization = "Bearer " + ticket;
+    const options = { method, headers };
+    if (body) options.body = JSON.stringify(body);
+    try { return await fetch(bridge + path, options); } catch (_) { fail("offline"); }
+  }
+
+  function cancelLogin(job) {
+    local("/cancel", "POST", job.ticket).catch(() => {});
+    job.ticket = "";
+  }
+
+  async function connect(job) {
+    const response = await local("/start", "POST");
+    if (!response.ok) fail("oauth");
+    const session = await response.json();
+    if (!/^https:\/\/www\.figma\.com\/oauth\?/.test(session.url) || !session.ticket) fail("oauth");
+    job.ticket = session.ticket;
+    if (job !== active || job.stopped) cancelLogin(job);
+    check(job);
+    figma.openExternal(session.url);
+    job.send("waiting");
+    for (let attempt = 0; attempt < 120; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      check(job);
+      const poll = await local("/result", "GET", session.ticket);
+      check(job);
+      if (poll.status === 202) continue;
+      if (!poll.ok) fail(poll.status === 404 ? "expired" : "oauth");
+      const result = await poll.json();
+      check(job);
+      if (!result.sealed || !(result.expiresAt > Date.now())) fail("oauth");
+      return result;
+    }
+    fail("expired");
+  }
+
+  function isFrame(node) {
+    return node && ["FRAME", "SECTION", "COMPONENT", "INSTANCE"].includes(node.type);
+  }
+
+  function parseLink(value, fileMode) {
+    const url = String(value || "").trim().split("#")[0];
+    const match = /^https:\/\/(?:www\.)?figma\.com\/(?:design|file|proto)\/([A-Za-z0-9_-]+)(?:\/branch\/([A-Za-z0-9_-]+))?(?=\/|\?|$)/i.exec(url);
+    if (!match) fail("link");
+    const key = match[2] || match[1];
+    if (fileMode) return { key, id: "" };
+    const node = /[?&]node-id=([^&]+)/i.exec(url);
+    if (!node) fail("frameLink");
+    let id;
+    try { id = decodeURIComponent(node[1]).replace(/-/g, ":"); } catch (_) { fail("frameLink"); }
+    if (!/^I?\d+:\d+(?:;\d+:\d+)*$/.test(id)) fail("frameLink");
+    return { key, id };
+  }
+
+  async function request(job, key, path, post, attempt = 0) {
+    check(job);
+    const response = await local(api + encodeURIComponent(key) + path, post ? "POST" : "GET", auth.sealed, post);
+    if (response.status === 429) {
+      const headers = response.headers || {};
+      const value = typeof headers.get === "function" ? headers.get("Retry-After") : headers["retry-after"] || headers["Retry-After"];
+      const seconds = Math.ceil(Number(value)) || 0;
+      // Only retry an explicit rejection. A lost POST response may represent
+      // a successfully created comment, so never repeat it on a network error.
+      if (attempt >= 3 || seconds > 120) fail("rate", seconds);
+      for (let remaining = seconds > 0 ? seconds : 2 ** (attempt + 1); remaining > 0; remaining--) {
+        check(job);
+        job.send("rate-wait", { remaining, progress: job.progress });
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+      return request(job, key, path, post, attempt + 1);
+    }
+    if (response.status === 401) fail("signin");
+    if (response.status === 403) {
+      let reason;
+      try { reason = (await response.json()).reason; } catch (_) {}
+      if (["scope", "policy", "writeAccess"].includes(reason)) fail(reason);
+      fail(post ? "writeAccess" : "access");
+    }
+    if (response.status === 404) fail("missing");
+    if (!response.ok) fail(post ? "post" : "network");
+    return response.json();
+  }
+
+  async function comments(job, key) {
+    const data = await request(job, key, "/comments");
+    if (!Array.isArray(data.comments)) fail("network");
+    return data.comments;
+  }
+
+  function groupThreads(items) {
+    const replies = new Map();
+    const roots = [];
+    for (const item of items) {
+      if (!item || !item.id) continue;
+      if (item.parent_id) {
+        const parent = String(item.parent_id);
+        if (!replies.has(parent)) replies.set(parent, []);
+        replies.get(parent).push(item);
+      } else {
+        roots.push(item);
+      }
+    }
+    const byDate = (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at);
+    return roots.sort(byDate).map(root => ({
+      root, replies: (replies.get(String(root.id)) || []).sort(byDate)
+    }));
+  }
+
+  function describe(item) {
+    return {
+      id: String(item.id), author: String(item.user && item.user.handle || "Unknown"),
+      number: item.order_id || "", text: String(item.message || "")
+    };
+  }
+
+  async function clearClip(consumed) {
+    const id = consumed || await read(clipKey);
+    clipboard = pending = null;
+    if (!id) return true;
+    let cleared = false;
+    try { cleared = (await local("/discard", "POST", id)).ok; } catch (_) {}
+    // A different file could have captured a newer selection during posting.
+    if (await read(clipKey) === id) {
+      try { await figma.clientStorage.deleteAsync(clipKey); } catch (_) {}
+    }
+    return cleared;
+  }
+
+  async function readClip(job) {
+    const id = await read(clipKey);
+    check(job);
+    if (clipboard && clipboard.id === id && clipboard.summary.expiresAt > Date.now()) return;
+    clipboard = pending = null;
+    if (!id) return;
+    const response = await local("/clip", "GET", id);
+    if (response.status === 404) {
+      await figma.clientStorage.deleteAsync(clipKey);
+      return;
+    }
+    if (!response.ok) fail("offline");
+    const summary = await response.json();
+    check(job);
+    clipboard = { id, summary };
+  }
+
+  async function capture(job, message) {
+    const page = figma.currentPage;
+    const node = selectedNode();
+    if (!node) fail("selection");
+    const key = currentKey() || parseLink(message.fileUrl, true).key;
+    const threads = groupThreads(await comments(job, key));
+    check(job);
+    if (figma.currentPage.id !== page.id || !sameSelection({ key, nodeId: node.id, pageId: page.id })) fail("changedTarget");
+    const box = node.absoluteBoundingBox;
+    // Index just the comment anchors. No layer contents, paints, fonts, or
+    // binary assets are read, even for a section with thousands of children.
+    const needed = new Set(threads.map(t => t.root.client_meta && t.root.client_meta.node_id).filter(Boolean));
+    const anchors = new Map();
+    const path = [];
+    function walk(n) {
+      if (!needed.size) return;
+      if (needed.delete(n.id)) anchors.set(n.id, { node: n, path: path.slice() });
+      if (!needed.size || !("children" in n)) return;
+      const children = n.children;
+      for (let i = 0; i < children.length && needed.size; i++) {
+        path.push(i);
+        walk(children[i]);
+        path.pop();
+      }
+    }
+    walk(node);
+    const parents = new Map();
+    for (let n = node.parent; n && n.type !== "DOCUMENT"; n = n.parent) parents.set(n.id, n);
+    const rows = [];
+    let skipped = 0;
+    for (const thread of threads) {
+      const root = thread.root;
+      const meta = root.client_meta;
+      if (!meta) { skipped++; continue; }
+      const direct = anchors.get(meta.node_id);
+      let pin;
+      if (direct && !point(meta.node_offset)) { skipped++; continue; }
+      if (direct) {
+        pin = position(meta, meta.node_id, meta.node_offset);
+      } else {
+        const parent = parents.get(meta.node_id);
+        if (meta.node_id && !parent) continue;
+        if (meta.page_id && meta.page_id !== page.id) continue;
+        if (!parent && !meta.page_id && figma.root.children.length !== 1) { skipped++; continue; }
+        const p = parent ? meta.node_offset : meta;
+        if (!point(p)) { skipped++; continue; }
+        const offset = parent && parent.type !== "PAGE" ? parent.absoluteBoundingBox : { x: 0, y: 0 };
+        if (!offset) { skipped++; continue; }
+        const x = p.x + offset.x - box.x;
+        const y = p.y + offset.y - box.y;
+        if (x < 0 || y < 0 || x > box.width || y > box.height) continue;
+        pin = position(meta, node.id, { x, y });
+      }
+      if (!root.message || !root.message.trim()) { skipped++; continue; }
+      rows.push(Object.assign(describe(root), {
+        path: direct ? direct.path : [], frame: direct ? direct.node.name : node.name,
+        anchor: direct && direct.path.length ? relativeAnchor(direct.node, box) : null,
+        resolved: !!root.resolved_at, meta: pin,
+        replies: thread.replies.filter(r => r.message && r.message.trim()).map(describe)
+      }));
+    }
+    if (!rows.length) fail("empty");
+    const summary = {
+      sourceKey: key, sourceId: node.id, pageId: page.id, name: node.name, kind: node.type,
+      width: box.width, height: box.height, parentIds: Array.from(parents.keys()), rows, skipped
+    };
+    check(job);
+    const response = await local("/clip", "POST", null, { summary });
+    if (!response.ok) fail("storage");
+    const saved = await response.json();
+    if (!saved.id) fail("storage");
+    const old = await read(clipKey);
+    if (job !== active || job.stopped) {
+      await local("/discard", "POST", saved.id).catch(() => {});
+      fail("stopped");
+    }
+    try { await figma.clientStorage.setAsync(clipKey, saved.id); }
+    catch (_) { await local("/discard", "POST", saved.id); fail("storage"); }
+    summary.expiresAt = saved.expiresAt;
+    clipboard = { id: saved.id, summary };
+    pending = null;
+    if (old) await local("/discard", "POST", old).catch(() => {});
+  }
+
+  function relativeAnchor(node, box) {
+    const b = node.absoluteBoundingBox;
+    return b ? { kind: node.type, x: b.x - box.x, y: b.y - box.y } : null;
+  }
+
+  function mapPin(row, dest) {
+    let node = dest;
+    for (const index of row.path) {
+      node = node && "children" in node ? node.children[index] : null;
+      if (!node) break;
+    }
+    const saved = row.anchor;
+    let offset = row.meta.node_offset;
+    if (row.path.length) {
+      // Native paste changes node IDs. Reattach a pin to the same nested
+      // frame only if its path and local origin still agree. A restructured
+      // subtree can instead use the original location inside the selection.
+      const actual = node && relativeAnchor(node, dest.absoluteBoundingBox);
+      if (!saved) {
+        if (!node || node.name !== row.frame) fail("wrongTarget");
+      } else if (!actual || saved.kind !== actual.kind || node.name !== row.frame ||
+          Math.abs(saved.x - actual.x) > 1 || Math.abs(saved.y - actual.y) > 1) {
+        node = dest;
+        offset = { x: saved.x + offset.x, y: saved.y + offset.y };
+      }
+    }
+    return Object.assign({}, row, { meta: position(row.meta, node.id, offset) });
+  }
+
+  async function paste(job, message) {
+    const key = currentKey() || parseLink(message.fileUrl, true).key;
+    const saved = await read(clipKey);
+    check(job);
+    if (!clipboard || saved !== clipboard.id || clipboard.summary.expiresAt <= Date.now()) fail("clipExpired");
+    const clip = clipboard.summary;
+    const dest = selectedNode();
+    const issue = targetIssue(clip, dest, key);
+    if (issue) fail(issue);
+    const target = { key, nodeId: dest.id, pageId: figma.currentPage.id };
+    // Validate the selection shown in the panel again after all async work.
+    // A late selectionchange must never redirect a click to another frame.
+    if (message.targetId !== dest.id || message.pageId !== target.pageId) fail("changedTarget");
+    if (message.command === "resume") {
+      if (!pending || pending.clipId !== saved || !sameSelection(pending) || pending.key !== key) fail("changedTarget");
+    } else {
+      const ids = new Set(message.ids || []);
+      const rows = clip.rows.filter(row => ids.has(row.id) && (!row.resolved || message.resolved));
+      if (!rows.length || rows.length !== ids.size) fail("empty");
+      pending = Object.assign({}, target, { clipId: saved, rows: rows.map(row => mapPin(row, dest)),
+        replies: message.replies !== false });
+    }
+    job.target = target;
+    const progress = {};
+    // copy() checks the target file for existing threads before any POST.
+    await copy(job, target, pending.rows, pending.replies, (event, data) => {
+      if (event === "progress") job.send(event, data);
+      else Object.assign(progress, data);
+    });
+    progress.cleared = await clearClip(pending.clipId);
+    job.send("pasted", progress);
+  }
+
+  function usable(node) {
+    const b = node && node.absoluteBoundingBox;
+    return b && Number.isFinite(b.x) && Number.isFinite(b.y) && b.width > 0 && b.height > 0;
+  }
+
+  function point(value) {
+    return value && Number.isFinite(value.x) && Number.isFinite(value.y);
+  }
+
+  function position(meta, id, offset, from, to) {
+    const sx = from ? to.width / from.width : 1;
+    const sy = from ? to.height / from.height : 1;
+    const xy = { x: offset.x * sx, y: offset.y * sy };
+    const result = id ? { node_id: id, node_offset: xy } : xy;
+    if (meta.region_width > 0 && meta.region_height > 0) {
+      result.region_width = meta.region_width * sx;
+      result.region_height = meta.region_height * sy;
+      result.comment_pin_corner = meta.comment_pin_corner || "bottom-right";
+    }
+    return result;
+  }
+
+  function findPath(node, id, path) {
+    if (!node) return null;
+    path.push(node);
+    if (node.id === id) return path;
+    for (const child of node.children || []) {
+      if (findPath(child, id, path)) return path;
+    }
+    path.pop();
+    return null;
+  }
+
+  function hasCanvasPins(threads) {
+    return threads.some(({ root }) => point(root.client_meta) && !root.client_meta.node_id);
+  }
+
+  async function singlePage(job, key) {
+    // A filtered /files?ids response may omit other pages with overlapping coordinates.
+    const file = await request(job, key, "?depth=1");
+    const pages = file.document.children;
+    return pages.length === 1 ? { name: file.name, page: pages[0] } : null;
+  }
+
+  async function frames(job, source, target, threads) {
+    // /files?ids includes ancestors. A pin on a section or page must belong
+    // to this same ancestry, not merely have matching canvas coordinates.
+    const same = source.key === target.key;
+    const ids = same ? [source.id, target.id] : [source.id];
+    const data = await request(job, source.key, "?ids=" + encodeURIComponent(ids.join(",")));
+    const path = findPath(data.document, source.id, []);
+    const from = path && path[path.length - 1];
+    const destination = same ? data : await request(job, target.key, "/nodes?depth=1&ids=" + encodeURIComponent(target.id));
+    const destPath = same && findPath(data.document, target.id, []);
+    const targetEntry = !same && destination.nodes && destination.nodes[target.id];
+    const to = same ? destPath && destPath[destPath.length - 1] : targetEntry && targetEntry.document;
+    if (!isFrame(from) || !isFrame(to) || !usable(from) || !usable(to)) fail("frame");
+    if (same && (path.includes(to) || destPath.includes(from))) fail("overlap");
+    if (path.some(node => node.rotation) || to.rotation) fail("rotation");
+    const anchors = new Map(path.map(node => [node.id, node]));
+    const descendants = new Set();
+    function index(node) {
+      anchors.set(node.id, node);
+      descendants.add(node.id);
+      for (const child of node.children || []) index(child);
+    }
+    index(from);
+    const box = from.absoluteBoundingBox;
+    const page = path.find(node => node.type === "CANVAS");
+    const single = hasCanvasPins(threads) && data.document.children.length === 1
+      ? await singlePage(job, source.key) : null;
+    return {
+      source: data.name + " / " + from.name,
+      target: destination.name + " / " + to.name,
+      locate(meta) {
+        const anchor = anchors.get(meta.node_id);
+        if (meta.node_id && !anchor) return false;
+        const offset = meta.node_id ? meta.node_offset : meta;
+        if (!point(offset)) return null;
+        if (anchor === from) {
+          return { name: to.name, meta: position(meta, to.id, offset, box, to.absoluteBoundingBox) };
+        }
+        let x = offset.x;
+        let y = offset.y;
+        if (!anchor) {
+          if (!page || (meta.page_id ? meta.page_id !== page.id : !single || single.page.id !== page.id)) return null;
+        } else if (anchor.type !== "CANVAS") {
+          if (!usable(anchor) || anchor.rotation) return null;
+          x += anchor.absoluteBoundingBox.x;
+          y += anchor.absoluteBoundingBox.y;
+        }
+        x -= box.x;
+        y -= box.y;
+        if (!descendants.has(meta.node_id) && (x < 0 || y < 0 || x > box.width || y > box.height)) return false;
+        return { name: to.name, meta: position(meta, to.id, { x, y }, box, to.absoluteBoundingBox) };
+      }
+    };
+  }
+
+  async function duplicate(job, source, target, threads) {
+    const ids = Array.from(new Set(threads.map(t => t.root.client_meta && t.root.client_meta.node_id).filter(Boolean)));
+    const nodes = new Map();
+    let sourceName = source.key;
+    let targetName = target.key;
+    let canvas = null;
+    if (hasCanvasPins(threads)) {
+      const a = await singlePage(job, source.key);
+      const b = a && await singlePage(job, target.key);
+      if (b && a.page.id === b.page.id && a.page.name === b.page.name) {
+        canvas = b.page;
+        sourceName = a.name;
+        targetName = b.name;
+      }
+    }
+    // Batch only the anchors with comments, never fetch two full design files.
+    for (let start = 0; start < ids.length; start += 50) {
+      const batch = ids.slice(start, start + 50);
+      const query = "/nodes?depth=1&ids=" + encodeURIComponent(batch.join(","));
+      const a = await request(job, source.key, query);
+      const b = await request(job, target.key, query);
+      sourceName = a.name;
+      targetName = b.name;
+      for (const id of batch) {
+        const from = a.nodes[id] && a.nodes[id].document;
+        const to = b.nodes[id] && b.nodes[id].document;
+        if (from && to && from.id === id && to.id === id && from.name === to.name && from.type === to.type) {
+          nodes.set(id, { from, to });
+        }
+      }
+    }
+    return {
+      source: sourceName, target: targetName,
+      locate(meta) {
+        if (!meta.node_id && point(meta) && canvas && (!meta.page_id || meta.page_id === canvas.id)) {
+          return { name: canvas.name, meta: position(meta, "", meta) };
+        }
+        const pair = nodes.get(meta.node_id);
+        if (!pair || !point(meta.node_offset)) return null;
+        const from = pair.from;
+        const to = pair.to;
+        const page = from.type === "CANVAS";
+        if (!page && (!usable(from) || !usable(to) || from.rotation || to.rotation)) return null;
+        return {
+          name: to.name,
+          meta: position(meta, to.id, meta.node_offset, page ? null : from.absoluteBoundingBox, to.absoluteBoundingBox)
+        };
+      }
+    };
+  }
+
+  async function prepare(job, source, target) {
+    const threads = groupThreads(await comments(job, source.key));
+    const map = source.id ? await frames(job, source, target, threads) : await duplicate(job, source, target, threads);
+    const rows = [];
+    let skipped = 0;
+    for (const thread of threads) {
+      const root = thread.root;
+      const match = root.client_meta && map.locate(root.client_meta);
+      if (match === false) continue;
+      if (!match || !root.message || !root.message.trim()) {
+        skipped++;
+        continue;
+      }
+      rows.push(Object.assign(describe(root), {
+        resolved: !!root.resolved_at, meta: match.meta, frame: match.name,
+        replies: thread.replies.filter(reply => reply.message && reply.message.trim()).map(describe)
+      }));
+    }
+    return { source: map.source, target: map.target, rows, skipped };
+  }
+
+  function attributed(item) {
+    const label = (item.resolved ? "✓ " : "") + item.author + (item.number ? " · #" + item.number : "");
+    return "[" + label + "] " + item.text;
+  }
+
+  function matches(a, b) {
+    const close = (x, y) => Math.abs(x - y) < 0.05;
+    const src = a && (a.node_offset || a);
+    const dst = b.node_offset || b;
+    return point(src) && a.node_id === b.node_id &&
+      close(src.x, dst.x) && close(src.y, dst.y) &&
+      close(a.region_width || 0, b.region_width || 0) && close(a.region_height || 0, b.region_height || 0) &&
+      (a.comment_pin_corner || "bottom-right") === (b.comment_pin_corner || "bottom-right");
+  }
+
+  async function copy(job, target, rows, replies, send) {
+    const progress = { roots: 0, replies: 0, skipped: 0, total: 0 };
+    job.progress = progress;
+    for (const row of rows) progress.total += 1 + (replies ? row.replies.length : 0);
+    const report = () => send("progress", progress);
+    report();
+    const existing = groupThreads(await comments(job, target.key));
+    check(job);
+    for (const row of rows) {
+      const message = attributed(row);
+      const index = existing.findIndex(t => t.root.message === message && matches(t.root.client_meta, row.meta));
+      const prior = index < 0 ? null : existing.splice(index, 1)[0];
+      let rootId;
+      if (prior) {
+        rootId = prior.root.id;
+        progress.skipped++;
+      } else {
+        const created = await request(job, target.key, "/comments", { message, client_meta: row.meta });
+        if (!created || !created.id) fail("post");
+        rootId = created.id;
+        progress.roots++;
+      }
+      report();
+      if (!replies) continue;
+      const seen = prior ? prior.replies.map(item => item.message) : [];
+      for (const reply of row.replies) {
+        const text = attributed(reply);
+        const found = seen.indexOf(text);
+        if (found >= 0) {
+          seen.splice(found, 1);
+          progress.skipped++;
+        } else {
+          const result = await request(job, target.key, "/comments", { message: text, comment_id: String(rootId) });
+          if (!result || !result.id) fail("post");
+          progress.replies++;
+        }
+        report();
+      }
+    }
+    send("done", progress);
+  }
+})();
