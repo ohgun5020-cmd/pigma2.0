@@ -439,6 +439,32 @@ test("switching selections while fetching the target comments prevents a late PO
   assert.equal(f.storage.has(clipKey), true);
 });
 
+test("disconnecting in one file stops pending writes in another window", async () => {
+  const a = selectionFixture();
+  await a.do("connect");
+  await a.do("capture");
+  const b = selectionFixture(a.storage);
+  b.figma.fileKey = "target";
+  b.select();
+  await b.do("init");
+  b.intercept = async ({ post }) => { if (!post) await a.do("disconnect"); };
+  const result = await b.click(["10"]);
+  assert.equal(result.payload.code, "signin");
+  assert.equal(result.payload.connected, false);
+  assert.equal(b.posts.length, 0);
+  assert.equal(b.storage.size, 0);
+});
+
+test("a stale session never erases newer account credentials", async () => {
+  const a = selectionFixture();
+  await a.do("connect");
+  const connection = [...a.storage.keys()][0];
+  a.storage.set(connection, "new-account");
+  assert.equal((await a.do("capture")).payload.code, "signin");
+  assert.equal(a.storage.get(connection), "new-account");
+  assert.equal(a.requests.length, 0);
+});
+
 test("capture keeps a previous clipboard when the new selection has no comments", async () => {
   const f = selectionFixture();
   await f.do("connect");

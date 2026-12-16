@@ -34,8 +34,8 @@
       if (active) active.stopped = true;
       if (!active || !active.pasting) active = null;
       if (message.command === "disconnect") {
-        await forget();
-        await clearClip();
+        const removed = await forget();
+        if (removed) await clearClip();
         send("disconnected");
       }
       preview = null;
@@ -54,12 +54,13 @@
       active = sync;
       const cached = clipboard;
       try {
+        await checkConnection(sync);
         await readClip(sync);
         check(sync);
         if (cached !== clipboard) send("synced", state());
       } catch (error) {
         if (active === sync && error.copyCode !== "stopped") {
-          if (error.copyCode === "signin") await forget();
+          if (error.copyCode === "signin" && auth) await forget();
           send("error", Object.assign(state(), { code: error.copyCode || "network" }));
         }
       } finally {
@@ -73,6 +74,8 @@
     try {
       if (message.command === "init") {
         selectionListener = send;
+        if (auth && auth.saved && auth.sealed !== await read(authKey)) dropConnection();
+        check(job);
         if (auth && auth.expiresAt <= Date.now()) await forget();
         if (!auth) {
           const sealed = await read(authKey);
@@ -83,7 +86,8 @@
               const data = await result.json();
               check(job);
               auth = accountFrom(data, sealed);
-            } else if (result.status === 401) await forget();
+              auth.saved = true;
+            } else if (result.status === 401) await forget(sealed);
             else fail("offline");
           }
         }
@@ -102,7 +106,10 @@
         check(job);
         auth = account;
         if (account.sealed) {
-          try { await figma.clientStorage.setAsync(authKey, account.sealed); } catch (_) {}
+          try {
+            await figma.clientStorage.setAsync(authKey, account.sealed);
+            account.saved = true;
+          } catch (_) { /* If storage is full, allow a session in this window only. */ }
         }
         await readClip(job);
         check(job);
@@ -139,7 +146,7 @@
     } catch (error) {
       if (active === job) {
         const code = error.copyCode || "network";
-        if (code === "signin") await forget();
+        if (code === "signin" && auth) await forget();
         send("error", Object.assign(state(), { code, progress: job.progress, seconds: error.seconds || 0 }));
       }
     } finally {
@@ -211,9 +218,30 @@
     try { return await figma.clientStorage.getAsync(name); } catch (_) { return null; }
   }
 
-  async function forget() {
+  function dropConnection() {
     auth = clipboard = pending = preview = null;
-    try { await figma.clientStorage.deleteAsync(authKey); } catch (_) {}
+  }
+
+  async function forget(expected = auth && auth.sealed) {
+    dropConnection();
+    // A stale window must never delete a newer sign-in from another file.
+    if (!expected || expected !== await read(authKey)) return false;
+    try { await figma.clientStorage.deleteAsync(authKey); return true; }
+    catch (_) { return false; }
+  }
+
+  async function checkConnection(job) {
+    check(job);
+    const current = auth;
+    if (!current || current.expiresAt <= Date.now()) fail("signin");
+    if (current.saved) {
+      const saved = await read(authKey);
+      check(job);
+      if (current !== auth || saved !== current.sealed) {
+        if (current === auth) dropConnection();
+        fail("signin");
+      }
+    }
   }
 
   function accountFrom(data, sealed) {
@@ -279,8 +307,7 @@
   }
 
   async function request(job, key, path, post, attempt = 0) {
-    check(job);
-    if (!auth || auth.expiresAt <= Date.now()) fail("signin");
+    await checkConnection(job);
     const headers = { Authorization: "Bearer " + auth.token };
     const options = { method: post ? "POST" : "GET", headers };
     if (post) {
