@@ -457,6 +457,7 @@ $bundle = Replace-Exact -Text $bundle `
   -Replace 'let artboardExport=typeof globalThis!=="undefined"&&typeof globalThis.pigerHasActiveArtboardExport==="function"&&globalThis.pigerHasActiveArtboardExport(e);if(!artboardExport&&ir(s,l.containsHeavyEffects))return await fr(e,t,r,o,n,i,l);let u=!artboardExport&&lt(s,l.containsHeavyEffects);' `
   -ExpectedCount 1 -Label 'PSD artboard export area guard'
 
+
 $bundle = Replace-Exact `
   -Text $bundle `
   -Find 'ne={locale:Mt,localeMode:"auto",exportSettings:A}' `
@@ -1563,7 +1564,7 @@ $runtimeTextVerticalJustificationFieldReplace = 'textTruncation:o.textTruncation
 $uiEditableTextFontNameBody = @'
 function resolveEditableTextFontName(e){let t=typeof(e==null?void 0:e.photoshopFontName)=="string"?e.photoshopFontName.trim():"",n=typeof(e==null?void 0:e.fontFamily)=="string"?e.fontFamily.trim():"",r=typeof(e==null?void 0:e.fontStyle)=="string"?e.fontStyle.trim():"",i=pigerKnownPhotoshopFontName(n,r);if(i)return i;let a=n.replace(/[^A-Za-z0-9]/g,""),o=r.replace(/[^A-Za-z0-9]/g,""),s=!r||/^regular$/i.test(r),u=a?s?"".concat(a,"-Regular"):"".concat(a,"-").concat(o):"",l=n?s?n:"".concat(n," ").concat(r):"";return t||u||l||"ArialMT"}
 function pigerEditableTextHasMappedFontFace(e){let t=typeof(e==null?void 0:e.fontFamily)=="string"?e.fontFamily.trim():"",n=typeof(e==null?void 0:e.fontStyle)=="string"?e.fontStyle.trim():"";return!!pigerMappedPhotoshopFontName(t,n)}
-function pigerEditableTextIsNotoCjkVariableFont(e){let t=pigerNormalizePhotoshopFontToken(e&&e.fontFamily);return/^noto(sans|serif)(cjk)?(kr|jp|sc|tc|hk)$/.test(t)}
+function pigerEditableTextIsNotoCjkVariableFont(e){let t=pigerNormalizePhotoshopFontToken(e&&e.fontFamily);return/^noto(sans|serif)(cjk)?(kr|jp|sc|tc|hk)$/.test(t)||/^(sourcehan(sans|serif)(sc|tc|jp|kr|hk)?|microsoftyahei(ui)?|microsoftjhenghei|simsun|nsimsun|simhei|fangsong|kaiti|pingfang(sc|tc|hk)?|heiti(sc|tc)?|songti(sc|tc)?|hiraginosansgb)$/.test(t)}
 function pigerEditableTextFontWeight(e){let t=Number(e&&e.fontWeight);return Number.isFinite(t)?t:pigerPhotoshopFontWeight(e&&e.fontStyle)}
 function pigerEditableTextShouldFauxBold(e){return pigerEditableTextFontWeight(e)>=600&&!pigerEditableTextHasMappedFontFace(e)&&!pigerEditableTextIsNotoCjkVariableFont(e)}
 function pigerEditableTextShouldFauxItalic(e){let t=pigerNormalizePhotoshopFontToken(e&&e.fontStyle);return/(italic|oblique)/.test(t)&&!pigerEditableTextHasMappedFontFace(e)&&!pigerEditableTextIsNotoCjkVariableFont(e)}
@@ -1575,7 +1576,7 @@ function editableTextFontDescriptor(e){return{name:resolveEditableTextFontName(e
 '@
 $uiEditableTextFontNameReplace = ($pigerPhotoshopFontResolver + $uiEditableTextFontNameBody).Replace("`r", "").Replace("`n", "")
 $uiEditableTextNotoVariableStyleFind = 'function pigerEditableTextHasMappedFontFace(e){let t=typeof(e==null?void 0:e.fontFamily)=="string"?e.fontFamily.trim():"",n=typeof(e==null?void 0:e.fontStyle)=="string"?e.fontStyle.trim():"";return!!pigerMappedPhotoshopFontName(t,n)}function pigerEditableTextFontWeight(e){let t=Number(e&&e.fontWeight);return Number.isFinite(t)?t:pigerPhotoshopFontWeight(e&&e.fontStyle)}function pigerEditableTextShouldFauxBold(e){return pigerEditableTextFontWeight(e)>=600&&!pigerEditableTextHasMappedFontFace(e)}function pigerEditableTextShouldFauxItalic(e){let t=pigerNormalizePhotoshopFontToken(e&&e.fontStyle);return/(italic|oblique)/.test(t)&&!pigerEditableTextHasMappedFontFace(e)}function pigerApplyEditableTextFontFaceStyle(e,t){t&&(pigerEditableTextShouldFauxBold(e)&&(t.fauxBold=!0),pigerEditableTextShouldFauxItalic(e)&&(t.fauxItalic=!0))}function editableTextFontDescriptor(e){return{name:resolveEditableTextFontName(e),script:0,type:0,synthetic:0}}'
-$uiEditableTextNotoVariableStyleReplace = 'function pigerEditableTextHasMappedFontFace(e){let t=typeof(e==null?void 0:e.fontFamily)=="string"?e.fontFamily.trim():"",n=typeof(e==null?void 0:e.fontStyle)=="string"?e.fontStyle.trim():"";return!!pigerMappedPhotoshopFontName(t,n)}function pigerEditableTextIsNotoCjkVariableFont(e){let t=pigerNormalizePhotoshopFontToken(e&&e.fontFamily);return/^noto(sans|serif)(cjk)?(kr|jp|sc|tc|hk)$/.test(t)}function pigerEditableTextFontWeight(e){let t=Number(e&&e.fontWeight);return Number.isFinite(t)?t:pigerPhotoshopFontWeight(e&&e.fontStyle)}function pigerEditableTextShouldFauxBold(e){return pigerEditableTextFontWeight(e)>=600&&!pigerEditableTextHasMappedFontFace(e)&&!pigerEditableTextIsNotoCjkVariableFont(e)}function pigerEditableTextShouldFauxItalic(e){let t=pigerNormalizePhotoshopFontToken(e&&e.fontStyle);return/(italic|oblique)/.test(t)&&!pigerEditableTextHasMappedFontFace(e)&&!pigerEditableTextIsNotoCjkVariableFont(e)}function pigerEditableTextSyntheticFontStyle(e){return 0}function pigerEditableTextFontScript(e){return pigerEditableTextIsNotoCjkVariableFont(e)?4:0}function pigerEditableTextFontType(e){return pigerEditableTextIsNotoCjkVariableFont(e)?1:0}function pigerApplyEditableTextFontFaceStyle(e,t){t&&(pigerEditableTextShouldFauxBold(e)&&(t.fauxBold=!0),pigerEditableTextShouldFauxItalic(e)&&(t.fauxItalic=!0))}function editableTextFontDescriptor(e){return{name:resolveEditableTextFontName(e),script:pigerEditableTextFontScript(e),type:pigerEditableTextFontType(e),synthetic:pigerEditableTextSyntheticFontStyle(e)}}'
+$uiEditableTextNotoVariableStyleReplace = 'function pigerEditableTextHasMappedFontFace(e){let t=typeof(e==null?void 0:e.fontFamily)=="string"?e.fontFamily.trim():"",n=typeof(e==null?void 0:e.fontStyle)=="string"?e.fontStyle.trim():"";return!!pigerMappedPhotoshopFontName(t,n)}function pigerEditableTextIsNotoCjkVariableFont(e){let t=pigerNormalizePhotoshopFontToken(e&&e.fontFamily);return/^noto(sans|serif)(cjk)?(kr|jp|sc|tc|hk)$/.test(t)||/^(sourcehan(sans|serif)(sc|tc|jp|kr|hk)?|microsoftyahei(ui)?|microsoftjhenghei|simsun|nsimsun|simhei|fangsong|kaiti|pingfang(sc|tc|hk)?|heiti(sc|tc)?|songti(sc|tc)?|hiraginosansgb)$/.test(t)}function pigerEditableTextFontWeight(e){let t=Number(e&&e.fontWeight);return Number.isFinite(t)?t:pigerPhotoshopFontWeight(e&&e.fontStyle)}function pigerEditableTextShouldFauxBold(e){return pigerEditableTextFontWeight(e)>=600&&!pigerEditableTextHasMappedFontFace(e)&&!pigerEditableTextIsNotoCjkVariableFont(e)}function pigerEditableTextShouldFauxItalic(e){let t=pigerNormalizePhotoshopFontToken(e&&e.fontStyle);return/(italic|oblique)/.test(t)&&!pigerEditableTextHasMappedFontFace(e)&&!pigerEditableTextIsNotoCjkVariableFont(e)}function pigerEditableTextSyntheticFontStyle(e){return 0}function pigerEditableTextFontScript(e){return pigerEditableTextIsNotoCjkVariableFont(e)?4:0}function pigerEditableTextFontType(e){return pigerEditableTextIsNotoCjkVariableFont(e)?1:0}function pigerApplyEditableTextFontFaceStyle(e,t){t&&(pigerEditableTextShouldFauxBold(e)&&(t.fauxBold=!0),pigerEditableTextShouldFauxItalic(e)&&(t.fauxItalic=!0))}function editableTextFontDescriptor(e){return{name:resolveEditableTextFontName(e),script:pigerEditableTextFontScript(e),type:pigerEditableTextFontType(e),synthetic:pigerEditableTextSyntheticFontStyle(e)}}'
 $uiEditableTextBaselineShiftFind = 'function kh(e,t=0){let n={font:editableTextFontDescriptor(e),fontSize:e.fontSize};return e.fillColor&&(n.fillColor=Uw(e.fillColor)),e.lineHeightPx!==null?(n.leading=e.lineHeightPx,n.autoLeading=!1):n.autoLeading=!0,e.tracking!==0&&(n.tracking=e.tracking,n.autoKerning=!1),e.fontCaps!==0&&(n.fontCaps=e.fontCaps),e.underline&&(n.underline=!0),e.strikethrough&&(n.strikethrough=!0),Math.abs(t)>=.01&&(n.baselineShift=t),n}'
 $uiEditableTextBaselineShiftLegacyReplace = 'function pigerEditableTextLineGapBaselineShift(e){let t=Number(e&&e.fontSize),n=Number(e&&e.lineHeightPx);return!Number.isFinite(t)||t<=0||!Number.isFinite(n)||n<=t+.01?0:we(ae(t-n,-t,0))}function pigerEditableTextResolvedBaselineShift(e,t=0){let n=Number(t),r=Number.isFinite(n)?n:0,i=pigerEditableTextLineGapBaselineShift(e);return Math.abs(i)>Math.abs(r)?i:we(r)}function kh(e,t=0){let n={font:editableTextFontDescriptor(e),fontSize:e.fontSize},r=pigerEditableTextResolvedBaselineShift(e,t);return pigerApplyEditableTextFontFaceStyle(e,n),e.fillColor&&(n.fillColor=Uw(e.fillColor)),e.lineHeightPx!==null?(n.leading=e.lineHeightPx,n.autoLeading=!1):n.autoLeading=!0,e.tracking!==0&&(n.tracking=e.tracking,n.autoKerning=!1),e.fontCaps!==0&&(n.fontCaps=e.fontCaps),e.underline&&(n.underline=!0),e.strikethrough&&(n.strikethrough=!0),Math.abs(r)>=.01&&(n.baselineShift=r),n}'
 $uiEditableTextBaselineShiftPreviousReplace = 'function pigerEditableTextLineGapBaselineShift(e){return 0}function pigerEditableTextResolvedBaselineShift(e,t=0){let n=Number(e&&e.baselineShift);return Number.isFinite(n)?we(n):0}function kh(e,t=0){let n={font:editableTextFontDescriptor(e),fontSize:e.fontSize},r=pigerEditableTextResolvedBaselineShift(e,t);return e.fillColor&&(n.fillColor=Uw(e.fillColor)),e.lineHeightPx!==null?(n.leading=e.lineHeightPx,n.autoLeading=!1):n.autoLeading=!0,e.tracking!==0&&(n.tracking=e.tracking,n.autoKerning=!1),e.fontCaps!==0&&(n.fontCaps=e.fontCaps),e.underline&&(n.underline=!0),e.strikethrough&&(n.strikethrough=!0),Math.abs(r)>=.01&&(n.baselineShift=r),n}'
@@ -1687,7 +1688,61 @@ function pigerBuildSmartObjectPreviewCanvas(e,t){let n=e&&e.smartObjectDocument;
 function pigerSmartObjectSourceBytes(e){let t=e&&e.smartObjectSourceBytes;if(!t)return null;if(t instanceof Uint8Array)return t;if(t instanceof ArrayBuffer)return new Uint8Array(t);if(typeof ArrayBuffer!="undefined"&&typeof ArrayBuffer.isView=="function"&&ArrayBuffer.isView(t))return new Uint8Array(t.buffer,t.byteOffset||0,t.byteLength);return Array.isArray(t)?new Uint8Array(t):null}
 function pigerSmartObjectSourceDimension(e,t,n){let r=Math.round(Number(e&&e[t]));return Number.isFinite(r)&&r>0?r:n}
 function pigerSmartObjectSourceFileName(e){let t=e&&typeof e.smartObjectSourceFileName=="string"?e.smartObjectSourceFileName.trim():"",n=t?t.replace(/\.[^./\\]+$/,""):e&&e.name?e.name:"smart-object";return"".concat(qo(n),".png")}
-async function pigerDecodeSmartObjectSourcePng(e){let t=pigerSmartObjectSourceBytes(e);if(!t)return null;let n=typeof e.smartObjectSourceMimeType=="string"&&e.smartObjectSourceMimeType.trim()?e.smartObjectSourceMimeType.trim():"image/png",r=await createImageBitmap(new Blob([t],{type:n})),i=it(Math.max(1,r.width),Math.max(1,r.height),"smart object original source"),a=i.getContext("2d");if(!a)throw new Error("Unable to create a 2D canvas for a Smart Object source.");try{return a.drawImage(r,0,0),{bytes:await l1(i),width:i.width,height:i.height}}finally{r.close&&r.close(),Qt(i)}}
+const PIGER_ORIGINAL_SMART_OBJECT_PNG_CACHE_MAX_BYTES = 32 * 1024 * 1024;
+
+async function pigerDecodeSmartObjectSourcePng(node) {
+  if (!node || !node.smartObjectSourceBytes) return null;
+
+  const batch = yn;
+  const imageHash = node.smartObjectSourceImageHash;
+  let cache = null;
+  if (batch && typeof imageHash === "string" && imageHash) {
+    if (!batch.originalSmartObjectPngCache) {
+      batch.originalSmartObjectPngCache = { entries: new Map(), byteLength: 0 };
+    }
+    cache = batch.originalSmartObjectPngCache;
+
+    const cached = cache.entries.get(imageHash);
+    if (cached) {
+      cache.entries.delete(imageHash);
+      cache.entries.set(imageHash, cached);
+      return cached;
+    }
+  }
+
+  const sourceBytes = pigerSmartObjectSourceBytes(node);
+  if (!sourceBytes) return null;
+
+  const sourceMimeType = node.smartObjectSourceMimeType;
+  const mimeType = (typeof sourceMimeType === "string" && sourceMimeType.trim()) || "image/png";
+  const image = await createImageBitmap(new Blob([sourceBytes], { type: mimeType }));
+  let canvas;
+  let result;
+  try {
+    canvas = it(Math.max(1, image.width), Math.max(1, image.height), "smart object original source");
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Unable to create a 2D canvas for a Smart Object source.");
+
+    context.drawImage(image, 0, 0);
+    result = { bytes: await l1(canvas), width: canvas.width, height: canvas.height };
+  } finally {
+    if (image.close) image.close();
+    Qt(canvas);
+  }
+
+  const encodedByteLength = result.bytes.byteLength;
+  if (cache && yn === batch && !cache.entries.has(imageHash) && encodedByteLength <= PIGER_ORIGINAL_SMART_OBJECT_PNG_CACHE_MAX_BYTES) {
+    while (cache.byteLength + encodedByteLength > PIGER_ORIGINAL_SMART_OBJECT_PNG_CACHE_MAX_BYTES) {
+      const oldestHash = cache.entries.keys().next().value;
+      cache.byteLength -= cache.entries.get(oldestHash).bytes.byteLength;
+      cache.entries.delete(oldestHash);
+    }
+    cache.entries.set(imageHash, result);
+    cache.byteLength += encodedByteLength;
+  }
+
+  return result;
+}
 async function pigerBuildRasterSmartObjectLayer(e,t,n,r=[]){let i=tn(),a=tn(),o=pigerBuildSmartObjectPreviewCanvas(e,t),s=await pigerDecodeSmartObjectSourcePng(e),u=s?null:await pigerBuildLayeredSmartObjectFile(e,t,n,r),l=s?Du(i,pigerSmartObjectSourceFileName(e),s.bytes):u?Du(i,"".concat(qo(e.name||"masked-smart-object"),".psd"),u.bytes):Du(i,"".concat(qo(e.name||"masked-smart-object"),".png"),await l1(o.canvas));u&&(l.type="8BPS",l.creator="8BIM");let c=e.x-o.offsetX,f=e.y-o.offsetY,d=o.width,p=o.height,h=s?s.width:pigerSmartObjectSourceDimension(e,"smartObjectSourceWidth",d),g=s?s.height:pigerSmartObjectSourceDimension(e,"smartObjectSourceHeight",p),v={name:e.name,left:c,top:f,right:c+d,bottom:f+p,opacity:e.opacity,hidden:!e.visible,blendMode:wr(e.blendMode),canvas:o.canvas,placedLayer:{id:i,placed:a,type:"raster",comp:qi,compInfo:Zo(),transform:[c,f,c+d,f,c+d,f+p,c,f+p],width:h,height:g,resolution:{value:72,units:"Density"}}};return Wn(v,e.effects,e.strokeEffect),{layer:v,linkedFiles:[l],warnings:u?u.warnings:[]}}
 '@
 $uiMaskedSmartObjectLayerHelperBeforeOriginalSource = @'
@@ -3729,6 +3784,13 @@ if ($bundle.Contains($startupBootstrapFind)) {
 } else {
   # Startup bootstrap changed in this bundle variant.
 }
+
+$bundle = Replace-Section `
+  -Text $bundle `
+  -StartMarker 'function un(e,t){var a,s;let r=Z(e.fontFamily)' `
+  -EndMarker 'async function dr(){return We||' `
+  -Replacement 'function un(style,availableFonts){return globalThis.__PIGER_RESOLVE_PSD_IMPORT_FONT__(style,availableFonts)}' `
+  -Label 'PSD import font matching'
 
 $textImportWalkerFind = 'function cr(e,t,r){var c,p;if(e.type!=="TEXT"||t.kind!=="text")return;let o=t.text.shapeType==="box"?(c=k(e))!=null?c:I(e):(p=I(e))!=null?p:k(e),n=k(r),i=o&&n?o.x-n.x:e.x,a=o&&n?o.y-n.y:e.y,s=x(t.x-i),l=x(t.y-a);if(s===0&&l===0)return;let u=e.relativeTransform;e.relativeTransform=[[u[0][0],u[0][1],u[0][2]+s],[u[1][0],u[1][1],u[1][2]+l]]}'
 $textImportWalkerReplace = 'function cr(e,t,r){/*PIGER_TEXT_IMPORT_GUARD::BROAD_TEXT_UPDATES_DISABLED_IN_BUNDLE*/return;}'

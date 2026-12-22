@@ -11,11 +11,99 @@
   const IMPORT_SYNTHETIC_ROOT_KEY = "__pigerSyntheticImportRoot";
   const IMPORT_POSTPROCESS_DEBUG = true;
   const SVG_IMPORT_BATCH_ROOT_NAME = "SVG Import";
+  const PSD_FONT_FAMILY_ALIASES = new Map([
+    ["나눔고딕", "nanumgothic"],
+    ["맑은고딕", "malgungothic"],
+    ["맑은고딕semilight", "malgungothicsemilight"]
+  ]);
+  const DEFAULT_EDITABLE_FONT_FALLBACK_FAMILIES = [
+    "LGEIText",
+    "Malgun Gothic",
+    "Apple SD Gothic Neo",
+    "Noto Sans KR",
+    "Noto Sans CJK KR",
+    "Arial",
+    "Inter",
+    "Roboto"
+  ];
+  const CJK_EDITABLE_FONT_FALLBACK_FAMILIES = [
+    "Microsoft YaHei",
+    "Microsoft YaHei UI",
+    "Microsoft JhengHei",
+    "SimSun",
+    "NSimSun",
+    "SimHei",
+    "FangSong",
+    "KaiTi",
+    "PingFang SC",
+    "PingFang TC",
+    "Heiti SC",
+    "Heiti TC",
+    "Songti SC",
+    "Songti TC",
+    "Noto Sans SC",
+    "Noto Sans CJK SC",
+    "Noto Serif SC",
+    "Noto Serif CJK SC",
+    "Noto Sans TC",
+    "Noto Sans CJK TC",
+    "Noto Sans JP",
+    "Noto Sans CJK JP",
+    "Source Han Sans SC",
+    "Source Han Sans CN",
+    "Source Han Sans TC",
+    "Source Han Serif SC",
+    "Source Han Serif TC"
+  ];
+  const EDITABLE_FONT_FAMILY_ALIASES = [
+    {
+      tokens: ["microsoftyahei", "msyh", "\u5fae\u8f6f\u96c5\u9ed1"],
+      families: ["Microsoft YaHei", "Microsoft YaHei UI"]
+    },
+    {
+      tokens: ["microsoftjhenghei", "msjh", "\u5fae\u8edf\u6b63\u9ed1\u9ad4"],
+      families: ["Microsoft JhengHei"]
+    },
+    {
+      tokens: ["simsun", "\u5b8b\u4f53", "\u5b8b\u9ad4"],
+      families: ["SimSun", "NSimSun", "Songti SC"]
+    },
+    {
+      tokens: ["nsimsun", "\u65b0\u5b8b\u4f53", "\u65b0\u5b8b\u9ad4"],
+      families: ["NSimSun", "SimSun"]
+    },
+    {
+      tokens: ["simhei", "\u9ed1\u4f53", "\u9ed1\u9ad4"],
+      families: ["SimHei", "Heiti SC", "Microsoft YaHei"]
+    },
+    {
+      tokens: ["fangsong", "\u4eff\u5b8b"],
+      families: ["FangSong", "FangSong_GB2312"]
+    },
+    {
+      tokens: ["kaiti", "\u6977\u4f53", "\u6977\u9ad4"],
+      families: ["KaiTi", "KaiTi_GB2312"]
+    },
+    {
+      tokens: ["pingfang", "pingfangsc", "\u82f9\u65b9"],
+      families: ["PingFang SC", "PingFang TC"]
+    },
+    {
+      tokens: ["sourcehansans", "sourcehansanssc", "\u601d\u6e90\u9ed1\u4f53", "\u601d\u6e90\u9ed1\u9ad4"],
+      families: ["Source Han Sans SC", "Noto Sans CJK SC", "Noto Sans SC"]
+    },
+    {
+      tokens: ["sourcehanserif", "sourcehanserifsc", "\u601d\u6e90\u5b8b\u4f53", "\u601d\u6e90\u5b8b\u9ad4"],
+      families: ["Source Han Serif SC", "Noto Serif CJK SC", "Noto Serif SC"]
+    }
+  ];
   let availableFontsPromise = null;
 
   if (typeof originalOnMessage !== "function") {
     return;
   }
+
+  globalThis.__PIGER_RESOLVE_PSD_IMPORT_FONT__ = resolvePsdImportFont;
 
   figma.ui.onmessage = async message => {
     if (isSvgImportMessage(message)) {
@@ -776,7 +864,7 @@
     }
 
     pushKnownEditableFontFallbacks(candidates, run);
-    pushFontNameCandidate(candidates, findFallbackFontName(availableFonts));
+    pushFontNameCandidate(candidates, findFallbackFontName(availableFonts, run));
     return candidates;
   }
 
@@ -794,22 +882,43 @@
 
   function pushKnownEditableFontFallbacks(candidates, run) {
     const styleCandidates = buildEditableFontStyleCandidates(run);
-    const families = [
-      "LGEIText",
-      "Malgun Gothic",
-      "Apple SD Gothic Neo",
-      "Noto Sans KR",
-      "Noto Sans CJK KR",
-      "Arial",
-      "Inter",
-      "Roboto"
-    ];
+    const families = getKnownEditableFontFallbackFamilies(run);
 
     for (const family of families) {
       for (const style of styleCandidates) {
         pushDirectFontNameCandidate(candidates, family, style);
       }
     }
+  }
+
+  function getKnownEditableFontFallbackFamilies(run) {
+    const families = [];
+    if (isLikelyCjkEditableTextRun(run)) {
+      for (const family of CJK_EDITABLE_FONT_FALLBACK_FAMILIES) {
+        pushEditableFontFallbackFamily(families, family);
+      }
+    }
+
+    for (const family of DEFAULT_EDITABLE_FONT_FALLBACK_FAMILIES) {
+      pushEditableFontFallbackFamily(families, family);
+    }
+
+    return families;
+  }
+
+  function pushEditableFontFallbackFamily(families, family) {
+    const normalized = normalizeFontToken(family);
+    if (!normalized) {
+      return;
+    }
+
+    for (const existing of families) {
+      if (normalizeFontToken(existing) === normalized) {
+        return;
+      }
+    }
+
+    families.push(family);
   }
 
   function getRequestedEditableFontFamily(run) {
@@ -828,12 +937,48 @@
   }
 
   function pushRequestedEditableFontFamily(families, value) {
-    const normalized = cleanupEditableFontFamily(value);
-    if (!normalized || families.indexOf(normalized) !== -1) {
+    const aliases = getEditableFontFamilyAliases(value);
+    for (const alias of aliases) {
+      if (alias && families.indexOf(alias) === -1) {
+        families.push(alias);
+      }
+    }
+  }
+
+  function getEditableFontFamilyAliases(value) {
+    const aliases = [];
+    const cleaned = cleanupEditableFontFamily(value);
+    pushEditableFontFamilyAlias(aliases, cleaned);
+    if (!cleaned) {
+      return aliases;
+    }
+
+    const token = normalizeFontToken(cleaned);
+    const compact = cleaned.replace(/\s+/g, "").toLowerCase();
+    for (const alias of EDITABLE_FONT_FAMILY_ALIASES) {
+      if (!alias || !Array.isArray(alias.tokens) || !Array.isArray(alias.families)) {
+        continue;
+      }
+
+      if (alias.tokens.indexOf(token) === -1 && alias.tokens.indexOf(compact) === -1) {
+        continue;
+      }
+
+      for (const family of alias.families) {
+        pushEditableFontFamilyAlias(aliases, family);
+      }
+    }
+
+    return aliases;
+  }
+
+  function pushEditableFontFamilyAlias(aliases, family) {
+    const normalized = cleanupEditableFontFamily(family);
+    if (!normalized || aliases.indexOf(normalized) !== -1) {
       return;
     }
 
-    families.push(normalized);
+    aliases.push(normalized);
   }
 
   function getRequestedEditableFontStyle(run) {
@@ -1062,27 +1207,56 @@
     return entries[0] && entries[0].fontName ? entries[0].fontName : null;
   }
 
-  function findFallbackFontName(availableFonts) {
+  function findFallbackFontName(availableFonts, run) {
     if (!Array.isArray(availableFonts) || availableFonts.length === 0) {
       return null;
     }
 
-    let fallback = findFamilyFontMatch("Arial", { fontStyle: "Regular", fontWeight: 400 }, availableFonts);
-    if (fallback) {
-      return fallback;
-    }
-
-    fallback = findFamilyFontMatch("Inter", { fontStyle: "Regular", fontWeight: 400 }, availableFonts);
-    if (fallback) {
-      return fallback;
-    }
-
-    fallback = findFamilyFontMatch("Roboto", { fontStyle: "Regular", fontWeight: 400 }, availableFonts);
-    if (fallback) {
-      return fallback;
+    const fallbackRun = {
+      fontStyle: getRequestedEditableFontStyle(run),
+      fontWeight: Number(run && run.fontWeight) || 400
+    };
+    const families = getKnownEditableFontFallbackFamilies(run);
+    for (const family of families) {
+      const fallback = findFamilyFontMatch(family, fallbackRun, availableFonts);
+      if (fallback) {
+        return fallback;
+      }
     }
 
     return selectFontEntryByStyle(availableFonts, { fontStyle: "Regular", fontWeight: 400 });
+  }
+
+  function isLikelyCjkEditableTextRun(run) {
+    if (containsEditableCjkCharacters(run && run.characters)) {
+      return true;
+    }
+
+    const requestedFamilies = getRequestedEditableFontFamilies(run);
+    for (const family of requestedFamilies) {
+      if (isKnownCjkEditableFontFamily(family)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function containsEditableCjkCharacters(value) {
+    return typeof value === "string" && /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/.test(value);
+  }
+
+  function isKnownCjkEditableFontFamily(value) {
+    if (containsEditableCjkCharacters(value)) {
+      return true;
+    }
+
+    const token = normalizeFontToken(cleanupEditableFontFamily(value));
+    if (!token) {
+      return false;
+    }
+
+    return /cjk|notosans(sc|tc|jp|kr|hk)|notoserif(sc|tc|jp|kr|hk)|sourcehan(sans|serif)|yahei|jhenghei|simsun|nsimsun|simhei|fangsong|kaiti|pingfang|heiti|songti|hiragino|yugothic|meiryo|malgun/.test(token);
   }
 
   function pushFontNameCandidate(candidates, fontName) {
@@ -1165,6 +1339,73 @@
 
   function getSelectedImportRoot() {
     return figma.currentPage.selection.length > 0 ? figma.currentPage.selection[0] : null;
+  }
+
+  function resolvePsdImportFont(style, availableFonts) {
+    const requestedFamily = normalizePsdFontToken(style.fontFamily);
+    const requestedFamilyKey = PSD_FONT_FAMILY_ALIASES.get(requestedFamily) || requestedFamily;
+    const requestedStyle = normalizePsdFontToken(style.fontStyle);
+    const requestedPostScript = normalizePsdFontToken(style.photoshopFontName);
+    let aliasMatch = null;
+    let closestFont = null;
+    let closestScore = 0;
+
+    for (const { fontName } of availableFonts) {
+      const family = normalizePsdFontToken(fontName.family);
+      const familyKey = PSD_FONT_FAMILY_ALIASES.get(family) || family;
+      const face = normalizePsdFontToken(fontName.style);
+      const sameFamily = requestedFamilyKey !== "" && familyKey === requestedFamilyKey;
+      const sameStyle = requestedStyle !== "" && face === requestedStyle;
+
+      if (sameFamily && sameStyle) {
+        if (family === requestedFamily) {
+          return { fontName, exact: true };
+        }
+        aliasMatch = aliasMatch || fontName;
+        continue;
+      }
+
+      let score = 0;
+      if (sameFamily) {
+        score += 100;
+      } else if (psdFontTokensOverlap(familyKey, requestedFamilyKey)) {
+        score += 60;
+      }
+      if (sameStyle) {
+        score += 40;
+      } else if (psdFontTokensOverlap(face, requestedStyle)) {
+        score += 20;
+      }
+      if (requestedPostScript && familyKey) {
+        if (requestedPostScript === familyKey + face || (face === "regular" && requestedPostScript === familyKey)) {
+          score += 120;
+        } else if (requestedPostScript === familyKey + "regular") {
+          score += 100;
+        }
+      }
+      if (score > closestScore) {
+        closestFont = fontName;
+        closestScore = score;
+      }
+    }
+
+    if (aliasMatch) {
+      return { fontName: aliasMatch, exact: true };
+    }
+    return {
+      fontName: closestFont || (availableFonts[0] && availableFonts[0].fontName) || { family: "Inter", style: "Regular" },
+      exact: false
+    };
+  }
+
+  function normalizePsdFontToken(value) {
+    return typeof value === "string"
+      ? value.normalize("NFC").toLowerCase().replace(/\s+/g, "").replace(/[^a-z0-9\u0080-\uffff]/g, "")
+      : "";
+  }
+
+  function psdFontTokensOverlap(left, right) {
+    return left.length > 0 && right.length > 0 && (left.includes(right) || right.includes(left));
   }
 
   function downgradeTextNodes(payload, availableFonts) {

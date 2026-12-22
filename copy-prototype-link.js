@@ -38,7 +38,8 @@
     try {
       await ensureCurrentPageLoaded();
       const target = collectTargetNode();
-      const prototypeUrl = buildPrototypeLink(target);
+      const prototypeLink = buildPrototypeLink(target);
+      const prototypeUrl = prototypeLink.prototypeUrl;
       figma.ui.postMessage({
         type: "copy-prototype-link-result",
         result: {
@@ -48,9 +49,13 @@
           selectionType: safeNodeType(target.node),
           prototypeUrl: prototypeUrl,
           longUrl: prototypeUrl,
+          linkParts: prototypeLink.linkParts,
+          fileKeyAvailable: prototypeLink.fileKeyAvailable,
         },
       });
-      figma.notify("Prototype link is ready.", { timeout: 1800 });
+      if (prototypeUrl) {
+        figma.notify("프로토타입 링크가 준비됐습니다.", { timeout: 1800 });
+      }
     } catch (error) {
       const message = normalizeErrorMessage(error, "Failed to get the prototype link.");
       figma.ui.postMessage({
@@ -107,32 +112,50 @@
   }
 
   function buildPrototypeLink(target) {
-    const fileKey = getFileKey();
+    const linkParts = buildPrototypeLinkParts(target);
+    const fileKey = tryGetFileKey();
+    const prototypeUrl = fileKey ? formatPrototypeLink(fileKey, linkParts) : "";
+    return {
+      prototypeUrl: prototypeUrl,
+      linkParts: linkParts,
+      fileKeyAvailable: !!fileKey,
+    };
+  }
+
+  function buildPrototypeLinkParts(target) {
     const fileNameSegment = buildFileNameSegment();
     const shareNode = target && target.shareNode ? target.shareNode : null;
     const page = target && target.page ? target.page : getPageNode(shareNode);
     const nodeId = normalizeNodeIdForUrl(shareNode && shareNode.id);
     const pageId = normalizePageIdForUrl(page && page.id);
+    return {
+      fileNameSegment: fileNameSegment,
+      nodeId: nodeId,
+      pageId: pageId,
+    };
+  }
+
+  function formatPrototypeLink(fileKey, linkParts) {
     return (
       "https://www.figma.com/proto/" +
       encodeURIComponent(fileKey) +
       "/" +
-      fileNameSegment +
+      linkParts.fileNameSegment +
       "?node-id=" +
-      nodeId +
+      linkParts.nodeId +
       "&page-id=" +
-      pageId +
+      linkParts.pageId +
       "&scaling=min-zoom&content-scaling=fixed"
     );
   }
 
-  function getFileKey() {
+  function tryGetFileKey() {
     const fileKey = typeof figma.fileKey === "string" ? figma.fileKey.trim() : "";
     if (fileKey) {
       return fileKey;
     }
 
-    throw new Error("This file cannot create a share link yet. Save the file, then try again.");
+    return "";
   }
 
   function buildFileNameSegment() {

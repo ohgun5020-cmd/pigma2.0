@@ -44,6 +44,7 @@ function fixture(storage = new Map()) {
     ],
     nodes: { "3:4": to },
     storage, oauth: [], listeners: {}, figma: {
+      currentUser: { id: "test-user", sessionId: 101 },
       on: (type, handler) => { state.listeners[type] = handler; },
       openExternal: () => {},
       root: { children: [page] },
@@ -477,18 +478,427 @@ test("capture keeps a previous clipboard when the new selection has no comments"
   assert.equal(f.posts.length, 1);
 });
 
-test("public plugin matches a pasted file link to the selected node before posting", async () => {
-  const f = selectionFixture();
-  Object.defineProperty(f.figma, "fileKey", { get() { throw Error("not available"); } });
+function communityWindow(name, storage) {
+  const f = selectionFixture(storage);
+  Object.defineProperty(f.figma, "fileKey", { get() { throw Error("private API unavailable"); } });
+  f.figma.root.name = name;
+  return f;
+}
+
+test("public plugin verifies a native copy once and remembers this file across pages", async () => {
+  const f = communityWindow("source");
   assert.equal((await f.do("connect")).payload.canSelect, false);
-  assert.equal((await f.do("capture", { fileUrl: source })).event, "captured");
+  assert.equal((await f.do("capture")).payload.code, "needCopy");
+  assert.equal(f.requests.length, 0);
+  const fileHint = { key: "source", origin: "paste", stamp: "083" };
+  const captured = await f.do("capture", { fileHint });
+  assert.equal(captured.event, "captured");
+  assert.equal(captured.payload.canSelect, true);
+  assert.equal(captured.payload.target.issue, "same");
+  await f.do("reset");
   f.select();
-  assert.equal((await f.click(["10"], { fileUrl: target })).payload.code, "fileMismatch");
-  assert.equal(f.posts.length, 0);
-  f.nodes[f.dest.id] = f.dest;
-  assert.equal((await f.click(["10"], { fileUrl: target })).event, "pasted");
+  assert.equal((await f.do("init")).payload.canSelect, true);
+  assert.equal((await f.click(["10"])).event, "pasted");
   assert.equal(f.posts.length, 3);
+  assert.equal(f.requests.filter(r => r.url.includes("/nodes?")).length, 1);
   assert.ok(!f.storage.has(clipKey));
+  assert.deepEqual([...f.storage.values()], ["encrypted"]);
+  assert.deepEqual(f.forbidden, []);
+  await f.do("disconnect");
+  assert.equal((await f.do("connect")).payload.canSelect, false);
+});
+
+test("a public destination never trusts the original clipboard and only posts after a separate click", async () => {
+  const a = communityWindow("source");
+  await a.do("connect");
+  const fileHint = { key: "source", origin: "auto", stamp: "984" };
+  assert.equal((await a.do("capture", { fileHint })).event, "captured");
+  const b = communityWindow("target", a.storage);
+  b.select();
+  b.nodes[b.dest.id] = b.dest;
+  assert.equal((await b.do("init")).payload.canSelect, false);
+  assert.equal((await b.click(["10"], { fileHint })).payload.code, "needCopy");
+  assert.equal((await b.do("identify", { fileHint })).payload.code, "copyTarget");
+  assert.equal((await b.do("identify", { fileHint: { ...fileHint, origin: "paste" } })).payload.code, "copyTarget");
+  assert.equal((await b.do("identify", { fileHint: { ...fileHint, origin: "paste", stamp: "985" } })).payload.code, "fileMismatch");
+  assert.equal(b.posts.length, 0);
+  const verified = await b.do("identify", { fileHint: { key: "target", origin: "paste", stamp: "986" } });
+  assert.equal(verified.event, "identified");
+  assert.equal(verified.payload.target.fileName, "target");
+  assert.equal(b.posts.length, 0);
+  assert.equal((await b.click(["13"])).event, "pasted");
+  assert.equal(b.posts.length, 1);
+  assert.equal(b.posts[0].client_meta.node_id, b.nested.id);
+  assert.ok(b.requests.every(r => !r.post || r.key === "target"));
+  assert.ok(!b.storage.has(clipKey));
+});
+
+test("invalid, missing and stale selection hints cannot bind or post in the public plugin", async () => {
+  const f = communityWindow("source");
+  await f.do("connect");
+  for (const key of ["", "bad/other", "../", "a?key", "x".repeat(129), 1]) {
+    assert.equal((await f.do("capture", { fileHint: { key } })).payload.code, "needCopy");
+  }
+  assert.equal(f.requests.length, 0);
+  const fileHint = { key: "source", origin: "context" };
+  const msg = { fileHint, targetId: f.from.id, pageId: f.page.id };
+  assert.equal((await f.do("capture", { ...msg, targetId: "5:3" })).payload.code, "changedTarget");
+  f.intercept = () => success({ name: "source", nodes: { [f.from.id]: { document: { ...f.from, name: "Other" } } } });
+  assert.equal((await f.do("capture", msg)).payload.code, "fileMismatch");
+  f.intercept = () => { f.select(); };
+  assert.equal((await f.do("capture", msg)).payload.code, "changedTarget");
+  assert.equal((await f.do("init")).payload.canSelect, false);
+  assert.ok(!f.storage.has(clipKey));
+  assert.equal(f.posts.length, 0);
+});
+
+function recoverSelection(f, key = "source") {
+  return f.do("recover", { fileHint: { key, origin: "paste", stamp: "300" },
+    targetId: f.dest.id, pageId: f.page2.id });
+}
+
+test("a fresh target can find the original from a native copy without a saved PIGER clipboard", async () => {
+  const f = communityWindow("target");
+  f.select();
+  f.nodes[f.dest.id] = f.dest;
+  await f.do("connect");
+  const result = await recoverSelection(f);
+  assert.equal(result.event, "recovered");
+  assert.equal(result.payload.canSelect, false);
+  assert.equal(result.payload.clip.recovered, true);
+  assert.equal(result.payload.clip.sourceName, "source / Page 1");
+  assert.deepEqual(result.payload.clip.rows.map(r => r.id), ["10","13","15"]);
+  assert.equal(result.payload.clip.rows[0].replies.length, 2);
+  assert.equal(result.payload.clip.rows[1].anchor.x, 25);
+  assert.equal(f.posts.length, 0);
+  assert.ok(f.requests.every(r => r.key === "source" && !r.post));
+  assert.doesNotMatch(JSON.stringify(f.storage.get(clipKey)), /김민|첫 줄|먼저|replies|author/);
+  assert.equal((await f.click(["10"])).payload.code, "needCopy");
+  assert.equal((await f.do("identify", {fileHint:{ key: "source", origin: "paste", stamp: "300" }})).payload.code, "copyTarget");
+  assert.equal((await f.do("identify", {fileHint:{ key: "target", origin: "paste", stamp: "301" }})).event, "identified");
+  assert.equal(f.posts.length, 0);
+  assert.equal((await f.click(["10","13"])).event, "pasted");
+  assert.equal(f.posts.length, 4);
+  assert.ok(f.requests.every(r => !r.post || r.key === "target"));
+  assert.deepEqual(f.posts[0].client_meta, anchor(f.dest.id, 28, 15));
+  assert.equal(f.posts[3].client_meta.node_id, f.nested.id);
+  assert.equal(f.posts[1].comment_id, f.posts[0].id);
+  assert.equal(f.storage.has(clipKey), false);
+  assert.deepEqual(f.forbidden, []);
+});
+
+test("the recovery lookup never guesses between similar sections and never uses the destination as the source", async () => {
+  const f = selectionFixture();
+  f.figma.fileKey = "target";
+  f.select();
+  await f.do("connect");
+  assert.equal((await recoverSelection(f, "target")).payload.code, "sourceNotFound");
+  assert.equal((await recoverSelection(f, "../")).payload.code, "needSource");
+  assert.equal((await f.do("recover", { fileHint:{key:"source",origin:"context"},
+    targetId:f.dest.id,pageId:f.page2.id })).payload.code, "needSource");
+  assert.equal(f.requests.length, 0);
+  f.extraPages.push({ id: "2:0", type: "CANVAS", children: [{ ...f.from, id: "2:9" }] });
+  assert.equal((await recoverSelection(f)).payload.code, "ambiguousSource");
+  f.dest.name = "Different";
+  assert.equal((await recoverSelection(f)).payload.code, "sourceNotFound");
+  f.dest.name = f.from.name;
+  f.dest.absoluteBoundingBox.height += 2;
+  assert.equal((await recoverSelection(f)).payload.code, "sourceNotFound");
+  assert.ok(f.requests.every(r => r.url.endsWith("?depth=2")));
+  assert.equal(f.storage.has(clipKey), false);
+  assert.equal(f.posts.length, 0);
+});
+
+test("a frame in another section is recovered with page and parent offsets, but unrelated pins are skipped", async () => {
+  const f = selectionFixture();
+  f.figma.fileKey = "target";
+  f.from.type = f.dest.type = "FRAME";
+  const parent = { ...frame("22:2", -200, 0, 600, 900, [f.from]), type: "SECTION" };
+  f.page.type = "CANVAS";
+  f.page.children = [parent];
+  f.comments.push(root("17", anchor(parent.id, 102, 15)), root("18", anchor(f.page.id, -90, 20)));
+  f.comments.push(root("19", {x:-90,y:20,page_id:"9:99"}));
+  f.select();
+  await f.do("connect");
+  const result = await recoverSelection(f);
+  assert.equal(result.event, "recovered");
+  assert.match(f.requests[0].url, /\?depth=3$/);
+  const rows = result.payload.clip.rows;
+  assert.deepEqual(rows.find(r => r.id === "17").meta.node_offset, {x:2,y:5});
+  assert.deepEqual(rows.find(r => r.id === "18").meta.node_offset, {x:10,y:10});
+  assert.ok(!rows.some(r => r.id === "19"));
+  assert.equal(f.posts.length, 0);
+});
+
+test("a change of selection, a stale file version or a failed storage write cannot report a successful recovery", async () => {
+  const f = communityWindow("target");
+  f.select();
+  await f.do("connect");
+  f.intercept = () => { f.select(null); };
+  assert.equal((await recoverSelection(f)).payload.code, "changedTarget");
+  f.select();
+  f.intercept = ({url}) => success({ name: "source", document: f.file, version: url.includes("depth") ? "A" : "B" });
+  assert.equal((await recoverSelection(f)).payload.code, "sourceNotFound");
+  f.intercept = null;
+  f.figma.clientStorage.setAsync = async () => {};
+  assert.equal((await recoverSelection(f)).payload.code, "storage");
+  assert.equal(f.storage.has(clipKey), false);
+  assert.equal(f.posts.length, 0);
+});
+
+test("recover rechecks a late copy without reading clipboard metadata and distinguishes storage errors", async () => {
+  const a = selectionFixture();
+  await a.do("connect");
+  const b = communityWindow("target", a.storage);
+  b.select();
+  assert.equal((await b.do("init")).payload.clip, null);
+  await a.do("capture");
+  const result = await b.do("recover");
+  assert.equal(result.event, "recovered");
+  assert.equal(result.payload.clip.name, a.from.name);
+  assert.equal(result.payload.clip.recovered, undefined);
+  assert.equal(b.requests.length, 1);
+  assert.equal(b.requests[0].key, "source");
+  const c = communityWindow("target", a.storage);
+  const read = c.figma.clientStorage.getAsync;
+  c.figma.clientStorage.getAsync = async key => {
+    if (key === clipKey) throw Error("I/O error");
+    return read(key);
+  };
+  const failed = await c.do("init");
+  assert.equal(failed.payload.code, "readStorage");
+  assert.equal(failed.payload.connected, true);
+  assert.ok(a.storage.has(clipKey));
+  assert.equal(b.posts.length + c.posts.length, 0);
+});
+
+function commentPanel() {
+  const html = fs.readFileSync(path.join(__dirname, "ui.html"), "utf8");
+  const start = html.indexOf('const modal = get("commentCopyModal")');
+  const end = html.indexOf("</script>", start);
+  assert.ok(start > 0 && end > start);
+  return html.slice(start, end);
+}
+
+test("the two primary actions never use the OS clipboard, recover, or require a separate identify click", () => {
+  const panel = commentPanel();
+  assert.equal(require("./manifest.json").enablePrivatePluginApi, true);
+  assert.doesNotMatch(panel, /navigator\.clipboard|ccConfirmPaste|ccRecover|execCommand|figmeta|locate\("identify"\)/);
+  assert.match(panel, /get\("ccCopyKey"\)\.textContent = modifier \+ "L"/);
+  assert.match(panel, /selectionLinkField\.placeholder = .*modifier \+ "V"/);
+  assert.match(panel, /run\("capture", "loading", selectionArgs\(\)\)/);
+  assert.match(panel, /run\(pending \? "resume" : "paste"/);
+  assert.match(panel, /setInterval\(syncClip,/);
+  assert.match(panel, /clearInterval\(syncTimer\)/);
+  assert.match(panel, /document\.hidden/);
+  assert.match(panel, /post\("sync-clip", \{ clipId \}\)/);
+});
+
+test("an already open B picks up the exact A copy and posts only after paste, without duplicate reads", async () => {
+  const a = selectionFixture();
+  a.figma.root.name = "File A";
+  await a.do("connect");
+  const b = selectionFixture(a.storage);
+  b.figma.fileKey = "target";
+  b.figma.root.name = "File B";
+  b.select(null);
+  assert.equal((await b.do("init")).payload.clipId, "");
+  const copied = await a.do("capture", { targetId: a.from.id, pageId: a.page.id });
+  assert.equal(copied.event, "captured");
+  assert.equal(copied.payload.clip.sourceName, "File A / Page 1");
+  const sync = await b.do("sync-clip", { clipId: "" });
+  assert.equal(sync.event, "synced");
+  const { clipId, clip } = sync.payload;
+  assert.ok(clipId && clipId === copied.payload.clipId);
+  assert.equal(clip.name, a.from.name);
+  assert.equal(sync.payload.target.issue, "selection");
+  b.select();
+  assert.equal(b.events.at(-1).payload.fileName, "File B");
+  const count = b.events.length;
+  await b.do("sync-clip", { clipId });
+  await b.do("sync-clip", { clipId });
+  assert.equal(b.events.length, count);
+  assert.equal(b.requests.length, 1);
+  assert.equal(a.posts.length + b.posts.length, 0);
+  const pasted = await b.click(["10", "13"], { clipId });
+  assert.equal(pasted.event, "pasted");
+  assert.deepEqual([pasted.payload.roots, pasted.payload.replies], [2, 2]);
+  assert.equal(b.posts[0].client_meta.node_id, b.dest.id);
+  assert.equal((await a.do("sync-clip", { clipId })).payload.clip, null);
+  assert.equal(a.posts.length, 0);
+});
+
+test("when the host supplies editor URLs, one click per file works without exposing file keys through private API", async () => {
+  const a = communityWindow("source");
+  await a.do("connect");
+  const b = communityWindow("target", a.storage);
+  b.select();
+  b.nodes[b.dest.id] = b.dest;
+  await b.do("init");
+  const capture = await a.do("capture", { fileHint: { key:"source", origin:"context" },
+    targetId:a.from.id, pageId:a.page.id });
+  assert.equal(capture.event, "captured");
+  const sync = await b.do("sync-clip", { clipId:"" });
+  assert.equal(sync.event, "synced");
+  assert.equal(b.posts.length, 0);
+  const result = await b.click(["13"], { clipId:sync.payload.clipId, fileHint:{ key:"target", origin:"context" } });
+  assert.equal(result.event, "pasted");
+  assert.equal(b.posts.length, 1);
+  assert.ok(b.requests.every(r => !r.post || r.key === "target"));
+  assert.deepEqual(b.posts[0].client_meta.node_offset, { x:5, y:5 });
+  assert.deepEqual([...a.forbidden, ...b.forbidden], []);
+});
+
+test("a stale button cannot post a replacement copy, including overlapping comment IDs", async () => {
+  const a = selectionFixture();
+  await a.do("connect");
+  const old = (await a.do("capture")).payload.clipId;
+  const b = selectionFixture(a.storage);
+  b.figma.fileKey = "target";
+  b.select();
+  await b.do("init");
+  a.from.name = "New copy";
+  const latest = (await a.do("capture")).payload.clipId;
+  assert.notEqual(old, latest);
+  await b.do("sync-clip", { clipId: old });
+  assert.equal((await b.click(["10"], { clipId: old })).payload.code, "clipExpired");
+  assert.equal((await b.do("clear-clip", { clipId: old })).payload.code, "clipExpired");
+  assert.equal(a.storage.get(clipKey).id, latest);
+  assert.equal(b.posts.length, 0);
+  assert.equal((await b.do("sync-clip", { clipId: "" })).payload.clipId, latest);
+});
+
+test("inline checks reject stale context, foreign design metadata and a changed selection before posting", async () => {
+  const a = selectionFixture();
+  await a.do("connect");
+  const { clipId } = (await a.do("capture")).payload;
+  const b = communityWindow("target", a.storage);
+  b.select();
+  b.nodes[b.dest.id] = b.dest;
+  await b.do("init");
+  for (const origin of ["selection","paste","auto","other"]) {
+    const fileHint = { key:"target", origin, nodeId:b.dest.id };
+    assert.equal((await b.click(["10"], { clipId, fileHint })).payload.code, "needCopy");
+  }
+  const fileHint = { key: "target", origin: "context" };
+  const args = { clipId, fileHint };
+  b.figma.root.name = "Different file";
+  assert.equal((await b.click(["10"], args)).payload.code, "fileMismatch");
+  b.figma.root.name = "target";
+  b.intercept = ({url}) => { if (url.includes("/nodes?")) b.select(null); };
+  assert.equal((await b.click(["10"], args)).payload.code, "changedTarget");
+  assert.equal(a.storage.get(clipKey).id, clipId);
+  assert.equal(b.posts.length, 0);
+});
+
+test("if a new copy replaces the source during on-click URL verification, no comment is posted", async () => {
+  const a = selectionFixture();
+  await a.do("connect");
+  const { clipId } = (await a.do("capture")).payload;
+  const b = communityWindow("target", a.storage);
+  b.select();
+  b.nodes[b.dest.id] = b.dest;
+  await b.do("init");
+  b.intercept = async ({url}) => { if (url.includes("/nodes?")) await a.do("capture"); };
+  const result = await b.click(["13"], { clipId, fileHint: { key:"target", origin:"context" } });
+  assert.equal(result.payload.code, "clipExpired");
+  assert.equal(b.posts.length, 0);
+  assert.notEqual(a.storage.get(clipKey).id, clipId);
+});
+
+test("an unavailable host ID only allows explicit file binding, never a write on entering the link", async () => {
+  const a = communityWindow("source");
+  await a.do("connect");
+  const bind = f => f.do("bind-file", { fileHint:{key:f.figma.root.name,origin:"selection",nodeId:f.figma.currentPage.selection[0].id},
+    pageId:f.figma.currentPage.id, targetId:f.figma.currentPage.selection[0].id });
+  assert.equal((await a.do("bind-file", {fileHint:{key:"source", origin:"context"}})).payload.code, "fileMismatch");
+  assert.equal((await bind(a)).event, "identified");
+  assert.equal(a.storage.has(clipKey), false);
+  const {clipId} = (await a.do("capture")).payload;
+  const b = communityWindow("target", a.storage);
+  b.select();
+  b.nodes[b.dest.id] = b.dest;
+  await b.do("init");
+  assert.equal((await bind(b)).event, "identified");
+  assert.equal(a.posts.length + b.posts.length, 0);
+  await b.do("reset");
+  assert.equal((await b.do("init")).payload.canSelect, true);
+  assert.equal((await b.click(["13"], {clipId})).event, "pasted");
+});
+
+test("an explicitly pasted selection link exposes only a file key and one validated node ID", () => {
+  const html = fs.readFileSync(path.join(__dirname, "ui.html"), "utf8");
+  const start = html.indexOf("function selectionLink(text)", html.indexOf('const modal = get("commentCopyModal")'));
+  const end = html.indexOf("function selectionArgs()", start);
+  assert.ok(start > 0 && end > start);
+  const parse = vm.runInNewContext("(() => {" + html.slice(start, end) + "return selectionLink; })()", { URL });
+  const value = parse("https://www.figma.com/design/main/branch/work/My-file?node-id=1-2&t=never-share-me");
+  assert.deepEqual(JSON.parse(JSON.stringify(value)), { key:"work", nodeId:"1:2", origin:"selection" });
+  assert.equal(parse(target).nodeId, "3:4");
+  for (const invalid of [source.replace("www.figma.com", "figma.com.invalid"),source.replace("https:", "http:"),
+      source.replace("1-2","2-3,1-2"), source + "&node-id=6-7", source.replace("1-2","invalid"),
+      "https://figma.com/design/key/File", "text " + source, source + "a".repeat(4100)]) {
+    assert.equal(parse(invalid), null);
+  }
+});
+
+test("a selection shortcut still verifies the live file and target and cannot post by itself", async () => {
+  const a = communityWindow("source");
+  await a.do("connect");
+  const fileHint = { key:"source", origin:"selection", nodeId:a.from.id };
+  for (const [nodeId,code] of [["2:3","fileMismatch"], ["","needCopy"], ["../../","needCopy"], [123,"needCopy"]]) {
+    assert.equal((await a.do("capture", {fileHint:{...fileHint,nodeId}})).payload.code, code);
+  }
+  assert.equal(a.requests.length,0);
+  assert.equal((await a.do("capture", {fileHint})).payload.clip.rows.length, 3);
+  assert.equal(a.posts.length,0);
+  const b = communityWindow("target",a.storage);
+  b.nodes[b.dest.id] = b.dest;
+  b.select();
+  await b.do("init");
+  assert.equal((await b.do("identify",{fileHint})).payload.code,"fileMismatch");
+  const targetHint = {key:"target",origin:"selection",nodeId:b.dest.id};
+  const verified = await b.do("identify",{fileHint:targetHint});
+  assert.equal(verified.event,"identified");
+  assert.equal(verified.payload.target.fileName,"target");
+  assert.equal(b.posts.length,0);
+  assert.equal((await b.click(["13"])).event,"pasted");
+  assert.equal(b.posts.length,1);
+  assert.ok(b.requests.every(r=>!r.post||r.key==="target"));
+});
+
+test("an explicit selection can disambiguate the original without a name search or a design write", async () => {
+  const b = communityWindow("target");
+  b.select();
+  await b.do("connect");
+  b.extraPages.push({id:"22:1",type:"CANVAS",children:[{...b.from,id:"22:2"}]});
+  const fileHint = {key:"source",nodeId:b.from.id,origin:"selection"};
+  const recovered = await b.do("recover",{fileHint,targetId:b.dest.id,pageId:b.page2.id});
+  assert.equal(recovered.event,"recovered");
+  assert.equal(recovered.payload.clip.sourceId,b.from.id);
+  assert.equal(recovered.payload.clip.rows.length,3);
+  assert.equal(recovered.payload.canSelect,false);
+  assert.equal(b.posts.length,0);
+  assert.equal(b.requests.length,2);
+  assert.ok(b.requests[0].url.endsWith("?ids=1%3A2"));
+  assert.deepEqual(b.forbidden,[]);
+});
+
+test("editor context uses a valid Figma origin and a branch key if applicable", () => {
+  const panel = commentPanel();
+  const document = { referrer: "" };
+  const start = panel.indexOf("function contextKey()");
+  const end = panel.indexOf("function fileAvailable()", start);
+  const read = vm.runInNewContext("(() => {" + panel.slice(start, end) + "return contextKey;})()", { document, contextRejected:false });
+  for (const referrer of ["","https://www.figma.com/", "https://figma.com.invalid/design/source",
+      "https://figma.com/design/key/branch/bad+value", "https://unrelated.example/design/target", "http://figma.com/design/foo"]) {
+    document.referrer = referrer;
+    assert.equal(read(), "");
+  }
+  document.referrer = "https://www.figma.com/design/main/branch/feat_2/Test";
+  assert.equal(read(), "feat_2");
+  document.referrer = "https://figma.com/file/demo/Test";
+  assert.equal(read(), "demo");
 });
 
 test("expired pins disappear and deleted threads are never recreated in a second file", async () => {
@@ -552,4 +962,201 @@ test("a newer selection copied in a second window survives completion of the fir
   assert.equal((await a.click(["13"])).event, "pasted");
   assert.equal(a.storage.has(clipKey), true);
   assert.equal((await a.do("init")).payload.clip.name, "New selection");
+});
+
+const linksKey = "piger:comment-linked-files:v1";
+
+function publicEditor(name, storage, sessionId = 101) {
+  const f = communityWindow(name, storage);
+  f.figma.currentUser = {
+    id: "test-user", sessionId,
+    get name() { throw Error("Profile names should not be accessed"); },
+    get photoUrl() { throw Error("Profile pictures should not be accessed"); }
+  };
+  if (name === "target") {
+    f.select();
+    f.nodes[f.dest.id] = f.dest;
+  }
+  f.bind = (remember = true, linkId) => {
+    const page = f.figma.currentPage, targetId = page.selection[0].id;
+    const fileHint = linkId ? undefined : { key:name, origin:"selection", nodeId:targetId };
+    return f.do("bind-file", { remember, fileHint, linkId, targetId, pageId:page.id });
+  };
+  return f;
+}
+
+test("a public account denied access during review can connect later without changing plugin configuration", async () => {
+  const f = publicEditor("source");
+  f.authIntercept = url => url.pathname.endsWith("/start")
+    ? success({ url:connectUrl, ticket:testTicket, display:"123456" }) : {status:403, ok:false};
+  const denied = await f.do("connect");
+  assert.equal(denied.payload.code,"unapproved");
+  assert.equal(denied.payload.connected,false);
+  assert.equal(f.storage.size,0);
+  assert.equal(f.requests.length,0);
+  f.authIntercept = null;
+  assert.equal((await f.do("connect")).event,"connected");
+  assert.equal((await f.bind()).event,"identified");
+  assert.equal((await f.do("capture")).event,"captured");
+  assert.equal(f.posts.length,0);
+});
+
+test("two public windows restore links across plugin launches and post only to the independently checked B", async () => {
+  const a = publicEditor("source");
+  assert.ok(require("./manifest.json").permissions.includes("currentuser"));
+  await a.do("connect");
+  const b = publicEditor("target",a.storage,202);
+  await b.do("init");
+  const sourceLink = (await a.bind()).payload.fileLink;
+  const targetLink = (await b.bind()).payload.fileLink;
+  assert.ok(sourceLink.id && targetLink.id);
+  assert.equal(a.storage.get(linksKey).length,2);
+  assert.doesNotMatch(JSON.stringify(a.storage.get(linksKey)),/https|token|encrypted|김민|첫 줄|선택한|replies|client_meta|author/);
+  const aa = publicEditor("source",a.storage);
+  const bb = publicEditor("target",a.storage,202);
+  assert.equal((await aa.do("init")).payload.fileLink.automatic,true);
+  assert.equal((await bb.do("init")).payload.fileLink.automatic,true);
+  assert.equal(aa.requests.length + bb.requests.length,0);
+  const result = await aa.do("capture", {linkId:sourceLink.id, targetId:aa.from.id, pageId:aa.page.id});
+  assert.equal(result.event,"captured");
+  const sync = await bb.do("sync-clip",{clipId:""});
+  assert.equal(sync.payload.fileLink.id,targetLink.id);
+  assert.equal(aa.posts.length+bb.posts.length,0);
+  const paste = await bb.click(["13"],{linkId:targetLink.id,clipId:sync.payload.clipId});
+  assert.equal(paste.event,"pasted");
+  assert.equal(bb.posts.length,1);
+  assert.ok(bb.requests.some(r=>r.key==="target" && r.url.includes("/nodes?")));
+  assert.ok(bb.requests.every(r=>!r.post||r.key==="target"));
+  assert.equal(a.storage.get(linksKey).length,2);
+  assert.equal(a.storage.has(clipKey),false);
+  assert.deepEqual([...aa.forbidden,...bb.forbidden],[]);
+});
+
+test("a different tab or unavailable session requires an explicit recent-file choice", async () => {
+  const a = publicEditor("source");
+  await a.do("connect");
+  const id = (await a.bind()).payload.fileLink.id;
+  for (const session of [null,202]) {
+    const reopened = publicEditor("source",a.storage,session);
+    const info = (await reopened.do("init")).payload.fileLink;
+    assert.equal(info.id,id);
+    assert.equal(info.automatic,false);
+    assert.equal((await reopened.do("capture",{linkId:id})).payload.code,"linkExpired");
+    assert.equal(reopened.requests.length,0);
+    await reopened.do("init");
+    assert.equal((await reopened.bind(false,id)).event,"identified");
+    assert.equal(reopened.requests.length,1);
+    assert.equal(reopened.posts.length,0);
+  }
+});
+
+test("a saved link is ignored after expiry, a page change or an ambiguous file match", async () => {
+  const a = publicEditor("source");
+  await a.do("connect");
+  const id = (await a.bind()).payload.fileLink.id;
+  const [entry] = a.storage.get(linksKey);
+  for (const list of [
+    [{...entry,until:Date.now()-50}], [{...entry,pages:"different"}],
+    [entry,{...entry,key:"duplicate",id:"same-name"}], [{...entry,owner:"other"}]
+  ]) {
+    a.storage.set(linksKey,list);
+    const b = publicEditor("source",a.storage);
+    assert.equal((await b.do("init")).payload.fileLink.id,"");
+    if (list[0].until <= Date.now()) assert.equal(a.storage.has(linksKey),false);
+    assert.equal((await b.do("capture",{linkId:id})).payload.code,"linkExpired");
+    assert.equal(b.requests.length,0);
+  }
+});
+
+test("a cached target never posts when live geometry or local credentials change", async () => {
+  const a = publicEditor("source");
+  await a.do("connect");
+  await a.bind();
+  const {clipId} = (await a.do("capture")).payload;
+  const b = publicEditor("target",a.storage);
+  await b.do("init");
+  const {id} = (await b.bind()).payload.fileLink;
+  const bb = publicEditor("target",a.storage);
+  await bb.do("init");
+  bb.nodes[bb.dest.id] = {...bb.dest, absoluteBoundingBox: {...bb.dest.absoluteBoundingBox,x:-99}};
+  const result = await bb.click(["13"],{clipId, linkId:id});
+  assert.equal(result.payload.code,"fileMismatch");
+  assert.equal(result.payload.fileLink.id,"");
+  assert.equal(bb.posts.length,0);
+  assert.equal(a.storage.get(clipKey).id,clipId);
+  await bb.do("init");
+  await b.do("forget-file");
+  assert.equal((await bb.click(["13"],{clipId, linkId:id})).payload.code,"linkExpired");
+  assert.equal(bb.posts.length,0);
+});
+
+test("file linking supports opt-out, forgetting one file and disconnecting", async () => {
+  const a = publicEditor("source");
+  await a.do("connect");
+  assert.equal((await a.bind(false)).payload.canSelect,true);
+  assert.equal(a.storage.has(linksKey),false);
+  await a.do("forget-file");
+  await a.bind();
+  const b = publicEditor("target",a.storage);
+  await b.do("init");
+  await b.bind();
+  const forgotten = await b.do("forget-file");
+  assert.equal(forgotten.payload.canSelect,false);
+  assert.equal(forgotten.payload.fileLink.id,"");
+  assert.deepEqual(Array.from(a.storage.get(linksKey),e=>e.key),["source"]);
+  const disconnected = await a.do("disconnect");
+  assert.equal(disconnected.payload.connected,false);
+  assert.equal(a.storage.size,0);
+});
+
+test("another signed-in editor cannot load someone else's saved connection, pins or file names", async () => {
+  const a = publicEditor("source");
+  await a.do("connect");
+  await a.bind();
+  await a.do("capture");
+  const b = publicEditor("target",a.storage);
+  b.figma.currentUser.id = "different-user";
+  const result = await b.do("init");
+  assert.equal(result.payload.code,"accountMismatch");
+  assert.equal(result.payload.connected,false);
+  assert.equal(result.payload.clip,null);
+  assert.equal(result.payload.fileLink,null);
+  assert.equal(b.requests.length,0);
+  assert.equal((await b.do("connect")).payload.code,"accountMismatch");
+  assert.equal(a.storage.get("piger:comment-oauth:v2"),"encrypted");
+  assert.equal(a.storage.has(clipKey),true);
+});
+
+test("an unavailable editor login cannot expose a saved account or its copy", async () => {
+  const a = publicEditor("source");
+  await a.do("connect");
+  await a.bind();
+  await a.do("capture");
+  for (const unavailable of [null, {id: null}, undefined]) {
+    const b = publicEditor("target",a.storage);
+    Object.defineProperty(b.figma, "currentUser", {get() {
+      if (unavailable === undefined) throw Error("permission unavailable");
+      return unavailable;
+    }});
+    const result = await b.do("init");
+    assert.equal(result.payload.code,"editorLogin");
+    assert.equal(result.payload.connected,false);
+    assert.equal(result.payload.clip,null);
+    assert.equal(b.requests.length,0);
+    assert.equal(a.storage.has(clipKey),true);
+  }
+});
+
+test("an account switch mid-transfer stops the first POST", async () => {
+  const a = publicEditor("source");
+  await a.do("connect");
+  await a.bind();
+  const {clipId} = (await a.do("capture")).payload;
+  const b = publicEditor("target",a.storage);
+  await b.do("init");
+  await b.bind();
+  b.intercept = ({url}) => { if (url.endsWith("/comments")) b.figma.currentUser.id="other"; };
+  const event = await b.click(["13"],{clipId});
+  assert.equal(event.payload.code,"accountMismatch");
+  assert.equal(b.posts.length,0);
 });

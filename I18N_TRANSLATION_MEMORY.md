@@ -60,7 +60,7 @@ Updated: 2026-05-08
 These are already represented in `ui.html` translation entries and should be reused for other locales:
 
 - Common: Sections, Create, Import, Edit, Settings, Run, Selection, Ready, Idle, Complete, Error
-- Import: Select File, No file selected, Import PSD / AI / EPS / PDF / PPT / SVG, Import to Figma
+- Import: Select File, No file selected, Import PSD / AI / EPS / PDF / PPTX / SVG, Import to Figma
 - Export: PSD download, ZIP download, export settings, hidden layers, editable text, bitmap text
 - AI settings: Apply AI Settings, API Connection, OpenAI, Gemini, model fields, API test states
 - AI chat: AI Design Chat, Current Selection, Capture, Recapture, Send, User, suggested questions

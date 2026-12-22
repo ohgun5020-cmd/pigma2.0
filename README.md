@@ -43,30 +43,35 @@ Safe implementation order:
 8. Add internal app sync.
 9. Only then retrieve memory inside `편집하기`.
 
-## Copy Comments in v2.9.1
+## Copy Comments in v2.9.6
 
-Open **편집하기 → 레이어 정리 → 댓글 복사·붙여넣기**. Click **Figma 계정 연결**, compare the six digits in the plugin and your browser, then approve in Figma. PIGER web login is separate. No personal access token or local server is needed.
+Open the same PIGER version in both files on one device. Choose **편집하기 → 레이어 정리 → 댓글 복사·붙여넣기**. Each user clicks **Figma 계정 연결**, checks that the browser shows the same six digits, and authorizes access with their own Figma editor account. The account needs access to the source and permission to comment on the destination. If Figma says the app is under review, retry after public approval.
 
-1. When prompted, paste the current file link first. Select one frame or section on the Figma canvas. Press **Ctrl+C** (**⌘C** on Mac), then click **댓글 복사**. Figma holds the design on the system clipboard. PIGER records the comment IDs and relative pin locations separately.
-2. In the destination page or file, press **Ctrl+V** (**⌘V** on Mac). Leave the pasted frame or section selected. In another file, open PIGER there and provide that file’s link when prompted. The linked file must contain the selected layer. Allow Figma time to sync after pasting. Check the destination name in the panel. The original selection and incompatible layer types or sizes are blocked.
-3. Use **댓글 선택** in the destination to choose threads, replies and resolved comments. Only **댓글 붙여넣기** posts comments, using the [Figma comments API](https://developers.figma.com/docs/rest-api/comments-endpoints/). Posting can notify collaborators. If a nested frame moves or disappears, its pin is placed at the saved relative position inside the selected frame or section.
-4. **중단** stops subsequent requests. A request in flight can finish. **댓글 이어 붙이기** checks the same destination for prior posts before resuming. Success removes the temporary pin data. **비우기** clears an unused copy. Remaining copies expire after one hour and are discarded when the tool reopens. These actions leave the Figma design, system clipboard and account connection alone.
+1. **File A** — Select one source frame or section and click **댓글 복사**. The panel shows the source file, page, selection name and comment count when the device has saved the copy.
+2. **File B** — Select the existing destination frame or section of the same type and size. Open the same tool if it is closed. The panel picks up the saved copy automatically, even if B was already open. Check the destination and click **댓글 붙여넣기**.
 
-For existing frames of different sizes and ID-matched file duplicates, **링크로 댓글 복사** opens the link-based workflow.
+When Figma supplies a file key or verifiable editor URL, the two buttons work directly. [Public plugins have limited access to the file key](https://developers.figma.com/docs/plugins/api/figma/). If **이 파일을 연결하세요** appears, select the frame or section on the canvas, copy its link with **Ctrl+L** (Mac **⌘L**) and paste it into the field with **Ctrl+V** (Mac **⌘V**). Do this for each file that prompts you. Linking a file never posts comments.
+
+The optional **이 기기에서 파일 연결을 7일간 기억** setting stores up to 12 file references locally. Each reference includes the account ID, file key and name, page IDs, session number and expiry. It contains no comment text or sign-in credentials. A unique match in the same tab can be reused for eight hours. A new session may offer **이전 연결 사용**. PIGER checks the remote file name and selected node ID, name, type, position and size before using a saved link in a new plugin window. If the match is ambiguous, provide a fresh link. **파일 연결 지우기** removes one association. **연결 해제** clears the saved connection, copy and file references.
+
+**댓글 선택** lets you choose threads, replies and resolved comments. The default includes all open threads and their replies. Only an explicit paste or resume posts to the selected destination. Posting through the [Figma comments API](https://developers.figma.com/docs/rest-api/comments-endpoints/) can notify collaborators. PIGER leaves the design and system clipboard alone. If a nested frame has moved, the comment falls back to its original relative position inside the selected item. **링크로 댓글 복사** remains available for different sizes and ID-matched file duplicates.
+
+**중단** stops subsequent requests. An in-flight request can finish. **댓글 이어 붙이기** checks the destination for existing posts before resuming. Success removes the saved pins. **비우기** discards an unused copy. Copies expire after one hour.
 
 The connected account authors the new comments. The original author and thread number appear in the text. Replies follow in chronological order. Previously resolved threads are optional and are posted open with a check mark. Ambiguous pins are skipped. Attachments, reactions, original timestamps and authorship cannot be recreated.
 
 ### Hosted Figma OAuth
 
 - The [OAuth app](https://developers.figma.com/docs/rest-api/oauth-apps/) needs `file_content:read`, `file_comments:read`, `file_comments:write` and redirect `https://pigerplugin.com/api/plugin/figma/callback`. Public access depends on Figma review and release of this plugin version.
+- The plugin uses the [currentuser permission](https://developers.figma.com/docs/plugins/manifest/) to compare the editor account ID with the OAuth grant and to recognize the active tab. It does not read the user's name or photo for this check. If either account cannot be verified, comment transfer stops. Figma controls OAuth approval, so the plugin has no date-based switch or shared user token.
 - The PIGER server exchanges a one-time code with PKCE. Only an encrypted session handle persists on-device. The plugin uses the short-lived access token in memory for direct calls to Figma. No refresh token is saved. Disconnect to clear the session, or revoke the app in Figma account settings.
-- When a new plugin window opens it fetches the threads again from Figma. It only reuses saved IDs and pin geometry, including the names of the selection and anchor layers. Deleted threads are skipped. The original file must remain accessible. PIGER’s OAuth service receives no design data or comments.
+- The panel checks device-local storage on open, focus, visibility and selection changes, and every 1.5 seconds while visible. When the copy changes, it loads the threads directly from Figma using the saved source file key, comment IDs, layer names and pin geometry. The device copy also includes the source file, page and selection names. Deleted threads are skipped. The source must remain accessible. The panel never reads the system clipboard. If a selection link is entered, it passes only the file key and node ID to the runtime for validation. PIGER’s OAuth service receives no design data or comments.
 - Rebuild with `pwsh -File .\build-patched-main.ps1`. Run `node --test verify-comment-copy.js` for isolated plugin tests. The server tests live in the web repository. The legacy Windows scripts are only for the earlier v2.9.0 development build.
 
 ## Plugin Manifest
 
-- Name: `PIGER 2.0 - PSD-ready handoff`
-- Local plugin ID: `piger20-clean-local-20260325`
+- Name: `PIGER - PSD-ready handoff`
+- Plugin ID: `1648522749593358950`
 - API: `1.0.0`
 - Main bundle: `code.patched.js`
 - UI entry: `ui.html`

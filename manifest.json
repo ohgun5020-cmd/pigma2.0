@@ -5,6 +5,7 @@
   "main": "code.patched.js",
   "capabilities": [],
   "enablePrivatePluginApi": true,
+  "permissions": ["currentuser"],
   "enableProposedApi": false,
   "documentAccess": "dynamic-page",
   "editorType": [

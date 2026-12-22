@@ -4,11 +4,17 @@
   const bridge = "https://pigerplugin.com/api/plugin/figma";
   const authKey = "piger:comment-oauth:v2";
   const clipKey = "piger:comment-clipboard:v3";
+  const linksKey = "piger:comment-linked-files:v1";
+  const linkLifetime = 7 * 24 * 60 * 60 * 1000;
   let selectionListener = null;
+  // A remembered link is a candidate only. It must pass a fresh API
+  // check in each plugin instance before it can become verifiedFile.
+  let recentFile = null;
+  let verifiedFile = null;
   if (typeof figma.on === "function") {
     figma.on("selectionchange", () => {
       // Selection changes are hints only. Posting always requires a button click.
-      if (selectionListener && auth && !active) selectionListener("target", destination());
+      if (selectionListener && auth && (!active || active.sync)) selectionListener("target", destination());
     });
   }
   let auth = null;
@@ -35,8 +41,11 @@
       if (!active || !active.pasting) active = null;
       if (message.command === "disconnect") {
         const removed = await forget();
-        if (removed) await clearClip();
-        send("disconnected");
+        if (removed) {
+          await clearClip();
+          try { await figma.clientStorage.deleteAsync(linksKey); } catch (_) {}
+        }
+        send("disconnected", state());
       }
       preview = null;
       return;
@@ -57,11 +66,13 @@
         await checkConnection(sync);
         await readClip(sync);
         check(sync);
-        if (cached !== clipboard) send("synced", state());
+        if (cached !== clipboard || message.clipId !== undefined && message.clipId !== (clipboard ? clipboard.id : "")) {
+          send("synced", state());
+        }
       } catch (error) {
         if (active === sync && error.copyCode !== "stopped") {
           if (error.copyCode === "signin" && auth) await forget();
-          send("error", Object.assign(state(), { code: error.copyCode || "network" }));
+          if (active === sync) send("sync-error", Object.assign(state(), { code: error.copyCode || "network" }));
         }
       } finally {
         if (active === sync) active = null;
@@ -91,7 +102,11 @@
             else fail("offline");
           }
         }
-        if (auth) await readClip(job);
+        if (auth) {
+          await checkConnection(job);
+          await readClip(job);
+          await loadFileCandidate(job);
+        }
         check(job);
         send("ready", state());
       } else if (message.command === "selection") {
@@ -112,10 +127,54 @@
           } catch (_) { /* If storage is full, allow a session in this window only. */ }
         }
         await readClip(job);
+        await loadFileCandidate(job);
         check(job);
         send("connected", state());
       } else if (!auth || auth.expiresAt <= Date.now()) {
         fail("signin");
+      } else if (message.command === "bind-file") {
+        // Neither entering a link nor confirming a previous file can post.
+        const node = selectedNode();
+        if (!node) fail("selection");
+        if (currentKey() || (!message.linkId && (!message.fileHint || message.fileHint.origin !== "selection"))) fail("fileMismatch");
+        await identifyFile(job, message, node, false);
+        if (message.remember === true) await rememberFile(job);
+        check(job);
+        send("identified", state());
+      } else if (message.command === "forget-file") {
+        if (pending || nativeKey()) fail("busy");
+        const key = verifiedFile ? verifiedFile.key : recentFile && recentFile.key;
+        if (key) {
+          const entries = await savedFiles(job);
+          const next = entries.filter(entry => entry.key !== key);
+          if (next.length !== entries.length) {
+            try {
+              if (next.length) await figma.clientStorage.setAsync(linksKey, next);
+              else await figma.clientStorage.deleteAsync(linksKey);
+            } catch (_) { fail("storage"); }
+          }
+        }
+        check(job);
+        recentFile = verifiedFile = null;
+        send("identified", state());
+      } else if (message.command === "identify") {
+        // Pasting a copied selection into the panel can identify the file.
+        // It is never authorization to post comments.
+        if (!clipboard) fail("clipExpired");
+        const node = selectedNode();
+        if (!node) fail("selection");
+        const key = await identifyFile(job, message, node, true);
+        const issue = targetIssue(clipboard.summary, node, key);
+        if (issue) fail(issue);
+        send("identified", state());
+      } else if (message.command === "recover") {
+        // A source window may have finished copying after this panel opened.
+        await checkConnection(job);
+        await readClip(job);
+        check(job);
+        if (!clipboard) await recover(job, message);
+        check(job);
+        send("recovered", state());
       } else if (message.command === "capture") {
         await capture(job, message);
         send("captured", state());
@@ -123,6 +182,7 @@
         job.pasting = true;
         await paste(job, message);
       } else if (message.command === "clear-clip") {
+        if (clipboard && message.clipId && message.clipId !== clipboard.id) fail("clipExpired");
         if (clipboard) await clearClip(clipboard.id);
         send("cleared", state());
       } else if (message.command === "preview") {
@@ -147,6 +207,9 @@
       if (active === job) {
         const code = error.copyCode || "network";
         if (code === "signin" && auth) await forget();
+        if (message.linkId && !verifiedFile && ["fileMismatch", "missing", "access", "linkExpired"].includes(code)) {
+          recentFile = null;
+        }
         send("error", Object.assign(state(), { code, progress: job.progress, seconds: error.seconds || 0 }));
       }
     } finally {
@@ -166,8 +229,97 @@
     if (job.target && !sameSelection(job.target)) fail("changedTarget");
   }
 
+  function nativeKey() {
+    try {
+      const key = figma.fileKey;
+      if (typeof key === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(key)) return key;
+    } catch (_) {}
+    return "";
+  }
+
   function currentKey() {
-    try { return figma.fileKey || ""; } catch (_) { return ""; }
+    return nativeKey() || (verifiedFile ? verifiedFile.key : "");
+  }
+
+  // Treat sessionId only as a hint for a previously verified tab.
+  function editorSession() {
+    try {
+      const user = figma.currentUser;
+      const session = user && user.sessionId;
+      if (Number.isSafeInteger(session) && session > 0) return session;
+    } catch (_) {}
+    return null;
+  }
+
+  function pageIds() {
+    return figma.root.children.map(page => page.id).join(",");
+  }
+
+  function matchesDocument(entry) {
+    return !!entry && entry.name === figma.root.name && entry.pages === pageIds() && entry.until > Date.now();
+  }
+
+  function sameEditor(entry) {
+    return matchesDocument(entry) && !!entry.session && entry.session === editorSession() &&
+      entry.linkedAt + 8 * 3600000 > Date.now();
+  }
+
+  // Scope the small local list to the OAuth account. The UI sees only
+  // a display suffix and opaque entry identifier, never a saved URL.
+  async function savedFiles(job) {
+    if (!auth || !auth.owner || !auth.saved) return [];
+    const entries = await read(linksKey);
+    await checkConnection(job);
+    if (!Array.isArray(entries)) return [];
+    const now = Date.now();
+    const valid = entries.filter(row => row && row.until > now);
+    if (valid.length !== entries.length) {
+      try {
+        if (valid.length) await figma.clientStorage.setAsync(linksKey, valid);
+        else await figma.clientStorage.deleteAsync(linksKey);
+      } catch (_) { /* Still exclude expired entries if cleanup fails. */ }
+      await checkConnection(job);
+    }
+    return valid.filter(row => row.owner === auth.owner &&
+      typeof row.key === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(row.key) && typeof row.id === "string");
+  }
+
+  async function loadFileCandidate(job) {
+    if (verifiedFile) return;
+    recentFile = null;
+    if (currentKey() || !figma.root.name) return;
+    const entries = (await savedFiles(job)).filter(matchesDocument);
+    check(job);
+    // A same-named duplicate with identical pages needs an explicit link.
+    if (entries.length === 1) recentFile = entries[0];
+  }
+
+  async function rememberFile(job) {
+    if (!auth.owner || !auth.saved || !verifiedFile || !figma.root.name) return;
+    const key = verifiedFile.key;
+    const entries = (await savedFiles(job)).filter(row => row.key !== key);
+    check(job);
+    const now = Date.now();
+    const entry = {
+      id: now + "-" + Math.random().toString(36).slice(2), key, owner: auth.owner,
+      name: figma.root.name, pages: pageIds(), session: editorSession(),
+      linkedAt: now, until: now + linkLifetime
+    };
+    try { await figma.clientStorage.setAsync(linksKey, [entry].concat(entries.slice(0, 11))); }
+    catch (_) { return; } // Verification still works in this window.
+    check(job);
+    recentFile = entry;
+  }
+
+  function linkState() {
+    if (!auth || nativeKey()) return null;
+    const canSave = !!(auth.saved && auth.owner);
+    const linked = !!verifiedFile;
+    const entry = matchesDocument(recentFile) && (!linked || recentFile.key === verifiedFile.key) ? recentFile : null;
+    return {
+      canSave, linked, id: entry ? entry.id : "", suffix: entry ? entry.key.slice(-6) : "",
+      automatic: !linked && sameEditor(entry)
+    };
   }
 
   // The normal Figma clipboard owns the artwork. Keep just enough geometry
@@ -186,6 +338,7 @@
 
   function targetIssue(clip, node, key) {
     if (!node) return "selection";
+    if (clip.recovered && key === clip.sourceKey) return "copyTarget";
     if (key === clip.sourceKey && node.id === clip.sourceId) return "same";
     const box = node.absoluteBoundingBox;
     if (node.type !== clip.kind || Math.abs(box.width - clip.width) > 1 ||
@@ -203,13 +356,17 @@
     const node = selectedNode();
     let issue = clipboard ? targetIssue(clipboard.summary, node, currentKey()) : "";
     if (!issue && pending && !sameSelection(pending)) issue = "changedTarget";
-    return { id: node ? node.id : "", name: node ? node.name : "", pageId: figma.currentPage.id, issue };
+    return {
+      id: node ? node.id : "", name: node ? node.name : "", pageId: figma.currentPage.id, issue,
+      fileName: figma.root && figma.root.name || (verifiedFile ? verifiedFile.name : ""),
+      pageName: figma.currentPage.name || ""
+    };
   }
 
   function state() {
     return {
-      canSelect: !!currentKey(), connected: !!auth,
-      clip: auth && clipboard ? clipboard.summary : null,
+      canSelect: !!currentKey(), connected: !!auth, fileLink: linkState(),
+      clip: auth && clipboard ? clipboard.summary : null, clipId: auth && clipboard ? clipboard.id : "",
       target: auth ? destination() : null, pending: !!pending
     };
   }
@@ -219,7 +376,7 @@
   }
 
   function dropConnection() {
-    auth = clipboard = pending = preview = null;
+    auth = clipboard = pending = preview = verifiedFile = recentFile = null;
   }
 
   async function forget(expected = auth && auth.sealed) {
@@ -234,6 +391,7 @@
     check(job);
     const current = auth;
     if (!current || current.expiresAt <= Date.now()) fail("signin");
+    checkEditorAccount(current.owner);
     if (current.saved) {
       const saved = await read(authKey);
       check(job);
@@ -244,9 +402,22 @@
     }
   }
 
+  function checkEditorAccount(owner) {
+    // A browser can have a different Figma login than the desktop editor.
+    // Don't expose the first account's copy or post as that account.
+    let editorId;
+    try { editorId = figma.currentUser && figma.currentUser.id; } catch (_) {}
+    if (!editorId || !owner || editorId !== owner) {
+      dropConnection();
+      fail(!editorId ? "editorLogin" : !owner ? "oauth" : "accountMismatch");
+    }
+  }
+
   function accountFrom(data, sealed) {
     if (!sealed || typeof data.token !== "string" || !data.token || !(data.expiresAt > Date.now())) fail("oauth");
-    return { sealed, token: data.token, owner: String(data.owner || ""), expiresAt: data.expiresAt };
+    const owner = String(data.owner || "");
+    checkEditorAccount(owner);
+    return { sealed, token: data.token, owner, expiresAt: data.expiresAt };
   }
 
   // This server handles only OAuth. Never send it a file ID, comment or pin.
@@ -278,7 +449,7 @@
       const poll = await oauth("/result", "GET", session.ticket);
       check(job);
       if (poll.status === 202) continue;
-      if (!poll.ok) fail(poll.status === 404 ? "expired" : "oauth");
+      if (!poll.ok) fail(poll.status === 404 ? "expired" : poll.status === 403 ? "unapproved" : "oauth");
       const result = await poll.json();
       check(job);
       job.ticket = "";
@@ -387,12 +558,19 @@
     } catch (_) { return false; }
   }
 
+  async function storedClip() {
+    // Do not present a failed read as an empty clipboard.
+    try { return await figma.clientStorage.getAsync(clipKey); }
+    catch (_) { fail("readStorage"); }
+  }
+
   async function readClip(job) {
-    const saved = await read(clipKey);
+    const saved = await storedClip();
     check(job);
     if (!saved || !saved.id || !(saved.expiresAt > Date.now()) || saved.owner !== auth.owner) {
       clipboard = pending = null;
       if (saved && saved.id && !(saved.expiresAt > Date.now())) await clearClip(saved.id);
+      // A different account's pins never appear after a new login.
       return;
     }
     if (clipboard && clipboard.id === saved.id) return;
@@ -410,8 +588,8 @@
         replies: thread.replies.filter(r => r.message && r.message.trim()).map(describe)
       }));
     }
-    const latest = await read(clipKey);
-    check(job);
+    const latest = await storedClip();
+    await checkConnection(job);
     if (!latest || latest.id !== saved.id || saved.expiresAt <= Date.now()) fail("clipExpired");
     if (!rows.length) {
       await clearClip(saved.id);
@@ -424,31 +602,86 @@
     pending = null;
   }
 
-  // In a public plugin the file key may be unavailable. Never post to an
-  // unverified file just because a user-supplied link contains a valid key.
-  async function verifyFile(job, key, node) {
-    if (currentKey()) return;
+  function fileHint(message, recovery) {
+    const hint = message.fileHint;
+    const fromSelection = hint && hint.origin === "selection";
+    if (!hint || typeof hint.key !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(hint.key) ||
+        (fromSelection && (typeof hint.nodeId !== "string" || !/^\d{1,16}:\d{1,16}$/.test(hint.nodeId))) ||
+        (recovery && !fromSelection && hint.origin !== "auto" && hint.origin !== "paste")) {
+      fail(recovery ? "needSource" : "needCopy");
+    }
+    const stamp = typeof hint.stamp === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(hint.stamp) ? hint.stamp : "";
+    return { key: hint.key, stamp, origin: hint.origin, nodeId: fromSelection ? hint.nodeId : "" };
+  }
+
+  // Both the browser context and clipboard are hints. Check the selected node
+  // against Figma before reading any comments or enabling a destination.
+  async function identifyFile(job, message, node, forPaste) {
+    const pageId = figma.currentPage.id;
+    if (message.targetId && (message.targetId !== node.id || message.pageId !== pageId)) fail("changedTarget");
+    const known = currentKey();
+    if (known) return known;
+    let hint;
+    if (message.linkId) {
+      // Ignore supplied keys on this path. Recheck the receipt even if
+      // another open window cleared or replaced it since the button rendered.
+      const candidates = (await savedFiles(job)).filter(matchesDocument);
+      const entry = candidates.length === 1 && candidates[0];
+      if (!entry || !recentFile || entry.id !== recentFile.id || entry.id !== message.linkId ||
+          entry.key !== recentFile.key || (message.command !== "bind-file" && !sameEditor(entry))) fail("linkExpired");
+      hint = { key: entry.key, origin: "saved", stamp: "", nodeId: "" };
+    } else {
+      hint = fileHint(message, false);
+    }
+    const { key, stamp, origin, nodeId } = hint;
+    if (nodeId && nodeId !== node.id) fail("fileMismatch");
+    if (forPaste && key === clipboard.summary.sourceKey && origin !== "context") {
+      // The system clipboard normally still describes the original after
+      // a native paste in a different document. Never select it by default.
+      if (origin === "auto" || (stamp && stamp === clipboard.summary.sourceStamp)) fail("copyTarget");
+    }
+    job.target = { key, nodeId: node.id, pageId };
     const file = await request(job, key, "/nodes?depth=1&ids=" + encodeURIComponent(node.id));
     check(job);
     const match = file.nodes && file.nodes[node.id];
     const remote = match && match.document;
-    if (!usable(remote) || remote.type !== node.type || remote.name !== node.name ||
-        ["x","y","width","height"].some(p =>
+    const name = String(file.name || "");
+    if (!usable(remote) || remote.id !== node.id || remote.type !== node.type || remote.name !== node.name ||
+        ((origin === "context" || origin === "saved" || message.command === "bind-file") && (!name || !figma.root || !figma.root.name)) ||
+        (figma.root && figma.root.name && name && figma.root.name !== name) ||
+        ["x","y","width","height"].some(p => !Number.isFinite(remote.absoluteBoundingBox[p]) ||
           Math.abs(remote.absoluteBoundingBox[p] - node.absoluteBoundingBox[p]) > 1)) fail("fileMismatch");
+    if (forPaste) {
+      const issue = targetIssue(clipboard.summary, node, key);
+      if (issue) fail(issue);
+    }
+    if (message.linkId && (!matchesDocument(recentFile) || (message.command !== "bind-file" && !sameEditor(recentFile)))) fail("linkExpired");
+    verifiedFile = { key, name };
+    if (recentFile && recentFile.key !== key) recentFile = null;
+    job.sourceStamp = stamp;
+    return key;
   }
 
   async function capture(job, message) {
     const page = figma.currentPage;
     const node = selectedNode();
     if (!node) fail("selection");
-    const key = currentKey() || parseLink(message.fileUrl, true).key;
-    await verifyFile(job, key, node);
+    const key = await identifyFile(job, message, node, false);
     const threads = groupThreads(await comments(job, key));
     check(job);
     if (figma.currentPage.id !== page.id || !sameSelection({ key, nodeId: node.id, pageId: page.id })) fail("changedTarget");
+    const parents = new Map();
+    for (let n = node.parent; n && n.type !== "DOCUMENT"; n = n.parent) parents.set(n.id, n);
+    const onlyPage = !!(figma.root && figma.root.children.length === 1);
+    const summary = capturePins(key, node, page, parents, onlyPage, threads);
+    summary.sourceName = [figma.root && figma.root.name, page.name].filter(Boolean).join(" / ");
+    summary.sourceStamp = job.sourceStamp || "";
+    await storePins(job, summary);
+  }
+
+  function capturePins(key, node, page, parents, onlyPage, threads) {
     const box = node.absoluteBoundingBox;
-    // Index just the comment anchors. No layer contents, paints, fonts, or
-    // binary assets are read, even for a section with thousands of children.
+    // Index only anchors with comments. Never reconstruct design assets.
     const needed = new Set(threads.map(t => t.root.client_meta && t.root.client_meta.node_id).filter(Boolean));
     const anchors = new Map();
     const path = [];
@@ -464,8 +697,6 @@
       }
     }
     walk(node);
-    const parents = new Map();
-    for (let n = node.parent; n && n.type !== "DOCUMENT"; n = n.parent) parents.set(n.id, n);
     const rows = [];
     let skipped = 0;
     for (const thread of threads) {
@@ -481,10 +712,10 @@
         const parent = parents.get(meta.node_id);
         if (meta.node_id && !parent) continue;
         if (meta.page_id && meta.page_id !== page.id) continue;
-        if (!parent && !meta.page_id && figma.root.children.length !== 1) { skipped++; continue; }
+        if (!parent && !meta.page_id && !onlyPage) { skipped++; continue; }
         const p = parent ? meta.node_offset : meta;
         if (!point(p)) { skipped++; continue; }
-        const offset = parent && parent.type !== "PAGE" ? parent.absoluteBoundingBox : { x: 0, y: 0 };
+        const offset = parent && parent.type !== "PAGE" && parent.type !== "CANVAS" ? parent.absoluteBoundingBox : { x: 0, y: 0 };
         if (!offset) { skipped++; continue; }
         const x = p.x + offset.x - box.x;
         const y = p.y + offset.y - box.y;
@@ -500,16 +731,99 @@
       }));
     }
     if (!rows.length) fail("empty");
-    const summary = {
+    return {
       sourceKey: key, sourceId: node.id, pageId: page.id, name: node.name, kind: node.type,
       width: box.width, height: box.height, parentIds: Array.from(parents.keys()), rows, skipped
     };
+  }
+
+  // The user already pasted the artwork in a different file and has no
+  // saved pins. Consult only the source named by the native copy. This path
+  // cannot establish a destination, even if both documents reuse node IDs.
+  async function recover(job, message) {
+    const dest = selectedNode();
+    if (!dest) fail("selection");
+    const pageId = figma.currentPage.id;
+    if (message.targetId !== dest.id || message.pageId !== pageId) fail("changedTarget");
+    const { key, stamp, nodeId } = fileHint(message, true);
+    if (key === currentKey()) fail("sourceNotFound");
+    job.target = { key: currentKey(), nodeId: dest.id, pageId };
+    const expected = { name: dest.name, type: dest.type, width: dest.absoluteBoundingBox.width,
+      height: dest.absoluteBoundingBox.height };
+    function matches(n) {
+      return usable(n) && n.type === expected.type && n.name === expected.name &&
+        Math.abs(n.absoluteBoundingBox.width - expected.width) <= 1 &&
+        Math.abs(n.absoluteBoundingBox.height - expected.height) <= 1;
+    }
+
+    // A selection link identifies the precise source. A native design copy
+    // only carries a file identifier, so require a unique shallow match.
+    let index, page, sourceId = nodeId;
+    if (!sourceId) {
+      index = await request(job, key, "?depth=" + (expected.type === "SECTION" ? 2 : 3));
+      check(job);
+      const pages = index.document && index.document.children;
+      if (!Array.isArray(pages)) fail("network");
+      const candidates = [];
+      for (const sourcePage of pages) {
+        if (sourcePage.type !== "CANVAS" && sourcePage.type !== "PAGE") continue;
+        for (const layer of sourcePage.children || []) {
+          if (matches(layer)) candidates.push({ page: sourcePage, layer });
+          if (expected.type === "FRAME") {
+            for (const child of layer.children || []) {
+              if (matches(child)) candidates.push({ page: sourcePage, layer: child });
+            }
+          }
+        }
+      }
+      if (!candidates.length) fail("sourceNotFound");
+      if (candidates.length !== 1) fail("ambiguousSource");
+      page = candidates[0].page;
+      sourceId = candidates[0].layer.id;
+      if (!/^\d+:\d+$/.test(sourceId)) fail("sourceNotFound");
+    }
+    const branch = await request(job, key, "?ids=" + encodeURIComponent(sourceId));
+    check(job);
+    const path = findPath(branch.document, sourceId, []);
+    const node = path && path.pop();
+    if (!matches(node) || (index && index.version && branch.version && index.version !== branch.version)) {
+      fail("sourceNotFound");
+    }
+    const ancestor = path.find(n => n.type === "CANVAS" || n.type === "PAGE");
+    if (!ancestor || (page && page.id !== ancestor.id)) fail("sourceNotFound");
+    page = ancestor;
+    const parents = new Map(path.filter(n => n.type !== "DOCUMENT").map(n => [n.id, n]));
+    const threads = groupThreads(await comments(job, key));
+    check(job);
+    if (!matches(dest)) fail("changedTarget");
+    // A filtered subtree alone cannot prove a single-page file.
+    const onlyPage = index ? index.document.children.length === 1 :
+      hasCanvasPins(threads) && !!(await singlePage(job, key));
+    check(job);
+    const summary = capturePins(key, node, page, parents, onlyPage, threads);
+    summary.recovered = true;
+    summary.sourceName = [branch.name || (index && index.name), page.name].filter(Boolean).join(" / ");
+    summary.sourceStamp = stamp;
+    // A real capture in another file takes precedence over a lookup.
+    const latest = await storedClip();
+    check(job);
+    if (latest && latest.expiresAt > Date.now()) {
+      if (latest.owner !== auth.owner) fail("clipAccount");
+      await readClip(job);
+      if (!clipboard) fail("clipExpired");
+      return;
+    }
+    await storePins(job, summary);
+  }
+
+  async function storePins(job, summary) {
+    await checkConnection(job);
     check(job);
     summary.expiresAt = Date.now() + 3600000;
     const id = Date.now() + "-" + Math.random().toString(36).slice(2);
     const saved = Object.assign({}, summary, {
       id, owner: auth.owner,
-      rows: rows.map(row => ({
+      rows: summary.rows.map(row => ({
         id: row.id, path: row.path, frame: row.frame, anchor: row.anchor, meta: row.meta
       }))
     });
@@ -519,6 +833,11 @@
       await clearClip(id);
       fail("stopped");
     }
+    // A "copied" message means another instance can read this exact copy.
+    const confirmed = await storedClip();
+    check(job);
+    if (!confirmed || !confirmed.id || confirmed.owner !== auth.owner) fail("storage");
+    if (confirmed.id !== id) fail("clipExpired");
     clipboard = { id, summary };
     pending = null;
   }
@@ -553,21 +872,32 @@
   }
 
   async function paste(job, message) {
-    const key = currentKey() || parseLink(message.fileUrl, true).key;
-    const record = await read(clipKey);
+    let key = currentKey();
+    // Only an editor URL or a receipt for this tab can be checked inline.
+    if (!key && (!message.clipId || (!message.linkId &&
+        (!message.fileHint || message.fileHint.origin !== "context")))) fail("needCopy");
+    const record = await storedClip();
     check(job);
     const saved = record && record.id;
-    if (!clipboard || saved !== clipboard.id || record.owner !== auth.owner || record.expiresAt <= Date.now()) fail("clipExpired");
+    if (!clipboard || saved !== clipboard.id || (message.clipId !== undefined && message.clipId !== saved) ||
+        record.owner !== auth.owner || record.expiresAt <= Date.now()) fail("clipExpired");
     const clip = clipboard.summary;
     const dest = selectedNode();
     const issue = targetIssue(clip, dest, key);
     if (issue) fail(issue);
+    if (message.targetId !== dest.id || message.pageId !== figma.currentPage.id) fail("changedTarget");
+    if (!key) {
+      key = await identifyFile(job, message, dest, true);
+      const latest = await storedClip();
+      check(job);
+      if (!latest || latest.id !== saved || latest.owner !== auth.owner || latest.expiresAt <= Date.now()) fail("clipExpired");
+    }
     const target = { key, nodeId: dest.id, pageId: figma.currentPage.id };
     // Validate the selection shown in the panel again after all async work.
     // A late selectionchange must never redirect a click to another frame.
     if (message.targetId !== dest.id || message.pageId !== target.pageId) fail("changedTarget");
     job.target = target;
-    await verifyFile(job, key, dest);
+    // The destination key must come from this window, never from the source.
     check(job);
     if (message.command === "resume") {
       if (!pending || pending.clipId !== saved || !sameSelection(pending) || pending.key !== key) fail("changedTarget");
