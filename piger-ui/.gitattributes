@@ -1,0 +1,5 @@
+# Keep the embedded icon bytes stable on Windows and Unix checkouts.
+icons/*.svg -text
+piger-icon.svg text eol=lf
+*.js text eol=lf
+*.css text eol=lf

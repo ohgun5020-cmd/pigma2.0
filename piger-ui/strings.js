@@ -1,0 +1,347 @@
+// Short labels for 270px. Longer, contextual messages still use the product's translator.
+// Each row is key | Korean | English | Spanish | Japanese | Simplified Chinese.
+const pbLocales = ["ko", "en", "es", "ja", "zh-CN"];
+const pbLines = `fileReady|{n} 파일이 준비됐어요|{n} ready|{n} listo|{n} の準備ができました|{n} 已就绪
+saveFile|{n} 저장|Save {n}|Guardar {n}|{n} を保存|保存 {n}
+returnExport|내보내기 설정|Export options|Opciones de exportación|書き出し設定|导出设置
+building|파일 생성 중|Creating file|Creando archivo|ファイル作成中|正在创建文件
+savedHelp|저장이 시작되지 않았다면 아래 버튼을 누르세요.|If the download didn’t start, use the button below.|Si la descarga no se inició, usa el botón de abajo.|保存が始まらない場合は下のボタンを押してください。|如未开始下载，请点击下方按钮。
+exported|내보낸 항목 {n}개|Items exported · {n}|Elementos exportados · {n}|書き出し件数 · {n}|已导出 {n} 项
+fallbackPsd|대체 PSD {n}개 포함|Fallback PSDs · {n}|PSD alternativos · {n}|代替 PSD · {n} 件|含 {n} 个备用 PSD
+email|이메일|Email|Correo|メール|电子邮箱
+password|비밀번호|Password|Contraseña|パスワード|密码
+planTitle|요금제|Plan|Plan|プラン|套餐
+linkState|연동|Connection|Conexión|接続|连接
+manage|계정 관리|Manage account|Gestionar cuenta|アカウント管理|账户管理
+guestHint|이메일은 여기서, Google 로그인과 결제는 웹에서 진행하세요.|Sign in here with email. Use the web for Google and billing.|Accede aquí con tu correo. Para Google y pagos, usa la web.|メールはここで、Google ログインと支払いはウェブで行います。|可在此用邮箱登录。Google 登录和付款请前往网页。
+memberHint|로그인했습니다. 요금제와 남은 사용량을 확인하세요.|You’re signed in. Check your plan and usage below.|Sesión iniciada. Consulta tu plan y el uso disponible.|ログインしました。プランと残りの回数を確認できます。|已登录。可在下方查看套餐和剩余用量。
+adminHint|관리자 계정으로 로그인했습니다.|Signed in as an administrator.|Sesión de administrador iniciada.|管理者としてログインしました。|已作为管理员登录。
+admin|관리자|Admin|Admin|管理者|管理员
+connected|연결됨|Connected|Conectado|接続済み|已连接
+connecting|연결 대기|Not connected|Sin conexión|接続待ち|等待连接
+unchecked|미확인|Not checked|Sin verificar|未確認|未确认
+afterLogin|로그인 후 확인|Sign in to view|Inicia sesión|ログイン後に確認|登录后查看
+unlimitedPsd|PSD 무제한|Unlimited PSDs|PSD ilimitados|PSD 無制限|PSD 不限量
+leftPsd|PSD {n}회 남음|{n} PSD left|PSD restantes · {n}|PSD 残り {n} 回|PSD 剩余 {n} 次
+quotaNote|무료 계정은 총 5회까지 사용할 수 있어요. 유료 월간과 연간 플랜은 매월 또는 매년 PSD 파일 수만큼 차감됩니다.|Free accounts get 5 PSDs in total. Paid plans count each PSD per month or year, based on billing period.|El plan gratuito incluye 5 PSD en total. En planes de pago, cada PSD cuenta en el ciclo mensual o anual.|無料は合計 5 回までです。有料プランでは月間または年間の枠から PSD ごとに差し引かれます。|免费账户共可导出 5 个 PSD。付费套餐按月或按年计算，每个 PSD 扣除一次。
+pricing|요금제 보기|View plans|Ver planes|プランを見る|查看套餐
+managePay|결제 관리|Manage billing|Gestionar pagos|支払い管理|管理账单
+providerKey|OpenAI API 키|OpenAI API key|Clave de OpenAI|OpenAI API キー|OpenAI API 密钥
+geminiKey|Gemini API 키|Gemini API key|Clave de Gemini|Gemini API キー|Gemini API 密钥
+aiTools|AI 기능|AI tools|Funciones de IA|AI 機能|AI 功能
+enableAi|AI 기능 사용|Enable AI|Activar IA|AI を使用|启用 AI
+saveAI|AI 설정 적용|Apply AI settings|Aplicar ajustes|AI 設定を適用|应用 AI 设置
+saveAiHint|변경 사항을 적용해 저장하세요.|Apply changes to save.|Aplica los cambios para guardar.|変更を適用して保存します。|请应用更改以保存。
+aiAdvanced|고급 AI 설정|Advanced AI|IA avanzada|AI 詳細設定|高级 AI 设置
+aiHints|모델, 오타 검수, 실행 로그|Models, spelling, logs|Modelos, ortografía y registros|モデル、誤字チェック、ログ|模型、拼写检查、运行日志
+modelOpenAI|OpenAI 모델|OpenAI model|Modelo de OpenAI|OpenAI モデル|OpenAI 模型
+modelGemini|Gemini 모델|Gemini model|Modelo de Gemini|Gemini モデル|Gemini 模型
+imgOpenAI|OpenAI 이미지 모델|OpenAI image model|Imag. de OpenAI|OpenAI 画像モデル|OpenAI 图像模型
+imgGemini|Gemini 이미지 모델|Gemini image model|Imag. de Gemini|Gemini 画像モデル|Gemini 图像模型
+models|모델 적용|Models|Modelos|モデル|模型
+saveModel|모델 설정 적용|Apply models|Aplicar modelos|モデルを適用|应用模型
+noticeCopy|릴리즈 노트와 서비스 안내를 확인하세요. 변환 품질 설정은 플러그인에서 유지됩니다.|Release notes and service updates. Conversion settings stay in the plugin.|Notas de versión y avisos. Los ajustes de conversión se conservan en el plugin.|リリース情報とお知らせです。変換設定はプラグインに保持されます。|查看版本说明与服务公告。转换设置保留在插件内。
+editNotice|공지사항 편집|Edit notices|Editar avisos|お知らせを編集|编辑公告
+adminOnly|관리자 전용|Admin only|Solo admin|管理者のみ|仅限管理员
+newNotice|새 공지|New|Nuevo|新規|新建
+deleteNotice|삭제|Delete|Borrar|削除|删除
+fetchNotices|서버에서 불러오기|Load from server|Cargar del servidor|サーバーから取得|从服务器加载
+saveNotices|공지 저장|Save notices|Guardar avisos|お知らせを保存|保存公告
+latest|최신 버전|Latest version|Última versión|最新のバージョン|最新版本
+minimum|최소 버전|Min. version|Versión mín.|最低バージョン|最低版本
+channel|채널|Channel|Canal|チャンネル|渠道
+community|커뮤니티 URL|Community URL|URL comunidad|コミュニティ URL|社区链接
+versionMessage|버전 안내|Version message|Mensaje de versión|バージョン情報|版本说明
+published|게시일|Published|Fecha|公開日|发布日期
+noticeType|유형|Type|Tipo|種類|类型
+severity|중요도|Priority|Prioridad|重要度|重要性
+noticeName|제목|Title|Título|タイトル|标题
+noticeBody|본문|Body|Contenido|本文|正文
+bullet|목록 · 한 줄에 하나씩|One bullet per line|Un punto por línea|1 行に 1 項目|每行一项
+noticeVisible|플러그인에 표시|Show in plugin|Mostrar en plugin|プラグインに表示|在插件中显示
+count|선택 수|Count|Cantidad|選択数|数量
+kind|유형|Type|Tipo|種類|类型
+sizeLabel|크기|Size|Tamaño|サイズ|尺寸
+varied|여러 크기|Multiple|Varios|複数|多种
+mixedKind|혼합|Mixed|Mixto|混在|混合
+notReady|내보낼 수 있는 프레임이나 레이어를 선택하세요.|Select an exportable frame or layer.|Elige un marco o capa exportable.|書き出せるフレームまたはレイヤーを選んでください。|请选择可导出的画框或图层。
+pickLayer|항목을 선택하세요|Select a layer|Elige una capa|レイヤーを選択|请选择图层
+tokens|사용 가능한 변수|File name tokens|Variables|使用できる変数|可用变量
+checking|파일을 확인하고 있어요…|Checking files…|Comprobando archivos…|ファイルを確認中…|正在检查文件…
+invalidFile|파일 형식을 확인한 뒤 다시 선택하세요.|Check the file format and try again.|Comprueba el formato del archivo.|ファイル形式を確認してください。|请检查文件格式后重试。
+unsupported|지원하지 않는 형식입니다.|Unsupported format.|Formato no compatible.|未対応の形式です。|不支持此格式。
+invalidPsd|올바른 PSD 파일을 선택하세요.|Choose a valid PSD file.|Elige un archivo PSD válido.|有効な PSD を選択してください。|请选择有效的 PSD 文件。
+imported|캔버스에 가져왔습니다.|Imported to the canvas.|Importado al lienzo.|キャンバスに読み込みました。|已导入画布。
+importing|가져오는 중…|Importing…|Importando…|読み込み中…|正在导入…
+processing|처리 중…|Working…|Procesando…|処理中…|正在处理…
+sourceReport|원본 검사 기록|Original report|Informe original|検査ログ|原始检查记录
+fileReadyForImport|{n} 가져오기 준비됨|{n} ready to import|{n} listo para importar|{n} を読み込めます|可导入 {n}
+sentToCanvas|캔버스로 보냈습니다.|Sent to the canvas.|Enviado al lienzo.|キャンバスに送信しました。|已发送至画布。
+badHeader|파일 내용이 확장자와 일치하지 않습니다.|The contents don’t match the file type.|El contenido no coincide con la extensión.|内容と拡張子が一致しません。|文件内容与扩展名不符。
+importDetails|파일 분석 보기|File details|Detalles del archivo|ファイルの詳細|文件详情
+importFailure|가져오지 못했어요. 자세한 내용을 확인하세요.|Import failed. Check details.|Error al importar. Ver detalles.|読み込みに失敗しました。詳細を確認してください。|导入失败，请查看详情。
+selectMore|선택 항목|Selected items|Selección|選択項目|所选项目
+readyZip|선택한 항목별로 PSD를 만들어 ZIP으로 저장해요.|Each item becomes a PSD in one ZIP.|Cada elemento se guarda como PSD en un ZIP.|各項目を PSD にして ZIP に保存します。|将各项分别保存为 PSD，并打包为 ZIP。
+kindFRAME|프레임|Frame|Marco|フレーム|画框
+kindTEXT|텍스트|Text|Texto|テキスト|文本
+kindGROUP|그룹|Group|Grupo|グループ|组
+kindCOMPONENT|컴포넌트|Component|Componente|コンポーネント|组件
+kindINSTANCE|인스턴스|Instance|Instancia|インスタンス|实例
+kindRECTANGLE|사각형|Rectangle|Rectángulo|長方形|矩形
+create|만들기|Create|Crear|作成|创建
+import|가져오기|Import|Importar|読み込み|导入
+edit|편집하기|Edit|Editar|編集|编辑
+settings|설정|Settings|Ajustes|設定|设置
+empty|변환할 항목을 선택하세요|Select a layer|Elige una capa|レイヤーを選択|请选择图层
+emptyHint|캔버스에서 프레임, 그룹, 텍스트 또는 이미지를 선택하세요.|Select a frame, group, text or image on the canvas.|Elige un marco, grupo, texto o imagen en el lienzo.|キャンバスでフレーム、グループ、テキストまたは画像を選択します。|在画布中选择画框、组、文本或图片。
+selection|선택 개요|Selection|Selección|選択内容|所选内容
+itemCount|항목 {n}개|{n} items|{n} elementos|{n} 項目|{n} 项
+frameCount|프레임 {n}개|{n} frames|{n} marcos|{n} フレーム|{n} 个画框
+textCount|텍스트 {n}개|{n} text layers|{n} textos|テキスト {n} 件|{n} 个文本
+groupCount|그룹 {n}개|{n} groups|{n} grupos|{n} グループ|{n} 个组
+multi|선택 항목의 합계|Selection totals|Total de selección|選択項目の合計|所选内容合计
+layers|레이어|Layers|Capas|レイヤー|图层
+editable|편집할 텍스트|Editable text|Texto editable|編集用テキスト|可编辑文本
+groups|그룹|Groups|Grupos|グループ|组
+format|내보내기 형식|Export format|Formato|書き出し形式|导出格式
+textEdit|편집 가능한 텍스트|Editable text|Texto editable|テキストを編集可能に|保留文本编辑功能
+smart|스마트 오브젝트 유지|Keep Smart Objects|Objetos inteligentes|スマートオブジェクトを保持|保留智能对象
+includeHidden|숨김 레이어 포함|Include hidden layers|Incluir capas ocultas|非表示レイヤーを含む|包含隐藏图层
+advanced|고급 설정|Advanced|Avanzado|詳細設定|高级设置
+apply|적용|Apply|Aplicar|適用|应用
+back|뒤로|Back|Volver|戻る|返回
+close|닫기|Close|Cerrar|閉じる|关闭
+stop|작업 중지|Stop|Detener|停止|停止
+stopping|취소 중|Stopping…|Deteniendo…|停止中…|正在停止…
+makePsd|PSD 만들기|Create PSD|Crear PSD|PSD を作成|创建 PSD
+makeZip|ZIP 만들기|Create ZIP|Crear ZIP|ZIP を作成|创建 ZIP
+used|PSD 사용량|PSD usage|Uso de PSD|PSD 利用量|PSD 用量
+keep|레이어 구조 유지|Keep layers|Mantener capas|レイヤーを保持|保留图层结构
+keepHelp|텍스트와 그룹을 편집할 수 있어요.|Edit text and groups in Figma.|Edita texto y grupos en Figma.|テキストやグループを編集できます。|可在 Figma 中编辑文本和组。
+flat|단일 합성 이미지|Flatten to image|Una sola imagen|画像を統合|合并为单张图片
+flatHelp|한 장의 이미지로 가져와요.|Import as one image.|Importa una sola imagen.|1 枚の画像として読み込みます。|导入为一张图片。
+optLayer|레이어 처리|Layers|Capas|レイヤー処理|图层处理
+placement|배치 위치|Placement|Ubicación|配置先|放置位置
+current|현재 페이지 중앙|Page center|Centro de página|ページの中央|当前页中心
+newPage|새 페이지|New page|Nueva página|新規ページ|新页面
+selectFile|파일 선택|Choose file|Elegir archivo|ファイル選択|选择文件
+change|변경|Change|Cambiar|変更|更改
+fileTitle|파일 가져오기|Import file|Importar|ファイル読込|导入文件
+files|파일 {n}개|{n} files|{n} archivos|{n} ファイル|{n} 个文件
+toFigma|Figma로 가져오기|Import to Figma|Importar a Figma|Figma に読み込む|导入 Figma
+stitch|이어 붙여 가져오기|Stack files|Apilar archivos|縦に並べて読み込む|依次拼接导入
+mixed|한 번에 한 가지 형식만 선택하세요.|Choose one file type at a time.|Elige un solo tipo de archivo.|同じ形式のファイルを選択してください。|请一次选择一种文件格式。
+checkCanvas|완료 후 캔버스에서 바로 확인할 수 있어요.|View the result on the canvas.|Verás el resultado en el lienzo.|完了後にキャンバスで確認できます。|完成后可在画布中查看。
+flatOnly|페이지별로 한 장의 이미지로 가져와요.|One image per page or slide.|Una imagen por página o diapositiva.|ページごとに画像として読み込みます。|每页或幻灯片导入为一张图片。
+tools|모든 도구|All tools|Herramientas|すべてのツール|全部工具
+quick|빠른 실행|Quick actions|Accesos rápidos|クイック操作|快捷操作
+search|도구 검색|Search tools|Buscar herramientas|ツールを検索|搜索工具
+found|검색 결과|Results|Resultados|検索結果|搜索结果
+nothing|일치하는 도구가 없어요|No tools found|No hay resultados|該当するツールがありません|未找到匹配工具
+reset|검색어 지우기|Clear search|Borrar búsqueda|検索をクリア|清除搜索
+pin|빠른 실행에 고정|Pin to quick actions|Fijar en accesos rápidos|クイック操作に固定|固定到快捷操作
+unpin|고정 해제|Unpin|Desfijar|固定を解除|取消固定
+appearance|화면 및 언어|Display & language|Pantalla e idioma|表示と言語|显示和语言
+system|시스템|System|Sistema|システム|系统
+light|라이트|Light|Claro|ライト|浅色
+dark|다크|Dark|Oscuro|ダーク|深色
+lang|언어|Language|Idioma|言語|语言
+account|계정|Account|Cuenta|アカウント|账户
+plan|플랜 상태|Plan status|Mi plan|プラン状況|套餐状态
+api|API 연결|API settings|Conexión API|API 接続|API 连接
+help|도움말|Help|Ayuda|ヘルプ|帮助
+notices|공지사항|Updates|Novedades|お知らせ|公告
+support|지원 문의|Contact support|Soporte|お問い合わせ|联系支持
+memory|학습 메모리|Learning data|Aprendizaje|学習データ|学习记录
+privacy|개인정보 처리방침|Privacy|Privacidad|プライバシー|隐私政策
+terms|이용약관|Terms|Condiciones|利用規約|使用条款
+organize|레이어 정리|Layers|Capas|レイヤー整理|整理图层
+alignment|정렬 및 교정|Align & adjust|Alinear y ajustar|整列と補正|对齐和调整
+typography|텍스트|Text|Texto|テキスト|文本
+imageEdit|이미지 보정|Images|Imágenes|画像補正|图像调整
+video|영상|Video|Vídeo|動画|视频
+createImages|이미지 생성·확장|Image generation|Generar imágenes|画像生成・拡張|生成与扩展
+share|공유·기타|Sharing|Compartir|共有・その他|分享与其他
+unlock|잠긴 레이어 해제|Unlock layers|Desbloquear capas|ロックを解除|解锁图层
+detach|연결된 컴포넌트 해제|Detach instances|Desvincular instancias|インスタンスを解除|分离实例
+autolayout|오토레이아웃 전체 해제|Remove auto layout|Quitar diseño automático|自動レイアウトを解除|移除自动布局
+deleteHidden|숨겨진 레이어 삭제|Delete hidden layers|Borrar capas ocultas|非表示レイヤーを削除|删除隐藏图层
+guide|프레임 가이드 전체 지우기|Clear frame guides|Borrar guías de marco|フレームのガイドを削除|清除画框参考线
+rename|레이어 이름 찾기/바꾸기|Rename layers|Renombrar capas|レイヤー名を置換|替换图层名称
+comment|댓글 복사·붙여넣기|Copy & paste comments|Copiar/pegar comentarios|コメントをコピー・貼り付け|复制和粘贴评论
+split|긴 프레임 나누기|Split long frames|Dividir marcos largos|長いフレームを分割|拆分长画框
+pixel|정수 픽셀 정렬 교정|Align to pixels|Alinear a píxeles|ピクセルに揃える|对齐像素
+buttonSize|버튼 사이즈 자동 맞춤|Fit button to text|Ajustar botón al texto|ボタンのサイズ調整|调整按钮尺寸
+skew|기울기 보정|Adjust skew|Ajustar inclinación|傾きを補正|调整倾斜
+radius|모서리 둥글기 조정|Corner radius|Redondear esquinas|角の丸みを調整|调整圆角
+colors|비슷한 색 묶기|Group similar colors|Agrupar colores|近い色をまとめる|合并相似颜色
+textStyle|텍스트 스타일 정리|Clean up text styles|Ordenar estilos de texto|テキストスタイルを整理|整理文本样式
+selectText|모든 텍스트 선택|Select all text|Seleccionar todo el texto|テキストをすべて選択|选择所有文本
+typo|오타 검수|Check spelling|Revisar ortografía|誤字をチェック|检查错字
+fix|오타 자동 수정|Fix typos|Corregir errores|誤字を修正|修正错字
+translate|텍스트 번역|Translate text|Traducir texto|テキストを翻訳|翻译文本
+ocr|이미지 텍스트 추출|Extract image text|Extraer texto|画像から文字を抽出|提取图片文字
+highlight|텍스트 하이라이트|Highlight text|Resaltar texto|テキストを強調|高亮文本
+lineHeight|텍스트 행간 조정|Adjust line height|Ajustar interlineado|行間を調整|调整行高
+clearTypo|오타 주석 삭제|Clear typo notes|Borrar notas de ortografía|誤字の注釈を削除|删除错字标注
+crop|이미지 보이는 영역 맞춤|Fit visible image|Ajustar área visible|表示範囲に合わせる|适配可见区域
+originalSize|원본 크기 맞춤|Restore image size|Restaurar tamaño|元のサイズに戻す|恢复原始大小
+original|원본 이미지 저장|Save originals|Guardar originales|元画像を保存|保存原图
+sharpen|선명도 보정|Sharpen|Enfocar|シャープ補正|锐化
+tone|색감 자동 보정|Auto color|Color automático|色を自動補正|自动调色
+palette|색상 추출|Extract colors|Extraer colores|色を抽出|提取颜色
+reference|참고 이미지 검색|Find references|Buscar referencias|参考画像を検索|查找参考图
+merge|이미지 합치기|Merge images|Combinar imágenes|画像を統合|合并图片
+gif|영상 GIF 변환|Video to GIF|Vídeo a GIF|動画を GIF に変換|视频转 GIF
+apng|영상 APNG 변환|Video to APNG|Vídeo a APNG|動画を APNG に変換|视频转 APNG
+render|GPT 2.0 재렌더링|GPT 2.0 rerender|Renderizar con GPT 2.0|GPT 2.0 再レンダリング|GPT 2.0 重新渲染
+extend|이미지 영역 확장|Extend image|Ampliar imagen|画像を拡張|扩展图像
+prototype|프로토타입 링크 복사|Copy prototype link|Copiar enlace del prototipo|プロトタイプのリンクをコピー|复制原型链接
+psdEngine|PSD 엔진|PSD engine|Motor PSD|PSD エンジン|PSD 引擎
+engine|최대 호환성|Max compatibility|Máxima compatibilidad|互換性を優先|最佳兼容性
+textMode|텍스트 처리|Text|Texto|テキスト処理|文本处理
+editableMode|편집 가능|Editable|Editable|編集可能|可编辑
+raster|비트맵|Bitmap|Mapa de bits|ビットマップ|位图
+imageMode|이미지 처리|Images|Imágenes|画像処理|图片处理
+smartMode|스마트 오브젝트|Smart Objects|Obj. inteligentes|スマートオブジェクト|智能对象
+hiddenMode|숨김 레이어|Hidden layers|Capas ocultas|非表示レイヤー|隐藏图层
+exclude|제외|Skip|Excluir|除外|排除
+hiddenKeep|숨김 유지|Keep hidden|Mantener ocultas|非表示で保持|保持隐藏
+fileRule|기본 이름 규칙|File name|Nombre del archivo|ファイル名|文件名
+default|기본값|Default|Predet.|標準|默认
+findReplace|레이어 이름 바꾸기|Rename layers|Renombrar capas|レイヤー名の変更|重命名图层
+findHint|적용하기 전에 바뀔 이름을 확인하세요.|Preview the new names before applying.|Revisa los nombres antes de aplicar.|適用前に新しい名前を確認します。|应用前请预览新名称。
+replace|찾기/바꾸기|Replace|Reemplazar|検索と置換|查找替换
+affix|앞/뒤 추가|Prefix / suffix|Prefijo / sufijo|前後に追加|前后添加
+findName|찾을 이름|Find|Buscar|検索|查找
+newName|바꿀 이름|Replace with|Reemplazar por|置換後|替换为
+prefix|앞에 추가|Prefix|Prefijo|接頭辞|前缀
+suffix|뒤에 추가|Suffix|Sufijo|接尾辞|后缀
+case|대소문자 구분|Match case|Distinguir mayús.|大文字小文字を区別|区分大小写
+checkedOnly|체크한 항목만 적용|Checked only|Solo marcados|チェック済みのみ|仅勾选项
+scope|범위|Scope|Alcance|範囲|范围
+login|로그인|Sign in|Iniciar sesión|ログイン|登录
+loginNeed|로그인이 필요해요|Sign in to continue|Inicia sesión|ログインが必要です|请先登录
+loginHint|웹에서 PIGER에 로그인한 뒤 돌아오세요.|Sign in to PIGER on the web, then come back.|Inicia sesión en la web de PIGER y vuelve aquí.|ブラウザーで PIGER にログインし、ここに戻ります。|请在浏览器中登录 PIGER 后返回。
+apiNeed|AI 연결이 필요해요|Connect to AI|Conectar con IA|AI 接続が必要です|需要连接 AI
+apiHint|설정에서 OpenAI 또는 Gemini API 키를 입력한 후 적용하세요.|Add your OpenAI or Gemini key in Settings and apply it.|En Ajustes, añade la clave de OpenAI o Gemini y aplica los cambios.|設定で OpenAI または Gemini のキーを入力して適用します。|在设置中输入 OpenAI 或 Gemini 密钥并应用。
+apiAction|API 키 설정|Set API key|Clave API|API キー設定|设置 API 密钥
+later|나중에|Later|Luego|後で|稍后
+splitTitle|긴 프레임 나누기|Split a long frame|Dividir marco|長いフレームを分割|分割长画框
+splitHint|원본은 그대로 유지됩니다. 나누는 방법을 선택하세요.|Choose how to split it. The original stays intact.|Elige el método. El original se conserva.|元のフレームを残したまま分割します。|请选择分割方式。原画框将保留。
+splitAuto|자동 나누기|Automatic|Automático|自動分割|自动分割
+splitManual|그룹 기준 나누기|By group|Por grupo|グループ単位|按组分割
+splitAutoHint|레이어 구조와 길이를 기준으로 나눠요.|Use the layer structure and length.|Usa la estructura y la altura de las capas.|レイヤーの構造と長さで分割します。|按图层结构和长度分割。
+splitManualHint|내부 그룹과 프레임을 기준으로 나눠요.|Use the groups and frames inside.|Usa los grupos y marcos internos.|内側のグループとフレームで分割します。|按内部组和画框分割。
+cancel|취소|Cancel|Cancelar|キャンセル|取消
+applyNow|적용|Apply|Aplicar|適用|应用
+resetValue|초기화|Reset|Restablecer|リセット|重置
+typoTitle|오타 검수 방식|Check spelling|Revisar ortografía|誤字チェック|拼写检查
+typoHint|문구를 수정하지 않고 후보만 표시해요.|Flag possible typos without editing text.|Marca posibles errores sin editar el texto.|候補だけを表示し、テキストは変更しません。|仅标记可能的错误，不修改文本。
+fast|빠른 검수|Quick|Rápida|簡易|快速
+fastHint|로컬 규칙|Local rules|Reglas locales|ローカル規則|本地规则
+detail|정밀 검수|Detailed|Detallada|詳細|详细
+detailHint|AI 검수|AI check|Usar IA|AI で確認|AI 检查
+translateTitle|번역 언어 선택|Translate to|Traducir a|翻訳先の言語|选择目标语言
+translateHint|선택한 레이어의 텍스트가 바뀝니다.|This replaces text in the selected layers.|Se reemplazará el texto de las capas elegidas.|選択したレイヤーのテキストを置き換えます。|将替换所选图层的文本。
+highlightTitle|텍스트 하이라이트|Highlight text|Resaltar texto|テキストを強調|文本高亮
+highlightHint|선택한 텍스트의 배경과 글자색을 조정하세요.|Set the highlight and text colors.|Ajusta el resaltado y el color del texto.|背景色と文字色を調整します。|调整高亮与文字颜色。
+highlightPreview|미리보기|Preview|Vista previa|プレビュー|预览
+sharpTitle|선명도 보정|Sharpen|Enfocar|シャープ補正|锐化
+sharpHint|보정 방식과 강도를 선택하세요.|Choose a method and strength.|Elige el método y la intensidad.|方法と強さを選びます。|选择方式和强度。
+edge|윤곽 선명화|Edges|Bordes|輪郭|边缘
+edgeHint|큰 윤곽을 또렷하게 보정해요.|Enhance broad outlines.|Refuerza los contornos grandes.|大きな輪郭を強調します。|增强整体轮廓。
+texture|질감 선명화|Texture|Textura|質感|纹理
+textureHint|작은 디테일을 선명하게 보정해요.|Bring out fine details.|Resalta los detalles finos.|細部を鮮明にします。|突出细节。
+level|강도|Strength|Intensidad|強さ|强度
+low|약|Low|Baja|弱|低
+medium|중|Medium|Media|中|中
+high|강|High|Alta|強|高
+toneTitle|색감 자동 보정|Auto color|Color automático|色を自動補正|自动调色
+toneNatural|자연 보정|Natural|Natural|自然|自然
+toneWhite|화이트 밸런스|White balance|Balance de blancos|白色補正|白平衡
+toneBright|밝기 균형|Brightness|Brillo|明るさ|亮度
+toneContrast|대비 강조|Contrast|Contraste|コントラスト|对比度
+toneVivid|색감 살리기|Vibrance|Intensidad|鮮やかさ|自然饱和度
+skewTitle|기울기 보정|Skew & rotate|Inclinar y girar|傾き補正|倾斜与旋转
+skewH|수평|Horizontal|Horizontal|水平|水平
+skewV|수직|Vertical|Vertical|垂直|垂直
+skewR|회전|Rotation|Rotación|回転|旋转
+online|최신 버전|Up to date|Al día|最新版|已是最新版本
+refresh|새로고침|Refresh|Actualizar|更新|刷新
+signOut|로그아웃|Sign out|Salir|ログアウト|退出登录
+payment|결제 페이지 열기|Billing|Facturación|お支払い|账单
+logGoogle|Google 로그인|Sign in with Google|Acceder con Google|Google でログイン|使用 Google 登录
+longTitle|긴 PSD 나누기|Split a long PSD|Dividir PSD|長い PSD を分割|分割长 PSD
+originalTitle|원본 이미지 저장|Save originals|Guardar originales|元画像を保存|保存原图
+longHint|메모리 오류를 막기 위해 PSD용 임시 구간으로 나눠 생성합니다.|Use temporary sections to avoid running out of memory.|Se usarán secciones temporales para evitar errores de memoria.|メモリ不足を防ぐため一時的に分割します。|临时分段处理，避免内存不足。
+longNote|복제한 구간에서만 작업해 원본은 그대로 유지돼요.|Only copies are processed. The original stays intact.|Solo se procesan copias. Se conserva el original.|複製した区間だけを処理し、元のデータを保持します。|仅处理副本，保留原稿。
+longGo|PSD 나누기|Split PSD|Dividir PSD|PSD を分割|分割 PSD
+target|대상|Target|Destino|対象|目标
+size|원본 크기|Size|Tamaño|元のサイズ|原始尺寸
+sections|생성 구간|Sections|Secciones|分割数|分段数
+height|구간 높이|Height|Altura|区間の高さ|分段高度
+maximum|최대 기준|Limit|Límite|上限|上限
+nodes|노드|Nodes|Nodos|ノード|节点
+texts|텍스트|Text|Texto|テキスト|文本
+images|이미지|Images|Imágenes|画像|图片
+effects|효과|Effects|Efectos|効果|效果`;
+const pbCopy = new Map(
+  pbLines.split("\n").map((row) => {
+    const [key, ...labels] = row.split("|");
+    return [key, labels];
+  }),
+);
+let localeIndex = 0;
+function copy(key, n) {
+  const choices = pbCopy.get(key);
+  const label = choices && (choices[localeIndex] || choices[1]);
+  return label ? label.replace("{n}", String(n)) : key;
+}
+const editGroups = [
+  ["organize", "LayerGroup"],
+  ["alignment", "AlignStartVertical"],
+  ["typography", "Type"],
+  ["imageEdit", "PictureGroup"],
+  ["video", "Clapperboard"],
+  ["createImages", "WandSparkles"],
+  ["share", "Link2"],
+];
+// This map only decorates native commands. It never grants visibility or access.
+const editNames = {
+  aiUnlockLockedLayersButton: ["unlock", "LockOpen", 0],
+  aiDetachLinkedComponentsButton: ["detach", "Component", 0],
+  aiAutoLayoutOffButton: ["autolayout", "LayoutList", 0],
+  aiDeleteHiddenLayersButton: ["deleteHidden", "Trash2", 0],
+  aiClearFrameGuidesButton: ["guide", "Ruler", 0],
+  aiFindReplaceLayerNamesButton: ["rename", "Replace", 0],
+  aiCopyFrameCommentsButton: ["comment", "MessagesSquare", 0],
+  aiSplitLongFrameButton: ["split", "UnfoldVertical", 0],
+  aiPixelPerfectButton: ["pixel", "Grid2X2", 1],
+  aiButtonTextAutoSizeButton: ["buttonSize", "AlignHorizontalSpaceAround", 1],
+  aiSkewTransformButton: ["skew", "MoveDiagonal", 1],
+  aiCornerRadiusButton: ["radius", "Radius", 1],
+  aiGroupSimilarColorsButton: ["colors", "SwatchBook", 1],
+  aiTextStyleNormalizeButton: ["textStyle", "CaseSensitive", 1],
+  aiSelectAllTextButton: ["selectText", "TextSelect", 2],
+  aiTypoAuditButton: ["typo", "SpellCheck", 2],
+  aiTypoFixButton: ["fix", "SpellCheck2", 2],
+  aiTranslateButton: ["translate", "Languages", 2],
+  aiImageTextFeasibilityButton: ["ocr", "ScanText", 2],
+  aiTextHighlightButton: ["highlight", "Highlighter", 2],
+  aiTextLineHeightButton: ["lineHeight", "ArrowDownUp", 2],
+  aiTypoClearButton: ["clearTypo", "MessageSquareOff", 2],
+  aiImageBoundsFitButton: ["crop", "Crop", 3],
+  aiImageOriginalSizeFitButton: ["originalSize", "Maximize", 3],
+  aiOriginalImageDownloadButton: ["original", "Download", 3],
+  aiImageSharpenButton: ["sharpen", "Aperture", 3],
+  aiImageAutoToneButton: ["tone", "SunMedium", 3],
+  aiColorExtractButton: ["palette", "Pipette", 3],
+  aiImageReferenceSearchButton: ["reference", "ImagePlus", 3],
+  aiImageMergeButton: ["merge", "Combine", 3],
+  aiVideoToGifButton: ["gif", "Film", 4],
+  aiVideoToApngButton: ["apng", "Clapperboard", 4],
+  aiImageGptRerenderButton: ["render", "WandSparkles", 5],
+  aiImageExtendButton: ["extend", "Expand", 5],
+  aiCopyPrototypeLinkButton: ["prototype", "Link2", 6],
+};

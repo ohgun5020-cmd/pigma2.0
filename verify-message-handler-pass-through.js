@@ -6,6 +6,7 @@ const path = require("path");
 const root = __dirname;
 
 const defaultFiles = [
+  { file: "piger-selection-preview.js" },
   { file: "psd-import-text-fix.js" },
   { file: "psd-export-boundary.js" },
   { file: "psd-shape-layer-export.js" },
@@ -74,6 +75,7 @@ for (const target of targets) {
     /\b(?:const|let|var)\s+originalOnMessage\s*=\s*figma\.ui\.onmessage\b/.test(source) ||
     /\b(?:const|let|var)\s+originalOnMessage\s*=\s*typeof\s+figma\.ui\.onmessage\s*===\s*["']function["']\s*\?\s*figma\.ui\.onmessage\s*:\s*null\b/.test(source);
   const passesUnknownMessage =
+    /return\s+originalOnMessage\.call\(\s*this\s*,\s*message\s*,\s*properties\s*\)/.test(source) ||
     /return\s+originalOnMessage\s*\(\s*message\s*\)/.test(source) ||
     /return\s+originalOnMessage\s*\(\s*normalize[A-Za-z0-9_$]*\s*\(\s*message\s*\)\s*\)/.test(source) ||
     /if\s*\(\s*typeof\s+originalOnMessage\s*===\s*["']function["']\s*\)\s*\{\s*return\s+originalOnMessage\s*\(\s*message\s*\)\s*;?\s*\}/s.test(source);

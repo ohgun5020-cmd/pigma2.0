@@ -33,6 +33,8 @@ $aiColorExtractPatch = Join-Path $root "ai-color-extract.js"
 $originalImageDownloadPatch = Join-Path $root "original-image-download.js"
 $psdOriginalImageSmartObjectPatch = Join-Path $root "psd-original-image-smart-object.js"
 $aiImageSharedBridgePatch = Join-Path $root "ai-image-shared-bridge.js"
+$pigerPreviewPatch = Join-Path $root "piger-selection-preview.js"
+$pigerUiSync = Join-Path $root "sync-piger-ui.js"
 $destination = Join-Path $root "code.patched.js"
 $uiSource = Join-Path $root "ui.html"
 $pdfJsInlineAssetCleanup = Join-Path $root "sync-pdfjs-inline-assets.js"
@@ -196,6 +198,10 @@ if (-not (Test-Path $uiSource)) {
   throw "Missing UI source: $uiSource"
 }
 
+& node $pigerUiSync
+if ($LASTEXITCODE -ne 0) {
+  throw "Failed to package PIGER UI."
+}
 $uiSourceText = [System.IO.File]::ReadAllText($uiSource, [System.Text.Encoding]::UTF8)
 
 if ((-not $hasOriginalImageDownloadPatch) -and $uiSourceText.Contains("run-original-image-download")) {
@@ -322,6 +328,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $runtimeSyntaxSourceFiles = @(
+  $pigerPreviewPatch
   $patch,
   $exportPatch,
   $shapeLayerExportPatch,
@@ -3940,6 +3947,7 @@ if ($hasOriginalImageDownloadPatch -and $originalImageDownloadPatchContent.Trim(
 
 $patchedRuntimeParts += $psdOriginalImageSmartObjectPatchContent
 $patchedRuntimeParts += $aiDesignChatPatchContent
+$patchedRuntimeParts += [System.IO.File]::ReadAllText($pigerPreviewPatch, [System.Text.Encoding]::UTF8)
 
 [System.IO.File]::WriteAllText($destination, [string]::Join("`r`n", $patchedRuntimeParts), $utf8NoBom)
 

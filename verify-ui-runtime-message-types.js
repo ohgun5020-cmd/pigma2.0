@@ -7,6 +7,7 @@ const root = __dirname;
 const uiFiles = ["ui.html", "ui-ai-correction.js", "ai-design-chat-ui.js", "ai-color-extract-ui.js"];
 const runtimeFiles = [
   "code.js",
+  "piger-selection-preview.js",
   "psd-import-text-fix.js",
   "psd-export-boundary.js",
   "psd-shape-layer-export.js",

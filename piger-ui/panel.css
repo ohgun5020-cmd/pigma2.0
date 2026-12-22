@@ -1,0 +1,787 @@
+/* PIGER B – plugin viewport 270 × 560. Figma supplies the title bar. */
+html[data-piger-ui="b"] {
+  color-scheme: light;
+  --pb-bg:#fff; --pb-paper:#fff; --pb-text:#171c1b; --pb-sub:#5c6667; --pb-line:#e1e6e4;
+  --pb-card:#f3f6f5; --pb-tray:#edf1ef; --pb-on:#fff; --pb-pick:#daffe7; --pb-off:#a0aaa8;
+  --pb-accent:#00d348; --pb-go:#38f879; --pb-on-go:#081f13; --pb-code:#00673b;
+  --pb-disabled:#e8eceb; --pb-disabled-text:#69716f; --pb-warn:#8c5209; --pb-warn-bg:#fff2d9;
+  --pb-err:#b42336; --pb-err-bg:#ffe9ec; --pb-scrim:rgb(16 35 27 / 42%);
+  --pb-type: Pretendard, "Pretendard Variable", Inter, "Noto Sans KR", "Malgun Gothic", "Yu Gothic UI", "Microsoft Yahei UI", sans-serif;
+  --bg:var(--pb-bg); --text:var(--pb-text); --surface:var(--pb-card); --surface-strong:var(--pb-paper);
+  --surface-muted:var(--pb-tray); --border:var(--pb-line); --border-strong:var(--pb-off);
+  --text-muted:var(--pb-sub); --text-faint:var(--pb-sub);
+  --accent:var(--pb-code); --accent-bright:var(--pb-go); --accent-bright-hover:#25e769;
+  --accent-soft:var(--pb-pick); --accent-softer:var(--pb-pick);
+  --warning:var(--pb-warn); --warning-soft:var(--pb-warn-bg);
+  --error:var(--pb-err); --error-soft:var(--pb-err-bg); --success:var(--pb-code);
+  --shadow:none; --shadow-soft:none; --psd-usage-bar-height:40px;
+}
+html[data-piger-ui="b"][data-screen-theme="black"],
+html[data-piger-ui="b"].figma-dark:not([data-screen-theme="white"]) {
+  color-scheme:dark;
+  --pb-bg:#1b1d21; --pb-paper:#23262b; --pb-text:#f5f7f8; --pb-sub:#b2b8c3; --pb-line:#393d45;
+  --pb-card:#292c32; --pb-tray:#111215; --pb-on:#3b4049; --pb-pick:#193c2a; --pb-off:#545c67;
+  --pb-code:#4bf28a; --pb-disabled:#33373e; --pb-disabled-text:#a7aeb8;
+  --pb-warn:#ffd28a; --pb-warn-bg:#44351e; --pb-err:#ffa6af; --pb-err-bg:#452830;
+  --pb-scrim:rgb(5 8 10 / 64%);
+}
+html[data-piger-ui] body, html[data-piger-ui] .app {
+  margin:0; color:var(--pb-text); background:var(--pb-bg); font:500 12px/1.45 var(--pb-type);
+  letter-spacing:-.015em; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+html[data-piger-ui] * {box-sizing:border-box; min-width:0; scrollbar-width:thin; scrollbar-color:var(--pb-off) transparent}
+html[data-piger-ui] :is(button, input, select, textarea) {font-family:var(--pb-type);letter-spacing:inherit}
+html[data-piger-ui] :is(button, summary, label:has(input[type=radio]), a) {cursor:pointer}
+html[data-piger-ui] :is(button:disabled, input:disabled, select:disabled) {cursor:default}
+html[data-piger-ui] :focus-visible {outline:2px solid var(--pb-code)!important;outline-offset:2px}
+html[data-piger-ui] :is(.view, .modal-card)::-webkit-scrollbar {width:3px;height:3px}
+html[data-piger-ui] ::selection {color:var(--pb-text);background:var(--pb-pick)}
+html[data-piger-ui] .app {max-width:none; width:100%; height:100vh; min-height:0; padding:0; gap:0}
+html[data-piger-ui] .app .topbar {height:54px;flex:0 0 54px;background:var(--pb-bg);border:0;border-bottom:1px solid var(--pb-line);padding:0 9px;box-shadow:none}
+html[data-piger-ui] .app .tabs {width:100%;height:54px;display:flex;gap:0;align-items:stretch;padding:0;margin:0;border:0;overflow:visible;background:none}
+html[data-piger-ui] [data-pb-label] {font-size:0!important;line-height:0!important;letter-spacing:0!important}
+html[data-piger-ui] [data-pb-label]::after {content:attr(data-pb-label);font-size:var(--pb-size,11px);font-weight:inherit;letter-spacing:-.015em;line-height:1.35;color:inherit}
+html[data-piger-ui] .app .tabs .tab {
+  display:flex;flex:1 1 25%;align-items:center;justify-content:center;flex-direction:column;gap:3px;
+  min-width:0;height:54px;padding:1px 0 4px;overflow:visible;position:relative;color:var(--pb-sub);
+  font-weight:500; border:0;border-radius:0;background:none;box-shadow:none;opacity:1;
+}
+html[data-piger-ui] .app .tabs .tab[aria-selected=true] {
+  font-weight:700;color:var(--pb-accent)!important;
+  background:linear-gradient(var(--pb-accent),var(--pb-accent)) bottom center / 43px 2px no-repeat!important;
+}
+html[data-piger-ui] .app .tabs .tab::after {
+  content:attr(data-pb-label);display:block;position:static;inset:auto;transform:none;height:auto;
+  margin:0; width:auto; max-width:100%; background:none; border:0; border-radius:0;
+  font-size:10.8px;line-height:14px;letter-spacing:-.02em;color:inherit;white-space:nowrap;
+}
+html[data-piger-ui] .app .tabs .tab::before, .pb-icon,
+html[data-piger-ui] :is(.pb-layer-opts .pb-pickmark,.pb-theme-indicator) .pb-icon,
+html[data-piger-ui] .app :is(#exportButton, #importActionButton)::before,
+html[data-piger-ui] .app #viewAi details[data-pb-group] > summary::before,
+html[data-piger-ui] .app #viewAi .ai-correction-action-pin::before,
+html[data-piger-ui] .app #viewAi [style*="--pb-icon"] .ai-correction-action-icon::before {
+  content:""; display:block; flex:none; position:static; width:16px; height:16px; margin:0;
+  background-color:currentColor; background-image:none; border:0; transform:none;
+  mask:var(--pb-icon) center / auto no-repeat; -webkit-mask:var(--pb-icon) center / auto no-repeat;
+}
+html[data-piger-ui] .app .tabs .tab:hover {color:var(--pb-text)}
+html[data-piger-ui] .app .views {flex:1 1 auto;min-height:0;width:100%;padding:0;overflow:hidden;background:var(--pb-bg)}
+html[data-piger-ui] .app .views > .view.is-active:not([hidden]) {
+  display:block!important;flex:1; min-height:0; width:100%; height:100%;padding:0 !important;
+  overflow-y:auto;overflow-x:hidden;scrollbar-gutter:auto; overscroll-behavior:contain; background:var(--pb-bg);
+}
+html[data-piger-ui] .app .view > .stack {
+  display:flex;flex-direction:column; gap:0; width:100%; max-width:500px; padding:16px;
+  margin:0 auto;min-height:100%;height:auto;align-items:stretch;overflow:visible
+}
+html[data-piger-ui] .app .stack > * {flex:none;min-width:0}
+html[data-piger-ui] .app :is(.panel,.surface-card,.meta-fold,.option-block,.setting-row,.choice,.theme-choice) {
+  background:transparent;box-shadow:none;border:0;color:var(--pb-text);border-radius:0;min-width:0;
+}
+html[data-piger-ui] .app :is(.panel,.meta-fold,.option-block,.choice) {padding:0;margin:0}
+html[data-piger-ui] .app .panel {overflow:visible;gap:0}
+html[data-piger-ui] .app summary {list-style:none;min-width:0}
+html[data-piger-ui] details > summary::-webkit-details-marker {display:none}
+html[data-piger-ui] .app :is(.button-primary, .button-secondary, .download-link) {
+  min-width:0;min-height:35px;height:auto;max-width:100%;padding:8px 10px;border:0;
+  border-radius:8px;line-height:1.35;font-size:11.8px;font-weight:650;box-shadow:none;
+  white-space:normal;overflow-wrap:anywhere;text-align:center; text-overflow:clip;
+  background:var(--pb-card); color:var(--pb-text);transition:background .12s;
+}
+html[data-piger-ui] .app :is(.button-primary, .download-link.ready) {background:var(--pb-go);color:var(--pb-on-go)}
+html[data-piger-ui] .app :is(.button-primary:not(:disabled):hover,.download-link.ready:hover) {background:var(--accent-bright-hover);color:var(--pb-on-go)}
+html[data-piger-ui] .app .button-secondary:not(:disabled):hover {color:var(--pb-code);background:var(--pb-pick)}
+html[data-piger-ui] .app :is(.button-primary:disabled,.button-secondary:disabled,.download-link.disabled) {
+  opacity:1;color:var(--pb-disabled-text);background:var(--pb-disabled);box-shadow:none
+}
+html[data-piger-ui] .app .pb-kicker {
+  color:var(--pb-sub);font-size:11px; line-height:16px;font-weight:650;letter-spacing:-.01em;margin:0;
+}
+html[data-piger-ui] .app #viewMain > .stack {padding-bottom:14px}
+html[data-piger-ui] .app .pb-selection > :is(.panel-head,.selection-copy),
+html[data-piger-ui] .app .selection-overview-fold > summary > :not(.pb-selection-card),
+html[data-piger-ui] .app :is(.selection-overview-fold,.pb-menu-summary) > summary::before,
+html[data-piger-ui] .app .selection-overview-fold > summary::after,
+html[data-piger-ui] .app .pb-menu-summary > :not(.pb-menu),
+html[data-piger-ui] .app .pb-menu-summary::before,html[data-piger-ui] .app .pb-menu-summary::after,
+html[data-piger-ui] .app .pb-run > .action-head {display:none!important}
+html[data-piger-ui] .app .pb-selection {display:block}
+html[data-piger-ui] .app .selection-overview-fold,html[data-piger-ui] .app .selection-overview-fold > summary {
+  width:100%;margin:0;padding:0;min-height:0;box-shadow:none;border:0;background:none
+}
+html[data-piger-ui] .app .selection-overview-fold > summary {display:block}
+.pb-selection-card,html[data-piger-ui] .app #viewImport .import-file-picker {
+  display:flex;align-items:center;gap:12px;width:100%;min-height:74px;
+  padding:10px 11px 10px 10px; background:var(--pb-card);border-radius:10px;border:0;box-shadow:none;
+}
+html[data-piger-ui] .app .pb-selection-card:hover {background:var(--pb-tray)}
+.pb-file-copy {display:flex; flex:1; flex-direction:column;gap:3px;min-width:0;text-align:left}
+.pb-thumbnail {
+  display:grid;place-items:center;width:43px; height:54px; flex:none; background:var(--pb-pick);
+  color:var(--pb-code);border-radius:6px;overflow:hidden
+}
+.pb-thumbnail.pb-multiple {height:43px}
+.pb-thumbnail .pb-icon {width:24px;height:24px}
+.pb-thumbnail:has(img:not([hidden])) {border-radius:0;background:transparent}
+.pb-thumbnail-image {height:54px;width:43px;object-fit:contain;display:block}
+html[data-piger-ui] .pb-name,html[data-piger-ui] .pb-description {
+  display:block; text-overflow:ellipsis; overflow:hidden;white-space:nowrap;
+  color:var(--pb-text);font-size:13.3px;line-height:18px;font-weight:700;
+}
+html[data-piger-ui] .pb-description {font-size:10.6px;color:var(--pb-sub);font-weight:450;line-height:15px}
+.pb-check {width:19px;height:19px;color:var(--pb-accent);margin-left:auto}
+.pb-empty {display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;min-height:137px;padding:8px 3px}
+.pb-round {width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--pb-card);color:var(--pb-sub)}
+.pb-round .pb-icon {width:23px;height:23px}
+.pb-empty-heading {font-weight:700;font-size:15px;letter-spacing:-.025em}
+.pb-empty-note {max-width:215px;color:var(--pb-sub);font-size:11.2px;line-height:1.48;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.pb-statline {display:flex;align-items:center;min-height:64px}
+.pb-stat {width:33.333%;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--pb-sub)}
+.pb-stat + .pb-stat::before {content:"";position:absolute;top:5px;left:0;width:1px;height:29px;background:var(--pb-line)}
+.pb-figure {font:700 17px/22px Inter,var(--pb-type);font-variant-numeric:tabular-nums;color:var(--pb-text);letter-spacing:-.025em}
+.pb-caption {font-size:10.2px;line-height:14px;letter-spacing:-.035em;text-align:center}
+.pb-prefs {border-block:1px solid var(--pb-line);padding:14px 0 8px;flex:none}
+.pb-segment,html[data-piger-ui] #viewImport .pb-placement {
+  display:flex; align-items:stretch; width:100%; padding:3px;gap:0;border-radius:8px;
+  min-height:32px; background:var(--pb-tray);margin:8px 0 0;
+}
+html[data-piger-ui] .pb-seg,html[data-piger-ui] #viewImport .pb-placement label {
+  display:flex; align-items:center;justify-content:center;position:relative;flex:1 1 0;
+  min-width:0;min-height:26px;padding:3px 1px;color:var(--pb-sub);background:transparent;border:0;
+  border-radius:6px; font-size:10.6px; line-height:14px;text-align:center;white-space:normal;
+  font-weight:500;letter-spacing:-.025em;box-shadow:none
+}
+html[data-piger-ui] .pb-seg[aria-checked=true],html[data-piger-ui] #viewImport .pb-placement label:has(input:checked) {
+  color:var(--pb-text);background:var(--pb-on);font-weight:700
+}
+.pb-toggles {padding-top:11px}
+html[data-piger-ui] .app .pb-toggle {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
+  width:100%;height:auto;min-height:38px;padding:3px 0;border:0;border-radius:0;
+  background:transparent;color:var(--pb-text);font-size:11.7px;line-height:16px; font-weight:500;
+}
+.pb-switch {display:block;position:relative;flex:none;width:27px;height:16px;border-radius:9px;background:var(--pb-off)}
+.pb-switch:before {content:"";display:block;position:absolute;width:12px;height:12px;left:2px;top:2px;border-radius:50%;background:#fff}
+[aria-checked=true] .pb-switch {background:var(--pb-go)}
+[aria-checked=true] .pb-switch:before {left:13px;background:var(--pb-on-go)}
+html[data-piger-ui] .app .pb-toggle:not(:disabled):hover .pb-copy {color:var(--pb-code)}
+html[data-piger-ui] .app .pb-menu-summary {display:block;min-height:0;padding:0;margin:0;border:0}
+html[data-piger-ui] .app .pb-menu {
+  display:flex;align-items:center;width:100%;gap:8px;min-height:39px;
+  color:var(--pb-text);font-weight:500;font-size:11.9px;letter-spacing:-.02em;
+  line-height:1.4;text-decoration:none;padding:2px 0;margin:0;
+}
+html[data-piger-ui] .app .pb-menu:hover .pb-menu-title {color:var(--pb-code)}
+.pb-menu .pb-icon {color:var(--pb-sub);width:15px;height:16px}
+.pb-menu-title {flex:1}
+.pb-menu .pb-arrow {margin-left:auto}
+html[data-piger-ui] .app :is(.pb-run,.pb-import-run) {display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:10px}
+html[data-piger-ui] .app .action-row {display:flex;padding:0;margin:0;width:100%;gap:0}
+html[data-piger-ui] .app :is(#exportButton, #importActionButton) {
+  display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;
+  margin:0;padding:10px;gap:9px; font-size:12.5px;font-weight:700;--pb-size:12.5px;line-height:18px;
+}
+html[data-piger-ui] .app #exportButton[aria-busy=true]:before {display:none}
+html[data-piger-ui] .app #exportButton[aria-busy=true]:not(:disabled) {background:var(--pb-err-bg); color:var(--pb-err)}
+html[data-piger-ui] .app .button-content {gap:6px}
+html[data-piger-ui] .app #viewMain .pb-run .status-row {display:none}
+html[data-piger-ui] .app #viewMain .pb-run:is(.pb-running,.pb-failed) .status-row {display:block!important;order:-1;padding:8px;border-radius:8px;background:var(--pb-card)}
+html[data-piger-ui] .app #viewMain .pb-run .status-line {display:block;min-width:0}
+html[data-piger-ui] .app #viewMain .pb-run .status-chip {display:none}
+html[data-piger-ui] .app #viewMain .pb-run .status-copy {color:var(--pb-sub);font-size:11px;white-space:normal;overflow-wrap:anywhere;line-clamp:none;-webkit-line-clamp:unset}
+html[data-piger-ui] .app #viewMain .pb-run.pb-failed .status-copy {color:var(--pb-err)}
+html[data-piger-ui] .app #viewMain .stack.pb-running :is(.pb-prefs,.main-export-defaults) {display:none!important}
+html[data-piger-ui] .app #viewMain .pb-run.pb-running:has(.pb-progress:not([hidden])) .status-row {display:none!important}
+.pb-progress {order:-2;margin-bottom:4px;background:var(--pb-card);border-radius:9px;padding:12px}
+.pb-progress-title {display:block;font-weight:650;color:var(--pb-text);font-size:12px;margin-bottom:8px}
+.pb-progress-copy span:last-child {flex:none;font-variant-numeric:tabular-nums}
+.pb-progress progress::-webkit-progress-bar {background:var(--pb-line);border-radius:6px}
+.pb-progress progress::-webkit-progress-value {background:var(--pb-accent);border-radius:6px}
+
+.pb-progress-copy {display:flex;gap:8px;justify-content:space-between;color:var(--pb-sub);font-size:11px}
+.pb-progress-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb-progress progress {display:block;width:100%;height:5px;margin-top:8px;accent-color:var(--pb-accent);appearance:none;border:0}
+html[data-piger-ui] .app .main-download-panel:not([hidden]) {display:block;order:4;padding-top:12px}
+html[data-piger-ui] .app #psdUsageBar:not([hidden]) {
+  --psd-usage-text:var(--pb-text); --psd-usage-muted:var(--pb-sub);
+  position:static;display:block;flex:none;background:var(--pb-bg);padding:5px 16px;
+  min-height:40px;border-top:1px solid var(--pb-line);box-shadow:none;
+}
+html[data-piger-ui] .app #psdUsageBar :is(.psd-usage-current,.psd-usage-copy,.psd-usage-count) {min-width:0;gap:2px;max-width:100%}
+html[data-piger-ui] .app #psdUsageBar .psd-usage-current {grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
+html[data-piger-ui] .app #psdUsageBar :is(.psd-usage-cycle,.psd-usage-eyebrow,.psd-usage-title) {color:var(--pb-sub);font-size:9.5px;line-height:13px}
+html[data-piger-ui] .app #psdUsageBar .psd-usage-remaining {color:var(--pb-code);font-size:12px;font-weight:650;line-height:15px;white-space:normal;overflow-wrap:anywhere}
+html[data-piger-ui] .app .pb-subpage > :not(.main-export-defaults,.pb-active-panel) {display:none!important}
+html[data-piger-ui] .app .pb-subpage .pb-menu {font-size:14px;font-weight:700;margin-bottom:12px}
+.pb-subpage .pb-menu .pb-icon:first-child:not(.pb-arrow),.pb-subpage .pb-plan-name {display:none}
+.pb-subpage .pb-menu .pb-arrow {order:-1;margin:0;transform:rotate(180deg);color:var(--pb-text)}
+html[data-piger-ui] .app .pb-settings-apply {width:100%;margin-top:14px}
+
+/* Import – keep the native picker and the real form controls accessible. */
+html[data-piger-ui] #viewImport :is(.pb-file .action-head,#importOptions > summary,.choice-tag,.choice-row strong),
+html[data-piger-ui] #settingsScreenPanel :is(summary,.pb-theme-row>.setting-label,.theme-choice-card) {display:none}
+html[data-piger-ui] .app :is(.pb-layer,.pb-placement,.pb-theme) :is(input[type=radio],.choice-row) {
+  position:absolute;top:0;left:0;width:1px;height:1px;margin:0;opacity:0;clip-path:inset(50%);pointer-events:none
+}
+html[data-piger-ui] .app :is(.pb-layer,.pb-placement label,.pb-theme,.import-file-setting):has(input:focus-visible) {
+  outline:2px solid var(--pb-code);outline-offset:2px
+}
+html[data-piger-ui] #viewImport .pb-file :is(.setting-list,.import-file-setting) {
+  margin:0;padding:0;gap:0;display:block;position:relative;width:100%
+}
+html[data-piger-ui] #viewImport .import-file-picker {
+  display:flex;align-items:center;gap:12px;background:var(--pb-card);padding:10px;border:0;
+  min-height:74px;width:100%;border-radius:10px;cursor:pointer
+}
+html[data-piger-ui] #viewImport .import-file-picker:hover {background:var(--pb-tray)}
+html[data-piger-ui] #viewImport #importFilePickerButton {
+  display:grid;place-items:center;background:var(--pb-bg);color:var(--pb-text);
+  border:0;width:auto;padding:4px 7px;min-height:24px;height:auto;min-width:42px;
+  border-radius:6px;flex:none;order:1;font-weight:650;--pb-size:10.5px;box-shadow:none
+}
+.pb-file-copy {display:flex; flex:1;flex-direction:column;gap:4px;color:var(--pb-text);text-align:left}
+html[data-piger-ui] #viewImport #importFilePickerName {
+  color:var(--pb-text);font-weight:700;--pb-size:13.5px;display:block;margin:0;
+  max-width:100%;min-width:0;text-align:left;white-space:normal
+}
+html[data-piger-ui] #viewImport #importFilePickerName::after {
+  display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis
+}
+html[data-piger-ui] #viewImport .pb-no-file #importFilePickerName::after {white-space:normal}
+html[data-piger-ui] #viewImport .pb-no-file #importFilePickerButton {background:var(--pb-pick);color:var(--pb-code)}
+.pb-description:empty {display:none}
+.pb-extensions {display:block;color:var(--pb-sub);font-size:10px;line-height:14px;text-align:center;padding:12px 0 17px;border-bottom:1px solid var(--pb-line)}
+html[data-piger-ui] #viewImport #importOptions .option-stack {
+  display:flex;flex-direction:column;gap:0;margin:0;padding:16px 0 0
+}
+html[data-piger-ui] #viewImport #importOptions .option-title {
+  font-weight:650;color:var(--pb-sub);margin:0 0 4px;padding:0;--pb-size:11px;text-align:left;
+}
+html[data-piger-ui] #viewImport .pb-layer-opts {display:flex;flex-direction:column;align-items:stretch;gap:9px}
+html[data-piger-ui] #viewImport .pb-layer {
+  display:flex;align-items:center;gap:10px;position:relative;padding:7px 12px;
+  background:var(--pb-card);border:none;border-radius:10px;min-height:49px;color:var(--pb-sub);
+}
+html[data-piger-ui] #viewImport .pb-layer:hover {background:var(--pb-tray)}
+html[data-piger-ui] #viewImport .pb-layer:has(:checked) {color:var(--pb-accent);background:var(--pb-pick)}
+html[data-piger-ui] #viewImport .pb-layer:has(:disabled) {cursor:default;opacity:.62}
+html[data-piger-ui] #viewImport .pb-layer .choice-hint {display:none}
+.pb-layer-title {color:var(--pb-text);font-size:12px;line-height:16px;font-weight:650}
+.pb-layer .pb-file-copy {gap:3px}
+.pb-layer .pb-description {color:var(--pb-sub);font-weight:500;font-size:10.4px;line-height:14px;overflow-wrap:anywhere}
+.pb-pickmark {display:grid;place-items:center;flex:none;width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--pb-off);color:transparent}
+.pb-layer:has(:checked) .pb-pickmark {background:var(--pb-go);color:var(--pb-on-go);box-shadow:none}
+html[data-piger-ui] :is(.pb-pickmark,.pb-theme-indicator) .pb-icon {width:10px;height:10px}
+html[data-piger-ui] #viewImport #importOptions .pb-placement {position:relative;margin-top:52px;min-height:35px}
+html[data-piger-ui] #viewImport #importOptions .pb-placement .option-title {position:absolute;top:-28px;left:0;right:0}
+html[data-piger-ui] #viewImport #importOptions .pb-placement label {
+  display:flex;align-items:center;justify-content:center;position:relative;flex:1 1 50%;
+  color:var(--pb-sub);text-align:center;min-height:29px;padding:4px 3px;font-size:10.6px;
+  border:0;box-shadow:none;border-radius:6px;line-height:1.25;overflow-wrap:anywhere
+}
+html[data-piger-ui] #viewImport #importOptions .pb-placement label:has(:checked) {
+  background:var(--pb-on);font-weight:650;color:var(--pb-text)
+}
+html[data-piger-ui] #viewImport .pb-import-run {gap:12px;padding-top:12px}
+html[data-piger-ui] #viewImport .pb-footnote {
+  text-align:center;display:block;min-height:26px;font-size:10.4px;line-height:15px;color:var(--pb-sub);
+}
+html[data-piger-ui] #viewImport .pb-warning {color:var(--pb-warn)}
+html[data-piger-ui] #viewImport #importDispatcherStatus:not([hidden]) {
+  display:block;padding:8px 10px;line-height:1.45;margin:0;color:var(--pb-text);background:var(--pb-card);
+  border-radius:8px;white-space:normal;overflow-wrap:anywhere;font-size:11px
+}
+
+/* Edit – the search box filters existing groups and never creates commands. */
+html[data-piger-ui] #viewAi .ai-correction-actions {
+  display:flex; flex-direction:column; width:100%;gap:0; padding:0; margin:0;align-items:stretch
+}
+html[data-piger-ui] #viewAi .pb-search {
+  display:flex;align-items:center;gap:8px;min-height:34px;padding:0 10px;border-radius:7px;
+  background:var(--pb-card);color:var(--pb-sub);width:100%;margin-bottom:20px
+}
+html[data-piger-ui] #viewAi .pb-search:focus-within {box-shadow:0 0 0 1px var(--pb-accent)}
+html[data-piger-ui] #viewAi .pb-query {
+  appearance:none;display:block;flex:1;outline:none!important;min-height:34px;font-size:11.5px;color:var(--pb-text);
+  background:transparent;box-shadow:none;padding:0;margin:0;border:0
+}
+.pb-query::placeholder {color:var(--pb-sub)}
+.pb-query::-webkit-search-cancel-button {appearance:none}
+html[data-piger-ui] #viewAi .pb-reset {background:none;display:grid;place-items:center;border:0;color:var(--pb-sub);width:26px;height:26px;padding:0}
+html[data-piger-ui] #viewAi .ai-correction-group[data-pb-group] {
+  margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;
+  --pb-group-ink:#2176f3
+}
+html[data-piger-ui] #viewAi .ai-correction-group[data-pb-group="1"] {--pb-group-ink:#0c916e}
+html[data-piger-ui] #viewAi .ai-correction-group[data-pb-group="2"] {--pb-group-ink:#a55a00}
+html[data-piger-ui] #viewAi .ai-correction-group[data-pb-group="3"] {--pb-group-ink:#8952e5}
+html[data-piger-ui] #viewAi .ai-correction-group[data-pb-group="4"] {--pb-group-ink:#d82965}
+html[data-piger-ui] #viewAi .ai-correction-group[data-pb-group="5"] {--pb-group-ink:#8b55bc}
+html[data-piger-ui] #viewAi .ai-correction-group[data-pb-group="6"] {--pb-group-ink:#0d9488}
+html[data-piger-ui] #viewAi details[data-pb-group] > summary {
+  width:100%;display:flex;align-items:center;gap:7px;margin:0;padding:0;min-height:41px;list-style:none;
+  border:0;background:none;position:relative;box-shadow:none;border-radius:6px;
+}
+html[data-piger-ui] #viewAi details[data-pb-group] > summary::before {color:var(--pb-group-ink)}
+html[data-piger-ui] #viewAi details[data-pb-group] > summary::after {
+  content:"";position:static;display:block;margin:0 0 0 auto;width:16px;height:16px;border:0;
+  mask:var(--pb-i-ChevronDown) center / auto no-repeat; background:var(--pb-sub);transform:none; flex:none;
+}
+html[data-piger-ui] #viewAi details[data-pb-group][open] > summary::after {transform:scaleY(-1)}
+html[data-piger-ui] #viewAi :is(.ai-correction-group-line,.ai-correction-shortcuts-line) {display:none}
+html[data-piger-ui] #viewAi .ai-correction-group-title {
+  display:block;--pb-size:11.7px;flex:1;margin:0;line-height:1.4;white-space:normal;
+  color:var(--pb-text);font-weight:550;text-align:left;text-transform:none;
+}
+html[data-piger-ui] #viewAi :is(.ai-correction-group-heading:hover,.ai-correction-group[open]) .ai-correction-group-title {font-weight:700;color:var(--pb-code)}
+html[data-piger-ui] #viewAi .ai-correction-shortcuts:not([hidden]) {background:none;margin:0 0 16px;padding:0 0 16px;border:0;border-bottom:1px solid var(--pb-line);border-radius:0}
+html[data-piger-ui] #viewAi .ai-correction-shortcuts-heading {display:block;margin:0 0 12px;padding:0;border:0}
+html[data-piger-ui] #viewAi .ai-correction-shortcuts-title {--pb-size:11px;margin:0;color:var(--pb-sub);font-weight:650}
+html[data-piger-ui] #viewAi .pb-all {margin:0 0 12px}
+html[data-piger-ui] #viewAi :is(.ai-correction-group-actions,.ai-correction-shortcuts-actions) {
+  display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:4px;align-items:stretch;padding:0;margin:0
+}
+html[data-piger-ui] #viewAi .ai-correction-group-actions {padding:1px 0 11px}
+html[data-piger-ui] #viewAi .ai-correction-action-shell {
+  align-items:center;position:relative;width:100%;min-width:0;margin:0;padding:0;
+  border:0;border-radius:7px;box-shadow:none;background:var(--pb-card)
+}
+html[data-piger-ui] #viewAi :is(.ai-correction-action,.ai-correction-shortcuts-actions [data-shortcut-for]) {
+  display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:36px;height:auto;
+  gap:10px;padding:8px 34px 8px 9px;margin:0;box-shadow:none;border:0;border-radius:7px;
+  color:var(--pb-text);background:none;overflow:visible;text-align:left;line-height:1.4;font-weight:570;
+}
+html[data-piger-ui] #viewAi :is(.ai-correction-action,.ai-correction-shortcuts-actions [data-shortcut-for]):hover:not(:disabled) {color:var(--pb-text);background:var(--pb-pick)}
+html[data-piger-ui] #viewAi .ai-correction-action-title {white-space:normal;max-width:100%;overflow-wrap:anywhere;line-height:1.35;--pb-size:11.4px;font-weight:inherit;font-size:11.4px;text-align:left}
+html[data-piger-ui] #viewAi .ai-correction-action-icon {width:16px;height:16px;display:grid;place-items:center;flex:none;color:var(--pb-sub);background:none}
+html[data-piger-ui] #viewAi [style*="--pb-icon"] :is(.ai-correction-action-icon svg,.ai-correction-action-icon img),
+html[data-piger-ui] #viewAi .ai-correction-action-pin > svg {display:none}
+html[data-piger-ui] #viewAi .ai-correction-action-pin {
+  position:absolute;top:50%;right:3px;transform:translateY(-50%);width:30px;height:30px;
+  background:transparent;border:0;box-shadow:none;border-radius:6px;place-items:center;opacity:1;
+  color:var(--pb-sub);margin:0;padding:0
+}
+html[data-piger-ui] #viewAi .ai-correction-action-pin[aria-pressed=true],
+html[data-piger-ui] #viewAi .ai-correction-action-pin:hover {background:var(--pb-pick);color:var(--pb-code)}
+html[data-piger-ui] #viewAi .ai-correction-shortcuts-actions [data-shortcut-for]::after {
+  content:"";display:block;position:absolute;right:9px;width:14px;height:14px;background:var(--pb-sub);
+  mask:var(--pb-i-ArrowUpRight) center / auto no-repeat
+}
+html[data-piger-ui] #viewAi .ai-correction-shortcuts-actions [data-shortcut-for] {position:relative}
+html[data-piger-ui] #viewAi [data-plan-locked=true] {color:var(--pb-sub)}
+html[data-piger-ui] #viewAi .pb-searching .ai-correction-shortcuts {display:none}
+#viewAi .pb-empty {display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:45px 8px;color:var(--pb-text)}
+#viewAi .pb-round {display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--pb-code);background:var(--pb-pick)}
+
+html[data-piger-ui] #viewImport .pb-layer .pb-description {white-space:normal;overflow-wrap:anywhere}
+html[data-piger-ui] #settingsScreenPanel .setting-list {display:flex;flex-direction:column;gap:8px;padding:12px 0 6px;margin:0;border-bottom:1px solid var(--pb-line)}
+html[data-piger-ui] #settingsScreenPanel .setting-row {margin:0;padding:0;gap:0}
+html[data-piger-ui] #settingsScreenPanel .pb-theme-row {display:block}
+html[data-piger-ui] #settingsScreenPanel .theme-choice-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+html[data-piger-ui] #settingsScreenPanel .pb-theme {
+  position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;
+  min-height:63px;padding:8px 3px;border:0;border-radius:9px;box-shadow:none;background:var(--pb-card);
+  font-size:10.6px;line-height:1.35;color:var(--pb-sub);font-weight:500;overflow-wrap:anywhere;
+}
+html[data-piger-ui] #settingsScreenPanel .pb-theme:hover {background:var(--pb-tray)}
+html[data-piger-ui] #settingsScreenPanel .pb-theme.pb-chosen {background:var(--pb-pick);color:var(--pb-text);font-weight:700}
+html[data-piger-ui] #settingsScreenPanel .pb-theme > .pb-icon {width:20px;height:20px}
+html[data-piger-ui] #settingsScreenPanel .pb-theme.pb-chosen > .pb-icon {color:var(--pb-accent)}
+.pb-theme-indicator {display:none}
+.pb-chosen .pb-theme-indicator {
+  position:absolute;right:5px;top:5px;display:grid;place-items:center;border-radius:50%;
+  background:var(--pb-go);color:var(--pb-on-go);width:13px;height:13px
+}
+html[data-piger-ui] #settingsScreenPanel .pb-language {display:flex;align-items:center;gap:6px;min-height:41px;cursor:pointer}
+html[data-piger-ui] #settingsScreenPanel .pb-language .setting-label {margin:0;flex:1;color:var(--pb-text);--pb-size:11.6px;font-weight:500}
+html[data-piger-ui] #settingsScreenPanel .pb-language .pb-icon {order:-1;color:var(--pb-sub)}
+html[data-piger-ui] #settingsScreenPanel .pb-language::after {
+  content:"";width:14px;height:16px;background:var(--pb-sub);mask:var(--pb-i-ChevronDown) center / auto no-repeat;
+  margin-left:-20px;pointer-events:none
+}
+html[data-piger-ui] #settingsScreenPanel #uiLanguageSelect {
+  max-width:62%;width:auto;appearance:none;height:36px;text-align:right;text-align-last:right;cursor:pointer;
+  margin:0;padding:3px 16px 3px 0;font-size:11px;color:var(--pb-sub);box-shadow:none;
+  background:transparent;border:0;border-radius:0;font-weight:500
+}
+html[data-piger-ui] #uiLanguageSelect option {background:var(--pb-paper);color:var(--pb-text)}
+html[data-piger-ui] #viewSettings .pb-setting-heading {padding:16px 0 7px}
+html[data-piger-ui] #viewSettings .settings-subpanel {margin:0;padding:0}
+html[data-piger-ui] #viewSettings .stack:not(.pb-subpage) .pb-menu {
+  border:0;min-height:40px;padding:0;gap:7px;text-decoration:none;color:var(--pb-text);
+}
+html[data-piger-ui] #viewSettings .pb-plan-name {font-size:10.8px;color:var(--pb-code);font-weight:550;margin-right:-4px}
+html[data-piger-ui] #viewSettings .stack .settings-subpanel+.pb-setting-heading {border-top:1px solid var(--pb-line);margin-top:10px}
+html[data-piger-ui] #viewSettings .settings-about {
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  gap:6px;margin:auto 0 0;padding:14px 0 0;background:transparent;border:0;
+  color:var(--pb-sub);font-size:10.5px;font-weight:500;text-align:center
+}
+html[data-piger-ui] #viewSettings :is(.settings-about-main,.settings-about-links) {display:flex;align-items:center;gap:6px;margin:0;padding:0}
+html[data-piger-ui] #viewSettings .settings-about-main strong {
+  display:block;font-size:0;height:14px;width:58px;background:var(--pb-text);mask:var(--pb-i-Wordmark) center / auto no-repeat
+}
+html[data-piger-ui] #viewSettings :is(.settings-about-links a,#pigerCurrentVersion,#pigerVersionStatus) {font-size:10px;line-height:14px;--pb-size:10px;color:var(--pb-sub)}
+html[data-piger-ui] #viewSettings .settings-about-links a:hover {color:var(--pb-code)}
+html[data-piger-ui] #viewSettings #settingsScreenDebugRow {padding:4px 0 8px}
+html[data-piger-ui] #viewSettings #settingsScreenDebugRow .setting-hint {font-size:10.6px;line-height:1.4}
+html[data-piger-ui] #viewSettings #settingsScreenDebugRow .setting-label {display:none}
+
+/* Compact panel spacing replaces the 2.9.6 dividers and grid gaps. */
+html[data-piger-ui] .app .tabs .tab {text-decoration:none!important}
+html[data-piger-ui] .app .tabs .tab:not([aria-selected=true]) {color:var(--pb-sub);background:none}
+html[data-piger-ui] .app :is(#viewMain,#viewImport,#viewSettings) .stack > .panel:not([hidden]) ~ .panel:not([hidden])::before {content:none}
+html[data-piger-ui] .app #viewMain .stack > .panel.pb-run:not([hidden]) {
+  order:3;margin-top:auto;padding:10px 0 0;min-height:0;border:0;
+}
+html[data-piger-ui] .app #viewMain .stack > details.panel.collapsible.main-export-defaults:not([hidden]),
+html[data-piger-ui] .app #viewImport .stack > #importOptions:not([hidden]),
+html[data-piger-ui] .app #viewSettings .stack > .settings-subpanel.panel:not([hidden]),
+html[data-piger-ui] .app #viewMain .selection-overview-fold {
+  margin:0;padding:0;display:block;border:0;min-height:0;gap:0
+}
+html[data-piger-ui] .app :is(#viewMain,#viewSettings) .stack > .panel.collapsible:not([hidden]) > summary.pb-menu-summary {
+  display:block;height:auto;min-height:0;padding:0;margin:0;box-shadow:none
+}
+html[data-piger-ui] .app #settingsScreenPanel > summary {display:none}
+html[data-piger-ui] .app .stack #settingsScreenPanel + .pb-setting-heading {margin-top:0;border-top:0}
+html[data-piger-ui] #viewMain .stack {padding-bottom:13px}
+html[data-piger-ui] .app #viewImport #importDispatcherStatus:not([hidden]) {order:-1;margin:0!important;color:var(--pb-text)!important;font-size:11px!important}
+html[data-piger-ui] .app #viewImport .pb-import-run {padding-top:12px;gap:12px}
+html[data-piger-ui] #viewImport .pb-no-file #importFilePickerName::after {font-size:12.5px;word-break:keep-all;overflow-wrap:anywhere}
+html[data-piger-ui] .app #viewSettings .settings-about {padding-top:10px;gap:4px}
+html[data-piger-ui] .app #viewSettings .settings-about .settings-version-status {margin:0}
+html[data-piger-ui] .app #viewSettings .settings-subpanel .setting-list {gap:8px}
+html[data-piger-ui] .app #viewSettings .stack .settings-subpanel .pb-menu .pb-file-copy {min-width:0}
+
+html[data-piger-ui][data-ai-correction-tab="active"] .app #psdUsageBar,
+html[data-piger-ui] .app:has(#viewMain .stack.pb-subpage) #psdUsageBar {display:none!important}
+html[data-piger-ui] .app #viewAi details.ai-correction-group[data-pb-group] {gap:0}
+html[data-piger-ui] .app #viewAi .ai-correction-group:not([open]) > summary {margin-bottom:0}
+html[data-piger-ui] #viewAi .ai-correction-action-shell:has(> button[hidden]),
+html[data-piger-ui] #viewAi .ai-correction-action-shell:has(> button.pb-filtered),
+html[data-piger-ui] #viewAi .ai-correction-shortcuts:not(:has(.ai-correction-action-shell:not(.pb-suppressed))) {display:none!important}
+html[data-piger-ui] #viewAi .ai-correction-shortcuts-actions [data-shortcut-for]::after {content:none}
+html[data-piger-ui] #viewAi .ai-correction-shortcuts-actions .ai-correction-action-shell {background:none}
+html[data-piger-ui] .app #viewAi .ai-correction-group-title {font-weight:500}
+html[data-piger-ui] .app #viewAi .ai-correction-group-heading:hover .ai-correction-group-title {font-weight:650}
+html[data-piger-ui] .app .view :is(.setting-label,.option-title) {text-transform:none}
+html[data-piger-ui] .app #viewSettings .stack .settings-subpanel+.pb-setting-heading[data-pb-copy="account"] {margin:0;border:0}
+html[data-piger-ui] .app #viewSettings .stack .settings-subpanel .pb-menu .pb-menu-title {font-weight:500}
+html[data-piger-ui] #viewSettings .stack .settings-subpanel .setting-row {border:none}
+
+/* Surface lighting is kept local to the panel. No background images or third-party requests. */
+html[data-piger-ui="b"] {
+  --pb-frost:rgb(255 255 255 / 91%); --pb-glass-top:rgb(255 255 255 / 88%); --pb-glass-bottom:rgb(8 31 19 / 3%);
+  --pb-raised:0 1px 3px rgb(6 29 19 / 7%); --pb-depth:0 7px 24px rgb(10 34 23 / 14%);
+  --pb-tint:rgb(56 248 121 / 6%); --pb-elevated:linear-gradient(155deg, rgb(255 255 255 / 45%), transparent 70%);
+  --pb-rim:inset 0 1px 0 var(--pb-glass-top),inset 0 -1px 0 var(--pb-glass-bottom);
+  --pb-frost-panel:rgb(255 255 255 / 95%);
+}
+html[data-piger-ui="b"]:is([data-screen-theme="black"],.figma-dark:not([data-screen-theme="white"])) {
+  --pb-frost:rgb(27 29 33 / 91%); --pb-glass-top:rgb(255 255 255 / 7%); --pb-glass-bottom:rgb(0 0 0 / 12%);
+  --pb-raised:0 2px 5px rgb(0 0 0 / 12%); --pb-depth:0 8px 30px rgb(0 0 0 / 28%);
+  --pb-tint:rgb(56 248 121 / 7%); --pb-elevated:linear-gradient(155deg,rgb(255 255 255 / 4%),transparent 70%);
+  --pb-frost-panel:rgb(35 38 43 / 96%);
+}
+html[data-piger-ui] .app .topbar,html[data-piger-ui] .app #psdUsageBar:not([hidden]) {
+  background:var(--pb-frost);-webkit-backdrop-filter:blur(15px) saturate(1.15);backdrop-filter:blur(15px) saturate(1.15)
+}
+html[data-piger-ui] .app .tabs .tab {transition:color .14s}
+html[data-piger-ui] .app .tabs .tab[aria-selected=true] {
+  background:linear-gradient(var(--pb-accent),var(--pb-accent)) bottom center/43px 2px no-repeat,
+             radial-gradient(ellipse at 50% 104%,var(--pb-tint),transparent 72%)!important
+}
+html[data-piger-ui] .app :is(.pb-selection-card,#viewImport .import-file-picker,#viewImport .pb-layer,
+               #settingsScreenPanel .pb-theme) {
+  background-image:var(--pb-elevated);box-shadow:var(--pb-rim)
+}
+html[data-piger-ui] .app :is(.pb-seg[aria-checked=true],#viewImport #importOptions .pb-placement label:has(:checked),
+                  #viewImport #importFilePickerButton) {box-shadow:var(--pb-raised),var(--pb-rim)}
+html[data-piger-ui] .app :is(#exportButton,#importActionButton):not(:disabled):not([aria-busy=true]),
+html[data-piger-ui] .app .button-primary:not(:disabled):not([aria-busy=true]) {
+  background-color:var(--pb-go);color:var(--pb-on-go);
+  background-image:linear-gradient(170deg,rgb(255 255 255 / 14%),transparent 44%,transparent 73%,rgb(0 160 84 / 5%));
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / 22%),inset 0 -1px 0 rgb(0 115 53 / 13%),0 3px 9px rgb(0 211 72 / 10%)
+}
+html[data-piger-ui] .app .button-primary:hover:not(:disabled):not([aria-busy=true]) {background-color:#2df071}
+html[data-piger-ui] .app :is(.button-primary,.button-secondary):active:not(:disabled) {box-shadow:inset 0 2px 4px rgb(0 0 0 / 7%)}
+html[data-piger-ui] .app .pb-switch {box-shadow:inset 0 1px 2px rgb(13 35 24 / 12%);transition:background-color .15s}
+html[data-piger-ui] .app .pb-switch::before {box-shadow:0 1px 2px rgb(0 0 0 / 10%)}
+html[data-piger-ui] #viewAi .ai-correction-actions > .pb-search {order:-2}
+html[data-piger-ui] #viewAi .ai-correction-actions > #aiCorrectionActionShortcuts {order:-1}
+html[data-piger-ui] #viewAi .ai-correction-action-pin {--pb-icon:var(--pb-i-Pin)}
+html[data-piger-ui] #viewAi .ai-correction-action-pin[aria-pressed=true] {--pb-icon:var(--pb-i-PinOff)}
+html[data-piger-ui] #viewAi .ai-correction-action-pin[aria-pressed=true]:not(:hover) {color:var(--pb-code);background:none}
+html[data-piger-ui] #viewAi .ai-correction-group-actions .ai-correction-action-shell {background:transparent}
+html[data-piger-ui] #viewAi .ai-correction-group-actions .ai-correction-action-shell:has(.ai-correction-action-pin[aria-pressed=true]) {background:var(--pb-pick)}
+html[data-piger-ui] #viewAi .ai-correction-group-actions .ai-correction-action-shell:has(.ai-correction-action-pin[aria-pressed=true]) .ai-correction-action-icon {color:var(--pb-accent)}
+html[data-piger-ui] #viewAi .ai-correction-group-actions {gap:1px;padding:0 0 10px}
+html[data-piger-ui] #viewAi .ai-correction-action {font-weight:500;gap:7px;padding-left:7px;min-height:34px}
+html[data-piger-ui] #viewAi [data-pb-group] > summary {padding-right:0}
+html[data-piger-ui] #viewAi .ai-correction-group-actions .ai-correction-action-icon {margin:0}
+html[data-piger-ui] #viewAi :is(.ai-correction-group-actions,.ai-correction-shortcuts-actions) .ai-correction-action-title {flex:1}
+html[data-piger-ui="b"]:is([data-screen-theme="black"],.figma-dark:not([data-screen-theme="white"])) #viewAi details[data-pb-group] > summary::before {filter:brightness(1.5) saturate(.76)}
+html[data-piger-ui] #aiCorrectionHoverTooltip {
+  max-width:min(calc(100vw - 20px),246px);font-size:10.7px;line-height:1.45;white-space:normal;
+  background:var(--pb-text);color:var(--pb-bg);border:0;box-shadow:var(--pb-depth);
+  padding:6px 9px;border-radius:7px;overflow-wrap:anywhere;pointer-events:none
+}
+
+/* Expanded export options use the same radio inputs as the summary switches. */
+html[data-piger-ui] .app #viewMain .main-export-defaults .setting-list {
+  display:flex;flex-direction:column;gap:13px;text-align:left;padding:0;margin:0
+}
+html[data-piger-ui] .app #viewMain .main-export-defaults .setting-row {display:grid;gap:6px;padding:0;margin:0}
+html[data-piger-ui] .app :is(#viewMain,#viewSettings) .setting-row > .setting-label {
+  color:var(--pb-sub);font-size:10.8px;line-height:15px;letter-spacing:-.01em;font-weight:600;text-transform:none
+}
+html[data-piger-ui] .app #viewMain .main-export-defaults .setting-choice-list {
+  display:flex;flex-wrap:nowrap;gap:2px;background:var(--pb-tray);padding:3px;width:100%;border-radius:8px
+}
+html[data-piger-ui] .app #viewMain .main-export-defaults .choice {
+  display:flex;align-items:center;justify-content:center;flex:1 1 0;position:relative;min-height:30px;
+  text-align:center;padding:4px 2px;color:var(--pb-sub);background:none;border:0;border-radius:6px
+}
+html[data-piger-ui] .app #viewMain .main-export-defaults .choice:has(:checked) {background:var(--pb-on);box-shadow:var(--pb-raised);color:var(--pb-text)}
+html[data-piger-ui] .app #viewMain .main-export-defaults .choice-row {display:flex;align-items:center;gap:0;padding:0;justify-content:center;width:100%}
+html[data-piger-ui] .app #viewMain .main-export-defaults .choice-row input[type=radio] {
+  position:absolute;clip-path:inset(50%);left:0;top:0;width:1px;height:1px;opacity:0
+}
+html[data-piger-ui] .app #viewMain .choice:has(input:focus-visible) {outline:2px solid var(--pb-code)}
+html[data-piger-ui] .app #viewMain .main-export-defaults .choice-row .choice-value {
+  color:inherit;white-space:normal;font-weight:500;overflow-wrap:anywhere;font-size:10.6px;line-height:1.3;--pb-size:10.6px
+}
+html[data-piger-ui] .app #viewMain .main-export-defaults .choice:has(:checked) .choice-value {font-weight:650}
+html[data-piger-ui] .app #viewMain .main-export-defaults :is(.setting-note,.setting-hint,.setting-preview-value) {color:var(--pb-sub);font-size:10.5px;line-height:1.4;overflow-wrap:anywhere;white-space:normal}
+html[data-piger-ui] .app #viewMain .main-export-defaults .setting-preview {margin:0;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:8px 10px;border-radius:7px;background:var(--pb-pick)}
+html[data-piger-ui] .app #viewMain .main-export-defaults .setting-preview-value {color:var(--pb-code);text-align:right}
+html[data-piger-ui] .app #viewMain .main-export-defaults .setting-token-row {display:flex;flex-wrap:wrap;gap:4px}
+html[data-piger-ui] .app #viewMain .main-export-defaults .setting-token {border:none;background:var(--pb-card);font-size:9.6px;padding:4px;color:var(--pb-text);border-radius:4px}
+html[data-piger-ui] .app :is(#viewMain,#viewSettings) .setting-row :is(input:not([type=radio],[type=checkbox],[type=hidden]),select,textarea) {
+  min-width:0;max-width:100%;margin:0;padding:8px 10px;border-radius:7px;background-color:var(--pb-card);
+  border:none;font-size:11.4px;font-weight:500;color:var(--pb-text);box-shadow:none;line-height:1.4
+}
+html[data-piger-ui] .app #viewSettings .pb-active-panel .setting-list {margin:0;padding:0;gap:13px}
+html[data-piger-ui] .app #viewSettings .pb-active-panel .setting-row {margin:0;padding:0;gap:5px}
+html[data-piger-ui] .app #viewSettings .panel-text {color:var(--pb-sub);margin:0 0 14px;line-height:1.5;font-size:11px;overflow-wrap:anywhere}
+html[data-piger-ui] .app #settingsPlanStatusPanel .piger-web-connect-row:has(#pigerWebOpenConnectButton[hidden]) {display:none}
+html[data-piger-ui] .app #settingsPlanStatusPanel .piger-web-stat-row {
+  display:flex;align-items:center;gap:10px;justify-content:space-between;
+  min-height:28px;margin:0;padding:0;background:none;border:0
+}
+html[data-piger-ui] .app #settingsPlanStatusPanel .piger-web-stat-row .setting-label {flex:none;max-width:40%}
+html[data-piger-ui] .app #settingsPlanStatusPanel .piger-web-stat-row strong {
+  font-size:11.6px;font-weight:620;text-align:right;color:var(--pb-text);
+  max-width:100%;white-space:normal;overflow-wrap:anywhere
+}
+html[data-piger-ui] .app #settingsPlanStatusPanel .piger-web-account-line {justify-content:flex-end;flex-wrap:wrap}
+html[data-piger-ui] .app #settingsPlanStatusPanel :is(#pigerWebPlanState,#pigerWebAdminBadge) {
+  background:var(--pb-pick);color:var(--pb-code);font-weight:650;border:0;border-radius:6px;padding:4px 7px;box-shadow:none
+}
+html[data-piger-ui] .app #settingsPlanStatusPanel :is(#pigerWebStatusHint,#pigerWebQuotaPolicyHint) {color:var(--pb-sub);padding:0;font-size:10.8px;overflow-wrap:anywhere}
+html[data-piger-ui] .app #settingsPlanStatusPanel #pigerWebBillingLink {
+  display:flex;align-items:center;justify-content:center;padding:8px;line-height:1.4;min-height:35px;border:none;
+  background:var(--pb-go);color:var(--pb-on-go);font-weight:650;border-radius:8px;white-space:normal;text-align:center
+}
+html[data-piger-ui] .app #settingsPlanStatusPanel #pigerWebBillingLink:is(.disabled,[aria-disabled=true]) {background:var(--pb-disabled);color:var(--pb-disabled-text);opacity:1}
+html[data-piger-ui] .app :is(#viewSettings,#viewMain) :is(.setting-hint,.setting-note,.setting-inline-note,.panel-text,.setting-preview) {white-space:normal;overflow-wrap:anywhere}
+html[data-piger-ui] .app #viewSettings :is(.piger-notice-item,.piger-notice-empty,.piger-notice-row,.piger-notice-card,.piger-notice-editor) {
+  border:0;background:var(--pb-card);padding:11px;border-radius:9px;color:var(--pb-text)
+}
+html[data-piger-ui] .app #viewSettings .switch-control {width:29px;min-width:29px;height:17px;min-height:17px;border-radius:10px;background:var(--pb-off);border:0;box-shadow:none}
+html[data-piger-ui] .app #viewSettings .switch-control[aria-checked=true] {background:var(--pb-go)}
+html[data-piger-ui] .app #viewSettings .switch-control .switch-slider {width:13px;height:13px;top:2px;left:2px;position:absolute;background:white;border:none;box-shadow:var(--pb-raised);transition:transform .15s}
+html[data-piger-ui] .app #viewSettings .switch-control .switch-slider::before {content:none}
+html[data-piger-ui] .app #viewSettings .switch-control[aria-checked=true] .switch-slider {background:var(--pb-on-go);transform:translateX(12px)}
+html[data-piger-ui] .app #viewSettings .switch-row {border:0;background:transparent;box-shadow:none;min-height:28px;padding:0;gap:8px}
+
+html[data-piger-ui] .app #viewImport .pb-note-toggle {
+  display:flex;justify-content:center;align-items:flex-start;gap:4px;margin:0;min-height:26px;padding:0;
+  border:0;background:none;box-shadow:none
+}
+html[data-piger-ui] .app #viewImport .pb-note-toggle::after,html[data-piger-ui] .app #viewImport .pb-note-toggle::before {display:none}
+html[data-piger-ui] .app #viewImport .pb-note-toggle .pb-icon {color:var(--pb-sub);height:15px;width:10px}
+html[data-piger-ui] .app #viewImport .pb-note-toggle:hover .pb-footnote {color:var(--pb-code)}
+html[data-piger-ui] .app #viewImport .pb-import-info[open] .pb-icon {transform:rotate(180deg)}
+.pb-file-message {display:block;overflow-wrap:anywhere;white-space:pre-wrap;padding:8px;background:var(--pb-err-bg);color:var(--pb-err);border-radius:7px;font-size:11px}
+html[data-piger-ui] .app #viewMain .stack > .panel.main-download-panel:not([hidden]) {
+  order:4;margin:12px 0 0;padding:10px 0 0;background:none;border:0;border-top:1px solid var(--pb-line)
+}
+html[data-piger-ui] .app #viewMain .main-download-panel #downloadSection:not([hidden]) {
+  display:grid;grid-template-columns:1fr;gap:6px;align-items:center;color:var(--pb-text);margin:0;padding:0
+}
+html[data-piger-ui] .app #viewMain .main-download-panel #downloadSection .section-kicker {display:none}
+html[data-piger-ui] .app #downloadSection :is(.download-copy,.panel-title) {color:var(--pb-sub);font-size:10.7px;line-height:1.4;font-weight:500;overflow-wrap:anywhere;white-space:normal}
+html[data-piger-ui] .app #downloadSection #downloadLink:not(.disabled) {font-weight:650;font-size:11.5px;min-height:34px;background:var(--pb-pick);color:var(--pb-code);overflow-wrap:anywhere;white-space:normal}
+html[data-piger-ui] .app #viewMain .main-download-panel .meta-fold {margin-top:8px;border:0;background:var(--pb-card);padding:9px;border-radius:8px}
+html[data-piger-ui] .app #viewMain .main-download-panel :is(.list-title,.list-detail) {white-space:normal;overflow-wrap:anywhere;font-size:11px}
+html[data-piger-ui] .app #viewMain .main-download-panel .meta-fold-label {color:var(--pb-text)}
+html[data-piger-ui] .app #viewMain .main-download-panel .meta-fold-hint {color:var(--pb-sub)}
+html[data-piger-ui] .app #viewMain .selection-overview-fold .meta-fold-body {background:var(--pb-card);padding:10px;margin:7px 0;border-radius:8px}
+html[data-piger-ui] .app #viewMain .selection-overview-fold .stat {border:none;padding:4px 0;background:none}
+html[data-piger-ui] .app #viewMain .selection-overview-fold .stat-grid {gap:5px}
+html[data-piger-ui] .app #viewMain .selection-overview-fold .stat strong {color:var(--pb-text);white-space:normal;overflow-wrap:anywhere}
+
+/* Keep the product's access checks and required tier visible on pinned actions. */
+html[data-piger-ui] .app #viewAi .ai-correction-actions .button-secondary:is([data-plan-locked=true],[data-shortcut-plan-locked=true]) {
+  color:var(--pb-sub);background:transparent;opacity:1;cursor:not-allowed;gap:6px
+}
+html[data-piger-ui] .app #viewAi .ai-correction-actions .button-secondary:is([data-plan-locked=true],[data-shortcut-plan-locked=true])::after {
+  content:"Pro";position:static;transform:none;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--pb-tray);color:var(--pb-sub);mask:none;opacity:1;
+  font:650 9.5px/1.3 var(--pb-type);height:auto;width:auto;min-height:17px;min-width:27px;
+  border:0;padding:2px 5px;border-radius:6px;margin:0 0 0 auto
+}
+html[data-piger-ui] .app #viewAi .ai-correction-actions .button-secondary:is([data-plan-locked=true][data-plan-required-tier="1"],[data-shortcut-plan-locked=true][data-shortcut-plan-required-tier="1"])::after {content:"Basic"}
+html[data-piger-ui] .app .pb-subpage .pb-menu-summary > .pb-menu {min-height:30px;margin-bottom:10px}
+html[data-piger-ui] .app .pb-subpage .pb-menu .pb-menu-title {font-weight:700}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .setting-list {gap:9px}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .setting-row {gap:4px}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .setting-label {font-size:10.8px;line-height:15px}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .setting-row:has(#psdVersionMaxCompatibility:only-of-type) {display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid var(--pb-line)}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .setting-choice-list:has(#psdVersionMaxCompatibility) {max-width:65%;padding:0;background:none}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .choice:has(#psdVersionMaxCompatibility) {padding:0 7px;background:var(--pb-pick);color:var(--pb-code);box-shadow:none}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .pb-settings-apply {position:static;min-height:36px;margin-top:10px}
+html[data-piger-ui] .app #settingsScreenDebugRow {position:relative}
+html[data-piger-ui] .app #settingsScreenDebugRow .setting-hint {color:var(--pb-sub);font-size:10.5px}
+html[data-piger-ui] .app #viewSettings .pb-active-panel .setting-row .switch-row {flex-wrap:wrap}
+
+/* Show all advanced controls, including the file-name preview, without an overlay. */
+html[data-piger-ui] .app #viewMain .stack.pb-subpage {padding-block:12px}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .setting-list {gap:8px}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .setting-row {gap:3px}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .setting-row > .setting-label {
+  font-size:10.8px;height:auto;min-height:0;line-height:14px
+}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .choice {min-height:25px}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .setting-preview {padding-block:5px}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .setting-choice-list:has(#psdVersionMaxCompatibility) .choice {min-height:24px}
+html[data-piger-ui] .app #viewMain .pb-subpage .main-export-defaults .setting-row:has(#psdVersionMaxCompatibility) {padding-bottom:7px}
+html[data-piger-ui] .app #viewMain .stack.pb-details > :is(.pb-prefs,.main-export-defaults),
+html[data-piger-ui] .app #viewMain .stack.pb-details .pb-statline {display:none!important}
+html[data-piger-ui] .app #viewMain .stack.pb-details .selection-overview-fold[open] > summary .pb-selection-back {
+  display:flex!important;align-items:center;gap:7px;min-height:30px;margin:0 0 13px;
+  color:var(--pb-text);font-size:14px;text-align:left;font-weight:700
+}
+html[data-piger-ui] .app #viewMain .pb-details .selection-overview-fold .meta-fold-body {
+  display:flex;flex-direction:column;gap:12px;padding:0;margin-top:12px;background:none
+}
+html[data-piger-ui] .app #viewMain .pb-details .selection-overview-fold .stat-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 4px;padding:2px 0 10px;border-bottom:1px solid var(--pb-line)
+}
+html[data-piger-ui] .app #viewMain .pb-details .selection-overview-fold .stat {
+  gap:3px;line-height:1.35;align-items:center;text-align:center;white-space:normal;overflow-wrap:anywhere
+}
+html[data-piger-ui] .app #viewMain .pb-details .selection-overview-fold .stat span {color:var(--pb-sub);font-size:10px;font-weight:500}
+html[data-piger-ui] .app #viewMain .pb-details .selection-overview-fold .stat strong {font-size:11.5px;line-height:16px}
+.pb-root-list {display:flex;flex-direction:column;gap:3px;max-height:111px;overflow-y:auto}
+.pb-root-list .pb-kicker {margin-bottom:5px}
+.pb-root {display:flex;align-items:center;gap:8px;min-height:25px;font-size:11px}
+.pb-root .pb-icon {color:var(--pb-sub)}
+.pb-root-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb-zip-note,.pb-unsupported {margin:0;font-size:10.7px;line-height:1.45;padding:9px 11px;border-radius:8px;color:var(--pb-code);background:var(--pb-pick)}
+.pb-unsupported {margin:6px 0 0;color:var(--pb-warn);background:var(--pb-warn-bg)}
+
+html[data-piger-ui] .app #viewMain .stack.pb-details {padding-block:12px}
+html[data-piger-ui] .app #viewMain .stack.pb-details .selection-overview-fold .stat-grid {gap:5px;padding:0 0 8px}
+html[data-piger-ui] .app #viewMain .stack.pb-details .selection-overview-fold .stat {min-height:0;padding:3px 0;gap:2px}
+html[data-piger-ui] .app #viewMain .stack.pb-details .selection-overview-fold .stat span {text-transform:none;line-height:13px;font-size:10px;letter-spacing:-.025em}
+html[data-piger-ui] .app #viewMain .stack.pb-details .selection-overview-fold .stat strong {--pb-size:11.5px}
+html[data-piger-ui] .app #viewMain .stack.pb-details .selection-overview-fold .meta-fold-body {gap:10px}
+html[data-piger-ui] .app #viewMain .stack.pb-details .pb-root-list {max-height:90px}
+html[data-piger-ui] .app #viewMain .stack.pb-subpage .main-export-defaults .setting-list {gap:6px}
+html[data-piger-ui] .app #viewMain .stack.pb-subpage .main-export-defaults .setting-choice-list .choice {min-height:25px;padding-block:3px}
+html[data-piger-ui] .app #viewMain .stack.pb-subpage .main-export-defaults .pb-menu {margin-bottom:6px}
+html[data-piger-ui] .app #viewMain .stack.pb-subpage .main-export-defaults .setting-row > .setting-label {min-height:0;padding-block:0;margin:0;line-height:14px;height:auto}
+
+html[data-piger-ui] .app #viewSettings .pb-active-panel [data-pb-caption] {--pb-size:11.5px}
+html[data-piger-ui] .app #viewSettings .pb-active-panel :is(.setting-hint,.panel-text)[data-pb-caption] {--pb-size:10.8px}
+html[data-piger-ui] .app #viewSettings .pb-active-panel :is(.setting-hint,.panel-text)[data-pb-caption]::after {line-height:1.55}
+html[data-piger-ui] .app #viewSettings .pb-active-panel .piger-web-stat-row:has([data-pb-caption]) {flex-wrap:wrap}
+html[data-piger-ui] .app #viewSettings .pb-active-panel .piger-web-stat-row [data-pb-caption] {max-width:100%;text-align:right}
+html[data-piger-ui] .app #viewSettings #settingsNoticePanel .piger-notice-toolbar:has(+ .piger-notice-list > .piger-notice-empty:only-child) .piger-notice-status {display:none}
+html[data-piger-ui] .app #viewSettings #settingsNoticePanel .piger-notice-toolbar {display:flex;align-items:center;justify-content:space-between;gap:8px}
+html[data-piger-ui] .app #viewSettings #settingsNoticePanel .piger-notice-empty {font-size:11px;color:var(--pb-sub);font-weight:500;text-align:center}
+html[data-piger-ui] .app #viewSettings .piger-notice-admin-body :is(input:not([type=checkbox]),select,textarea) {
+  width:100%;border:none;border-radius:6px;color:var(--pb-text);padding:8px;background:var(--pb-card);font-size:11px;min-height:34px
+}
+html[data-piger-ui] .app #viewSettings .piger-notice-admin-actions {gap:6px;display:flex;flex-wrap:wrap}
+html[data-piger-ui] .app #viewSettings .piger-notice-admin-actions > * {flex:1 1 auto}
+html[data-piger-ui] .app #viewSettings .piger-notice-admin-actions > select {flex-basis:100%}
+html[data-piger-ui] .app #viewSettings .piger-notice-admin-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html[data-piger-ui] .app #viewSettings .piger-notice-admin-grid label {white-space:normal;overflow-wrap:anywhere;font-size:10.6px}
+
+html[data-piger-ui] .app #viewSettings .piger-notice-admin {
+  margin:8px 0 0;padding:13px 0 0;background:transparent;border:0;border-top:1px solid var(--pb-line);border-radius:0
+}
+html[data-piger-ui] .app #viewSettings .settings-subpanel .settings-ai-advanced {
+  padding-top:12px;margin-top:3px;border:0;border-top:1px solid var(--pb-line);box-shadow:none
+}
+html[data-piger-ui] .app #viewSettings .settings-ai-advanced > summary {
+  display:grid;grid-template-columns:1fr 14px;gap:3px 6px;align-items:center;white-space:normal;height:auto
+}
+html[data-piger-ui] .app #viewSettings .settings-ai-advanced > summary span:first-child {grid-column:1;grid-row:1;font-weight:650;font-size:11.7px;white-space:normal}
+html[data-piger-ui] .app #viewSettings .settings-ai-advanced > summary .setting-hint {grid-column:1;grid-row:2;white-space:normal;text-align:left;overflow:visible}
+html[data-piger-ui] .app #viewSettings .settings-ai-advanced > summary::after {grid-column:2;grid-row:1/3}
+html[data-piger-ui] .app #viewSettings .settings-ai-advanced > .setting-list {padding-top:10px}
+html[data-piger-ui] .app #viewSettings .pb-active-panel .setting-list .setting-row input:not([type=checkbox])::placeholder {color:var(--pb-sub)}
+html[data-piger-ui] .app #viewSettings .settings-about-main::before {
+  content:"";display:block;width:16px;height:16px;flex:none;border-radius:4px;background:var(--pb-accent) var(--pb-i-LogoP) center / auto no-repeat
+}
+html[data-piger-web-admin=true][data-piger-ui] .app #viewSettings .stack:not(.pb-subpage) {padding-block:13px 12px}
+html[data-piger-web-admin=true][data-piger-ui] .app #viewSettings .stack:not(.pb-subpage) .pb-menu {min-height:34px}
+html[data-piger-web-admin=true][data-piger-ui] .app #viewSettings .stack:not(.pb-subpage) .pb-setting-heading {padding-block:9px 4px;margin-top:5px}
+html[data-piger-web-admin=true][data-piger-ui] .app #viewSettings #settingsScreenPanel .setting-list {gap:4px;padding:9px 0 4px}
+html[data-piger-web-admin=true][data-piger-ui] .app #viewSettings #settingsScreenDebugRow .setting-hint {font-size:10.3px;margin:0}
+html[data-piger-web-admin=true][data-piger-ui] .app #viewSettings #settingsScreenDebugRow .switch-row {min-height:23px}
+html[data-piger-web-admin=true][data-piger-ui] .app #viewSettings .stack .settings-about {padding:7px 0 0;gap:3px}
+
+html[data-piger-ui] .app #viewMain :is(.pb-output,.pb-result-back,.pb-output-note) {display:none}
+html[data-piger-ui] .app #viewMain .pb-finished > :is(.pb-run,.pb-prefs,.main-export-defaults),
+html[data-piger-ui] .app #viewMain .pb-finished .selection-overview-fold,
+html[data-piger-ui] .app #viewMain .pb-finished #downloadSection > .panel-copy {display:none!important}
+html[data-piger-ui] .app #viewMain .pb-finished .pb-result-back {
+  display:flex;align-items:center;gap:7px;padding:0;margin:0 0 19px;
+  height:30px;background:none;border:none;color:var(--pb-text);font-size:13px;font-weight:650
+}
+html[data-piger-ui] .app #viewMain .pb-finished > .panel.main-download-panel:not([hidden]) {
+  border:none;padding:0;margin:0;order:2
+}
+html[data-piger-ui] .app #viewMain .pb-finished #downloadSection:not([hidden]) {gap:13px}
+html[data-piger-ui] .app #viewMain .pb-finished .pb-selection {display:contents}
+html[data-piger-ui] .app #viewMain .pb-finished .pb-statline {display:none}
+html[data-piger-ui] .app #viewMain .pb-finished .pb-output {display:grid;gap:14px}
+.pb-output-title {display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--pb-text)}
+.pb-output-title .pb-icon {color:var(--pb-accent)}
+.pb-output-file {display:flex;align-items:center;gap:9px;min-height:55px;padding:12px;background:var(--pb-card);color:var(--pb-text);border-radius:9px}
+.pb-output-file .pb-icon {color:var(--pb-code)}
+.pb-output-name {line-height:1.4;font-size:12px;font-weight:600;word-break:break-word;overflow-wrap:anywhere}
+html[data-piger-ui] .app #viewMain .pb-finished .pb-output-note {display:block;color:var(--pb-sub);line-height:1.5;font-size:10.8px}
+html[data-piger-ui] .app #viewMain .pb-finished #downloadSection #downloadLink:not(.disabled) {
+  display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;
+  background:var(--pb-go);color:var(--pb-on-go);box-shadow:var(--pb-raised);
+  font-weight:700;--pb-size:12.5px;border:0;border-radius:8px;text-decoration:none
+}
+html[data-piger-ui] .app #viewMain .pb-finished #downloadLink::before {
+  content:"";width:15px;height:15px;background:currentColor;mask:var(--pb-i-Download) center / auto no-repeat
+}
+html[data-piger-ui] .app #viewMain .stack:has(> .pb-failed) .pb-statline {display:none}
+html[data-piger-ui] .app #viewMain .stack:has(> .pb-failed) .pb-prefs {margin-top:8px;padding-block:7px 3px}
+html[data-piger-ui] .app #viewMain .stack:has(> .pb-failed) .pb-toggles {padding-top:5px}
+html[data-piger-ui] .app #viewMain .stack > .panel.pb-run.pb-failed {padding-top:0}
+html[data-piger-ui] .app #viewMain .pb-failed .status-row {max-height:64px;overflow:auto;overscroll-behavior:contain}
+
+html[data-piger-ui] .app #viewMain #downloadSection #downloadCopy[data-pb-label] {
+  width:100%;max-width:none;min-width:0;display:block;line-height:0;align-self:stretch;--pb-size:11px;
+}
+html[data-piger-ui] .app #viewMain #downloadCopy[data-pb-label]::after {display:block;white-space:normal;line-height:1.45;word-break:normal}
+
+.pb-file-report {display:grid;gap:6px;padding:10px;background:var(--pb-card);border-radius:8px;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.pb-report-title {font-weight:650;color:var(--pb-text)}
+.pb-report-names {white-space:pre-wrap;color:var(--pb-sub)}
+html[data-piger-ui] .app #viewImport .pb-report-source > .pb-report-summary {
+  min-height:28px;display:list-item;cursor:pointer;font-size:10.6px;color:var(--pb-sub);padding:6px 0;
+}
+html[data-piger-ui] .app #viewImport .pb-report-summary::after {display:none}

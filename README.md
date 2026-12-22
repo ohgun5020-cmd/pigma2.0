@@ -76,6 +76,28 @@ The connected account authors the new comments. The original author and thread n
 - Main bundle: `code.patched.js`
 - UI entry: `ui.html`
 
+### PIGER 2.9.6 panel
+
+The 270 × 560 plugin panel supports the system theme, light and dark modes, and Korean, English, Spanish, Japanese and Simplified Chinese. Figma renders the surrounding title bar. The in-panel mark and the standalone icon in `piger-ui/piger-icon.svg` use the green brand color.
+
+Edit the theme, labels, tool search and dialog layout in `piger-ui/`. Run `node sync-piger-ui.js` to update the two marked blocks in `ui.html`. The main build also runs this step. Keep the native controls and permission checks in place. The summary switches and advanced options share the same inputs. Search and shortcuts must respect the original hidden tools and plan locks, including after an account change.
+
+`piger-selection-preview.js` handles a single selected node locally. It limits the longest edge to 112 pixels, drops stale results and falls back to a type icon when a preview is unavailable. Rebuild `code.patched.js` with `build-patched-main.ps1` after changing it.
+
+Run the following checks with Node.js 24. The UI check uses Playwright Core 1.60.0 and its matching Chromium. Install the browser once if needed. A separate test directory keeps test dependencies out of the plugin.
+
+```powershell
+node sync-piger-ui.js --check
+node verify-piger-runtime.js
+$testDir = Join-Path $env:TEMP 'piger-browser-tests'
+npm install --prefix $testDir --no-save playwright-core@1.60.0
+$env:PW_CORE = Join-Path $testDir 'node_modules/playwright-core'
+node (Join-Path $env:PW_CORE 'cli.js') install chromium
+node verify-piger-ui.js
+```
+
+The tests load both manifest entry points with an in-memory Figma host, synthetic account and quota responses, and a headless browser with network access blocked. They exercise PSD creation and reimport, archive contents, cancellation, retry, file validation, plan changes, keyboard controls and translated layouts. They leave live accounts, billing and Figma files untouched. Native title-bar behavior and real service integrations still require a separate Figma run.
+
 ## Folder Layout
 
 - `manifest.json`

@@ -5,6 +5,7 @@ const path = require("path");
 
 const root = __dirname;
 const defaultFiles = [
+  "piger-selection-preview.js",
   "psd-import-text-fix.js",
   "psd-export-boundary.js",
   "ai-settings-storage.js",

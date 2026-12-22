@@ -1,0 +1,4 @@
+# The 2.9.6 inline encoders embed and hash the exact bytes of these files.
+gifenc.esm.js text eol=lf
+pako.min.js text eol=crlf
+upng.js text eol=crlf

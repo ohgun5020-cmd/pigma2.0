@@ -16,7 +16,8 @@ function readRequiredFile(relativePath) {
   if (!fs.existsSync(absolutePath)) {
     fail(`Missing required file: ${relativePath}`);
   }
-  return fs.readFileSync(absolutePath, "utf8");
+  // The contract stores multiline snippets with LF, including on Windows.
+  return fs.readFileSync(absolutePath, "utf8").replace(/\r\n/g, "\n");
 }
 
 function assertIncludes(content, fileLabel, expectedValues, valueLabel) {
