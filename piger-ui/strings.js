@@ -3,6 +3,17 @@
 const pbLocales = ["ko", "en", "es", "ja", "zh-CN"];
 const pbLines = `fileReady|{n} 파일이 준비됐어요|{n} ready|{n} listo|{n} の準備ができました|{n} 已就绪
 saveFile|{n} 저장|Save {n}|Guardar {n}|{n} を保存|保存 {n}
+presets|작업별 설정|Export presets|Ajustes rápidos|プリセット|导出预设
+photoshop|포토샵|Photoshop|Photoshop|Photoshop|Photoshop
+motion|모션용|Motion|Vídeo|動画用|视频
+handoff|공유용|Handoff|Entrega|共有用|交付
+photoshopHint|PSD · 편집 가능한 텍스트와 스마트 오브젝트|PSD · Editable text and Smart Objects|PSD · Texto editable y objetos inteligentes|PSD · 編集可能な文字とスマートオブジェクト|PSD · 可编辑文本和智能对象
+motionHint|PSD · 텍스트와 이미지를 비트맵으로 저장|PSD · Text and images as bitmaps|PSD · Texto e imágenes en mapa de bits|PSD · 文字と画像をビットマップで保存|PSD · 文字和图片均转为位图
+handoffHint|PSD + PNG · 편집 가능한 텍스트와 스마트 오브젝트|PSD + PNG · Editable text and Smart Objects|PSD + PNG · Texto editable y objetos inteligentes|PSD + PNG · 編集可能な文字とスマートオブジェクト|PSD + PNG · 可编辑文本和智能对象
+rasterCount|이미지로 저장된 텍스트 {n}개|Text layers saved as images · {n}|Textos guardados como imagen · {n}|画像になったテキスト · {n} 件|已转为图像的文本 · {n} 层
+viewChanged|해당 레이어 보기|View layers|Ver capas|レイヤーを表示|查看图层
+rasterHint|이 레이어는 포토샵에서 글자를 직접 수정할 수 없어요.|You can’t edit this text with the Type tool in Photoshop.|Estos textos no se pueden editar con la herramienta Texto de Photoshop.|Photoshop の文字ツールでは編集できません。|无法使用 Photoshop 文字工具编辑这些文本。
+moreChanged|외 {n}개|{n} more|{n} más|ほか {n} 件|另有 {n} 层
 returnExport|내보내기 설정|Export options|Opciones de exportación|書き出し設定|导出设置
 building|파일 생성 중|Creating file|Creando archivo|ファイル作成中|正在创建文件
 savedHelp|저장이 시작되지 않았다면 아래 버튼을 누르세요.|If the download didn’t start, use the button below.|Si la descarga no se inició, usa el botón de abajo.|保存が始まらない場合は下のボタンを押してください。|如未开始下载，请点击下方按钮。
@@ -101,7 +112,7 @@ textCount|텍스트 {n}개|{n} text layers|{n} textos|テキスト {n} 件|{n} �
 groupCount|그룹 {n}개|{n} groups|{n} grupos|{n} グループ|{n} 个组
 multi|선택 항목의 합계|Selection totals|Total de selección|選択項目の合計|所选内容合计
 layers|레이어|Layers|Capas|レイヤー|图层
-editable|편집할 텍스트|Editable text|Texto editable|編集用テキスト|可编辑文本
+editable|편집 가능 텍스트|Editable text|Texto editable|編集用テキスト|可编辑文本
 groups|그룹|Groups|Grupos|グループ|组
 format|내보내기 형식|Export format|Formato|書き出し形式|导出格式
 textEdit|편집 가능한 텍스트|Editable text|Texto editable|テキストを編集可能に|保留文本编辑功能

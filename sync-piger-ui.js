@@ -9,9 +9,11 @@ const dir = path.join(__dirname, "piger-ui");
 const ui = path.join(__dirname, "ui.html");
 const read = (name) => fs.readFileSync(path.join(dir, name), "utf8").replace(/\r\n/g, "\n").trim();
 const css = ["panel.css", "dialogs.css"].map(read).join("\n");
+const handoff = read("handoff.js");
 const js = ["strings.js", "panel.js", "dialogs.js"].map(read).join("\n");
 // Parse in the same function scope used by the UI. Stop before writing an invalid bundle.
 new vm.Script("(() => {\n" + js + "\n});", { filename: "piger-b-panel.js" });
+new vm.Script(handoff, { filename: "piger-ui/handoff.js" });
 const labels = vm.runInNewContext(read("strings.js") + "\npbLines", {}, { timeout: 1000 });
 const ids = new Set();
 for (const row of labels.split("\n")) {
@@ -44,13 +46,15 @@ const resources = icons
     );
   })
   .join("\n");
-if (!icons.length || /<\/script/i.test(js) || /<\/style/i.test(css)) throw new Error("Invalid UI source");
+if (!icons.length || /<\/script/i.test(js + handoff) || /<\/style/i.test(css))
+  throw new Error("Invalid UI source");
 
 const original = fs.readFileSync(ui, "utf8");
 let result = original;
-function insert(id, before, body) {
-  const begin = "<!-- PIGER_B_" + id + "_BEGIN -->";
-  const end = "<!-- PIGER_B_" + id + "_END -->";
+function insert(id, before, body, inScript = false) {
+  const marker = (name) => (inScript ? "/* " + name + " */" : "<!-- " + name + " -->");
+  const begin = marker("PIGER_B_" + id + "_BEGIN");
+  const end = marker("PIGER_B_" + id + "_END");
   const block = [begin, body, end].join("\n");
   const start = result.indexOf(begin);
   if (start >= 0) {
@@ -64,6 +68,7 @@ function insert(id, before, body) {
   }
 }
 
+insert("HANDOFF", "/* The B layout reads the live selection", handoff, true);
 insert(
   "STYLE",
   "  </head>",

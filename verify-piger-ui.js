@@ -285,7 +285,9 @@ test("create and save a PSD, then reimport the layered document", () =>
     await $("#viewMain img.pb-thumbnail-image").waitFor();
     assert.equal(await $(".pb-name").textContent(), "01 / Poster");
     assert.deepEqual(await frame.locator(".pb-figure").allTextContents(), ["2", "0", "1"]);
+    assert.equal(await $(".pb-bundle-note").isVisible(), false);
     const psd = await save(env, "psd");
+    assert.equal(await $(".pb-review").isVisible(), false);
     readPsd(psd, 96, 120);
     assert.deepEqual(await save(env, "psd", "#downloadLink"), psd);
     assert.equal(b.requests.filter((t) => t === "request-export").length, 1);
@@ -329,6 +331,13 @@ test("two frames use a count, preserve native switches, and generate valid PNG a
     await click(".selection-overview-fold summary");
     assert.deepEqual(await frame.locator(".pb-root-name").allTextContents(), ["01 / Poster", "02 / Story"]);
     await click(".selection-overview-fold summary");
+    const confirmed = b.posts.filter((m) => m.type === "selection-state" && m.state.selectionCount === 2).at(-1);
+    assert.ok(confirmed);
+    await env.deliver({ ...confirmed, state: { ...confirmed.state, analysisPending: true } });
+    await env.wait();
+    assert.equal(await $(".pb-bundle-note").textContent(), "PSD × 2 → ZIP × 1");
+    await env.deliver(confirmed);
+    await env.wait();
     const separate = readArchive(await save(env, "zip"));
     assert.equal(separate.size, 2);
     readPsd(separate.get("01   Poster.psd"), 96, 120);
@@ -337,6 +346,7 @@ test("two frames use a count, preserve native switches, and generate valid PNG a
     await click(".pb-seg:nth-child(2)");
     await click(".pb-toggle:nth-child(2)");
     await click(".pb-toggle:nth-child(3)");
+    assert.equal(await $(".pb-bundle-note").textContent(), "PSD × 2 + PNG × 2 → ZIP × 1");
     const entries = readArchive(await save(env, "zip"));
     const options = sent.filter((m) => m.type === "request-export").at(-1).settings;
     assert.equal(options.imageExportMode, "bitmap-only");
@@ -355,6 +365,7 @@ test("two frames use a count, preserve native switches, and generate valid PNG a
     await choose([b.poster]);
     assert.ok(await $("#exportButton").isVisible());
     await click(".pb-seg:nth-child(3)");
+    assert.equal(await $(".pb-bundle-note").textContent(), "PSD × 1 + JPG × 1 → ZIP × 1");
     const jpg = readArchive(await save(env, "zip"));
     assert.equal(jpg.size, 2);
     readPsd(jpg.get("01   Poster.psd"), 96, 120);
@@ -365,6 +376,146 @@ test("two frames use a count, preserve native switches, and generate valid PNG a
       "psd-with-jpg",
     );
   }));
+function makeType(b, name, missing) {
+  const n = b.node("TEXT", name, 63, 18);
+  const fontName = { family: missing ? "Local Fixture Font" : "Arial", style: "Bold" };
+  const st = {
+    fontName,
+    fontSize: 12,
+    letterSpacing: { unit: "PIXELS", value: 0 },
+    lineHeight: { unit: "PIXELS", value: 18 },
+    textDecoration: "NONE",
+    textCase: "ORIGINAL",
+  };
+  const words = "Sample";
+  Object.assign(n, st, {
+    characters: words,
+    hasMissingFont: missing,
+    textAutoResize: "WIDTH_AND_HEIGHT",
+    textAlignHorizontal: "LEFT",
+    textAlignVertical: "TOP",
+    textTruncation: "DISABLED",
+    maxLines: null,
+    paragraphIndent: 0,
+    paragraphSpacing: 0,
+    getStyledTextSegments() {
+      return [{ ...st, start: 0, end: words.length, characters: words, fills: this.fills }];
+    },
+    getRangeAllFontNames() {
+      return [fontName];
+    },
+    getRangeFontName() {
+      return fontName;
+    },
+    getRangeFontSize() {
+      return 12;
+    },
+    clone() {
+      return makeType(b, name, missing);
+    },
+  });
+  return n;
+}
+async function detail(env) {
+  return env.frame.evaluate(() => {
+    const d = {};
+    document.dispatchEvent(new CustomEvent("piger:b-read", { detail: d }));
+    return d.handoff;
+  });
+}
+
+test("export presets use real settings without changing hidden layers, names or compatibility", () =>
+  check({ role: "free", lang: "es", dark: true }, async (env) => {
+    const { $, frame, click, wait, b, choose, sent } = env;
+    await click(".pb-toggle:nth-child(3)");
+    await click(".main-export-defaults summary");
+    await $("#fileNamePatternInput").fill("Team-{index}.psd");
+    await $("#fileNamePatternInput").blur();
+    await wait();
+    const values = () =>
+      frame.evaluate(() =>
+        ["packageMode", "textExportMode", "imageExportMode"].map(
+          (name) => document.querySelector('input[name="' + name + '"]:checked').value,
+        ),
+      );
+    for (const [key, pack, text, image] of [
+      ["motion", "psd-only", "rasterize-text", "bitmap-only"],
+      ["photoshop", "psd-only", "editable-text", "smart-object-if-possible"],
+      ["handoff", "psd-with-png", "editable-text", "smart-object-if-possible"],
+    ]) {
+      await click('[data-preset="' + key + '"]');
+      assert.deepEqual(await values(), [pack, text, image]);
+      assert.equal(await $(".pb-preset[aria-pressed=true]").getAttribute("data-preset"), key);
+      assert.equal(await $("#fileNamePatternInput").inputValue(), "Team-{index}.psd");
+      assert.ok(await $("#hiddenPreserve").isChecked());
+      assert.ok(await $("#psdVersionMaxCompatibility").isChecked());
+    }
+    await click(".pb-settings-apply");
+    assert.equal(await $(".pb-bundle-note").textContent(), "PSD × 1 + PNG × 1 → ZIP × 1");
+    const entries = readArchive(await save(env, "zip"));
+    assert.equal(entries.size, 2);
+    const options = sent.filter((m) => m.type === "request-export").at(-1).settings;
+    assert.equal(options.exportPackageMode, "psd-with-png");
+    assert.equal(options.hiddenLayerMode, "preserve-hidden");
+    assert.equal(options.fileNamePattern, "Team-{index}.psd");
+    assert.equal(options.textExportMode, "editable-text");
+    assert.equal(options.imageExportMode, "smart-object-if-possible");
+    await click(".pb-result-back");
+    await click(".pb-seg:nth-child(3)");
+    assert.equal(await frame.locator(".pb-preset[aria-pressed=true]").count(), 0);
+    const tall = b.node("FRAME", "Article", 96, 5100);
+    b.page.appendChild(tall);
+    await choose([tall]);
+    assert.equal(await $(".pb-bundle-note").isVisible(), false);
+    await choose([]);
+    assert.equal(await $(".pb-bundle-note").isVisible(), false);
+  }));
+
+test("only confirmed text fallbacks reach the receipt and a new export clears them", () =>
+  check({ role: "pro", lang: "ko" }, async (env) => {
+    const { b, click, choose, $, frame } = env;
+    b.api.listAvailableFontsAsync = async () => [{ fontName: { family: "Arial", style: "Bold" } }];
+    const info = b.node("GROUP", "Info", 88, 100);
+    info.fills = [];
+    info.appendChild(makeType(b, "Title", false));
+    info.appendChild(makeType(b, "Caption <b>1</b>", true));
+    b.poster.appendChild(info);
+    await choose([b.poster]);
+    const bytes = await save(env, "psd");
+    const count = bytes.toString("latin1").split("8BIMTySh").length - 1;
+    const meta = await detail(env);
+    assert.equal(count, 1);
+    assert.equal(meta.editable, count);
+    assert.equal(meta.rasterized, 1);
+    assert.equal(meta.fallback, 0);
+    assert.equal(await $(".pb-review-toggle").isVisible(), true);
+    assert.equal(await $(".pb-review-list").isVisible(), false);
+    await click(".pb-review-toggle");
+    assert.match(await $(".pb-review-name").textContent(), /01 \/ Poster\s+›\s+Info\s+›\s+Caption <b>1<\/b>/);
+    assert.equal(await frame.locator(".pb-review-list b").count(), 0);
+    assert.ok((await $("#downloadLink").boundingBox()).y < (await $(".pb-review-toggle").boundingBox()).y);
+    await click(".pb-result-back");
+    const story = b.node("FRAME", "02 / Story", 90, 160);
+    b.page.appendChild(story);
+    story.appendChild(makeType(b, "Other", true));
+    await choose([b.poster, story]);
+    const files = readArchive(await save(env, "zip"));
+    assert.equal(files.size, 2);
+    const multi = await detail(env);
+    assert.equal(multi.roots, 2);
+    assert.equal(multi.editable, 1);
+    assert.equal(multi.rasterized, 2);
+    assert.equal(multi.paths.length, 2);
+    assert.ok(multi.paths.some((p) => p.includes("02 / Story") && p.endsWith("Other")));
+    assert.equal(await $(".pb-review-list").isVisible(), false);
+    await click(".pb-result-back");
+    await click(".pb-toggle:first-child");
+    await save(env, "zip");
+    assert.equal((await detail(env)).rasterized, 0);
+    assert.equal(await $(".pb-review").isVisible(), false);
+    assert.equal(await frame.locator(".pb-review-name").count(), 0);
+  }));
+
 test("file validation rejects mixed formats and bad PSDs, keeps PDF flat, and sends SVG imports", () =>
   check({ role: "free", lang: "es" }, async (env) => {
     const { b, tab, $, click, frame, wait } = env;

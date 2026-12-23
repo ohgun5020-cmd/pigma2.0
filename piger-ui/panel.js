@@ -299,6 +299,25 @@ const flags = [
 });
 mainStack.insertBefore(mainPrefs, exportOptions);
 styleTitle(exportOptions, "advanced", "Tune");
+// Derive the active preset from the native settings. A manual change can
+// leave all three unselected. The privacy setting is independent of presets.
+const presets = el("div", "pb-presets");
+presets.setAttribute("role", "group");
+exportOptions.querySelector(".setting-list").before(presets);
+const presetChoices = [
+  ["photoshop", "packagePsdOnly", "textExportEditable", "imageExportSmartObject"],
+  ["motion", "packagePsdOnly", "textExportRasterize", "imageExportBitmap"],
+  ["handoff", "packageBundle", "textExportEditable", "imageExportSmartObject"],
+].map(([key, ...ids]) => {
+  const native = ids.map($);
+  const button = control(presets, "pb-preset", key, () => {
+    if (native.some((input) => input.disabled) || native.every((input) => input.checked)) return;
+    document.dispatchEvent(new CustomEvent("piger:b-preset", { detail: key }));
+    schedule();
+  });
+  button.dataset.preset = key;
+  return { key, button, native };
+});
 const saveOptions = control(exportOptions, "button-primary pb-settings-apply", "apply", () => {
   exportOptions.open = false;
   exportOptions.querySelector("summary").focus();
@@ -307,6 +326,23 @@ exportOptions.addEventListener("toggle", () => {
   mainStack.classList.toggle("pb-subpage", exportOptions.open);
   main.scrollTop = 0;
 });
+const bundleNote = line(null, "pb-bundle-note");
+bundleNote.hidden = true;
+bundleNote.setAttribute("role", "status");
+mainAction.parentElement.before(bundleNote);
+function showPackage(s, archive) {
+  // Per-layer analysis can still be pending after the full root list arrives.
+  // A single frame over 4500px may be split on confirmation by the exporter.
+  const rootsKnown =
+    rootInfo?.ready && rootInfo.selectionCount === s.count && rootInfo.roots?.length === s.count;
+  const batch = s.count > 1 && (!s.pending || rootsKnown);
+  const single = s.count === 1 && !s.pending && s.height > 0 && s.height <= 4500;
+  const visible = archive && s.ready && !s.busy && s.tone !== "error" && (batch || single);
+  bundleNote.hidden = !visible;
+  const raster = $("packageBundle").checked ? "PNG" : $("packagePsdJpg").checked ? "JPG" : "";
+  const preview = raster ? " + " + raster + " × " + s.count : "";
+  put(bundleNote, visible ? "PSD × " + s.count + preview + " → ZIP × 1" : "");
+}
 const progress = el("div", "pb-progress", runPanel);
 progress.hidden = true;
 const progressTitle = line(progress, "pb-progress-title", "building");
@@ -334,6 +370,36 @@ const resultText = line(resultFile, "pb-output-name");
 const resultHint = line(null, "pb-output-note", "savedHelp");
 downloadSection.prepend(result);
 lastDownload.before(resultHint);
+// Keep exceptions below the existing download link, with no additional modal.
+const review = el("details", "pb-review", downloadSection);
+review.hidden = true;
+const reviewHead = el("summary", "pb-review-toggle", review);
+const reviewCount = line(reviewHead, "pb-review-count");
+icon("ChevronDown", reviewHead);
+line(review, "pb-review-hint", "rasterHint", "p");
+const reviewPaths = el("ul", "pb-review-list", review);
+const reviewMore = line(review, "pb-review-more");
+function prepareReview(details) {
+  review.open = false;
+  review.hidden = !details?.rasterized;
+  reviewPaths.replaceChildren();
+  if (review.hidden) return;
+  for (const name of details.paths) {
+    const item = line(reviewPaths, "pb-review-name", "", "li");
+    item.dir = "auto";
+    put(item, name);
+  }
+}
+function localizeReview(details) {
+  if (!details?.rasterized) return;
+  const count = copy("rasterCount", details.rasterized);
+  put(reviewCount, count);
+  attr(reviewHead, "aria-label", count + " · " + copy("viewChanged"));
+  attr(reviewHead, "title", copy("viewChanged"));
+  const rest = details.rasterized - details.paths.length;
+  reviewMore.hidden = rest < 1;
+  if (rest > 0) put(reviewMore, copy("moreChanged", rest));
+}
 const downloadAriaLabel = lastDownload.getAttribute("aria-label");
 const receipt = $("downloadCopy");
 let receiptData = null;
@@ -341,6 +407,19 @@ let receiptData = null;
 // A ZIP receipt gives the root count and, if present, the fallback count.
 // A PSD receipt gives the layer count and optional editable text count.
 function summarizeDownload(state, format) {
+  const details = state.handoff;
+  if (details) {
+    const zip = format === "ZIP";
+    const editable = details.editable || (details.rasterized ? "0" : null);
+    return {
+      format,
+      pack: details.pack,
+      total: zip ? details.roots : details.layers,
+      extra: zip ? details.fallback || null : editable,
+      alternate: !!details.fallback,
+      details,
+    };
+  }
   const counts = String(state.receipt || "").match(/\d+(?:[.,]\d{3})*/g);
   if (!counts) return null;
   const [total, extra] = counts;
@@ -350,6 +429,7 @@ function summarizeDownload(state, format) {
 function localizeReceipt() {
   if (!receiptData) return;
   const { format, pack, total, extra, alternate } = receiptData;
+  localizeReview(receiptData.details);
   const info =
     format === "ZIP"
       ? [pack, copy("exported", total), extra && copy("fallbackPsd", extra)]
@@ -384,6 +464,7 @@ function renderResult(state) {
   if (!valid && issuedUrl) {
     issuedUrl = "";
     receiptData = null;
+    prepareReview(null);
     receipt.removeAttribute("data-pb-label");
     receipt.removeAttribute("aria-label");
   }
@@ -391,6 +472,7 @@ function renderResult(state) {
     issuedUrl = url;
     issuedFor = signature;
     receiptData = summarizeDownload(state, format);
+    prepareReview(receiptData?.details);
     overview.open = false;
     mainStack.classList.add("pb-finished");
     main.scrollTop = 0;
@@ -506,6 +588,13 @@ function renderMain(s) {
     attr(b, "aria-checked", on.checked);
     b.disabled = on.disabled || off.disabled || s.busy;
   }
+  attr(presets, "aria-label", copy("presets"));
+  for (const { key, button, native } of presetChoices) {
+    button.disabled = s.busy || native.some((input) => input.disabled);
+    attr(button, "aria-pressed", native.every((input) => input.checked));
+    attr(button, "title", copy(key + "Hint"));
+    attr(button, "aria-label", copy(key) + " · " + copy(key + "Hint"));
+  }
   saveOptions.disabled = !!s.busy;
   runPanel.classList.toggle("pb-running", !!s.busy);
   runPanel.classList.toggle("pb-failed", s.tone === "error");
@@ -521,6 +610,7 @@ function renderMain(s) {
     else progressMeter.removeAttribute("value");
   }
   const archive = !$("packagePsdOnly").checked || multi;
+  showPackage(s, archive);
   glyph(mainAction, archive ? "FileArchive" : "Download");
   // During preflight, login or quota checks the billing controller owns this label.
   if (s.busy) labelControl(mainLabel, s.cancelRequested ? "stopping" : "stop");

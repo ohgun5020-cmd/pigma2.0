@@ -785,3 +785,46 @@ html[data-piger-ui] .app #viewImport .pb-report-source > .pb-report-summary {
   min-height:28px;display:list-item;cursor:pointer;font-size:10.6px;color:var(--pb-sub);padding:6px 0;
 }
 html[data-piger-ui] .app #viewImport .pb-report-summary::after {display:none}
+
+/* Export choices reuse the native preferences and keep the main action visible. */
+html[data-piger-ui] .app #viewMain .pb-presets {
+  display:flex;gap:5px;margin-bottom:7px;min-width:0;
+}
+html[data-piger-ui] .app #viewMain .pb-preset {
+  flex:1 1 0;min-width:0;min-height:26px;padding:4px 1px;line-height:15px;
+  border:0;border-radius:7px;box-shadow:none;font-weight:600;font-size:10.8px;
+  background:var(--pb-tray);color:var(--pb-sub);white-space:normal;
+}
+html[data-piger-ui] .app #viewMain .pb-preset[aria-pressed=true] {
+  color:var(--pb-code);background:var(--pb-pick);
+}
+html[data-piger-ui] .app #viewMain .pb-preset:hover:not(:disabled) {color:var(--pb-text)}
+html[data-piger-ui] .app #viewMain .stack.pb-subpage {padding-block:8px 6px}
+html[data-piger-ui] .app #viewMain .stack.pb-subpage .main-export-defaults .setting-list {gap:5px}
+html[data-piger-ui] .app #viewMain .stack:has(.pb-bundle-note:not([hidden])) .pb-statline {min-height:57px}
+html[data-piger-ui] .app #viewMain .stack:has(.pb-bundle-note:not([hidden])) .pb-toggle {min-height:36px}
+html[data-piger-ui] .app #viewMain .stack > .panel.pb-run:has(.pb-bundle-note:not([hidden])) {
+  padding-top:1px;gap:5px;
+}
+.pb-bundle-note {
+  color:var(--pb-sub);text-align:center;font-size:11px;font-weight:600;line-height:15px;
+  font-variant-numeric:tabular-nums;letter-spacing:0;
+}
+html[data-piger-ui] .app #viewMain .stack:not(.pb-finished) .pb-review {display:none!important}
+html[data-piger-ui] .app #viewMain .pb-finished .pb-review:not([hidden]) {
+  order:10;width:100%;min-width:0;padding:0;color:var(--pb-text);font-size:11.5px;
+  border:0;border-top:1px solid var(--pb-line);border-radius:0;background:transparent;box-shadow:none;
+}
+html[data-piger-ui] .app #viewMain .pb-review .pb-review-toggle {
+  display:flex;gap:6px;justify-content:space-between;align-items:center;list-style:none;
+  min-height:36px;padding:8px 0;cursor:pointer;font-size:11.5px;font-weight:600;
+  color:var(--pb-warn);background:none;line-height:1.4;
+}
+html[data-piger-ui] .app #viewMain .pb-review-toggle::after,
+html[data-piger-ui] .app #viewMain .pb-review-toggle::before {display:none}
+.pb-review-toggle::-webkit-details-marker {display:none}
+.pb-review[open] .pb-icon {transform:rotate(180deg)}
+.pb-review .pb-icon {width:14px;height:14px}
+.pb-review-hint,.pb-review-more {display:block;font-size:10.7px;line-height:1.5;margin:0;color:var(--pb-sub)}
+.pb-review-list {margin:6px 0 0;padding:0;list-style:none}
+.pb-review-name {overflow-wrap:anywhere;word-break:normal;padding:5px 0;color:var(--pb-text);line-height:1.45}
