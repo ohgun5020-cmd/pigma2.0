@@ -91,6 +91,30 @@ function createCustomerPanel() {
     attr(wrap, "aria-label", "PIGER" + (key ? " · " + copy(key) : ""));
     return titlebar;
   }
+  function workspace(editing, locked = false) {
+    const top = header();
+    top.classList.add("pg-work-head");
+    button(top, "pg-icon", "import", "", "MiniFileInput", copy("fileTitle"));
+    button(top, "pg-icon", "settings", "", "MiniSettings", copy("settings"));
+    top.append(top.querySelector('[data-mini-action="close"]'));
+    const tabs = el("div", "pg-work-tabs");
+    top.after(tabs);
+    attr(tabs, "role", "tablist");
+    attr(tabs, "aria-label", copy("pgTabGroup"));
+    for (const [key, title, image] of [["home", "pgPsdTab", "MiniFile"], ["edit", "pgEditTab", "MiniSlidersHorizontal"]]) {
+      const selected = (key === "edit") === editing;
+      const tab = button(tabs, "pg-work-tab", key, copy(title), image);
+      tab.id = "pg-tab-" + key;
+      attr(tab, "role", "tab");
+      attr(tab, "aria-controls", "pg-work-panel");
+      attr(tab, "aria-selected", selected);
+      tab.tabIndex = selected ? 0 : -1;
+    }
+    body.id = "pg-work-panel";
+    attr(body, "role", "tabpanel");
+    attr(body, "aria-labelledby", "pg-tab-" + (editing ? "edit" : "home"));
+    if (locked) for (const b of [...all("button", top), ...all("button", tabs)]) b.disabled = true;
+  }
   function section(parent, name) {
     const group = el("div", "pg-section", parent);
     if (name) label(group, "pg-group-label", name);
@@ -108,7 +132,7 @@ function createCustomerPanel() {
     return box;
   }
   const ui = {
-    button, label, row, section, divider, header, footer, note, wrap,
+    button, label, row, section, divider, header, workspace, footer, note, wrap,
     top: () => titlebar, togglePins: () => handle("pickPins"), openOptions: () => handle("options"),
   };
   const tools = createCustomerTools(ui);
@@ -144,8 +168,9 @@ function createCustomerPanel() {
   }
   function navigate(page, remember = true) {
     const prev = state.page;
-    if (prev === page && page !== "home") return;
+    if (prev === page) return;
     if (page === "home") history.length = 0;
+    else if (page === "edit") history.splice(0, history.length, { page: "home", scroll: 0, action: "edit" });
     else if (remember) {
       // Never build a loop when toggling back and forth between search and pins.
       const i = history.findIndex(h => h.page === page);
@@ -305,6 +330,7 @@ function createCustomerPanel() {
           languageSelect.dispatchEvent(new Event("change", { bubbles: true }));
         }
         break;
+      case "quick":
       case "tool": runTool(arg); return;
       case "confirm": runTool(state.tool, true); return;
       case "pickPins":
@@ -326,6 +352,14 @@ function createCustomerPanel() {
   window.addEventListener("keydown", event => {
     if (!active || event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
         tools.inComposition() || shownDialog() || readPanel().busy) return;
+    if (event.target.matches?.(".pg-work-tab") && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      const first = event.key === "Home" || (event.key !== "End" && state.page !== "home" && state.page !== "expanded");
+      const key = first ? "home" : "edit";
+      navigate(key);
+      requestAnimationFrame(() => wrap.querySelector("#pg-tab-" + key)?.focus({ preventScroll: true }));
+      return;
+    }
     if (tools.keyboard(event, state.page)) {
       event.preventDefault();
       return;
@@ -460,7 +494,7 @@ function createCustomerPanel() {
       ? JSON.stringify([state.page, localeIndex, s.theme, s.busy, tools.stateKey()])
       : JSON.stringify([
       state.page, localeIndex, s.theme, s.tab, s.busy, s.cancelRequested, s.output, state.preview,
-      edit || state.page === "home" ? tools.stateKey() : null, state.tool, s.id, s.name, s.ready, s.count, s.pending, s.stats,
+      edit ? tools.stateKey() : null, s.quota, state.tool, s.id, s.name, s.ready, s.count, s.pending, s.stats,
       s.width, s.height, s.status, s.tone, media.info(), state.saved, state.repeat, job?.current, job?.total,
       mainAction.disabled, mainLabel.textContent, mainLabel.dataset.pbLabel, mainAction.getAttribute("aria-busy"),
       bundleNote.hidden, planLabel.textContent, usage?.remaining, usage?.unlimited, issuedUrl, lastDownload.download,
@@ -483,9 +517,7 @@ function createCustomerPanel() {
           receipt: "miniReview", importDetail: "miniImportOptions" })[state.page]);
       } else {
         body = el("div", "pg-content", wrap);
-        if (state.page === "home" && !s.busy) {
-          tools.homeCommands(body, s, state, media);
-        } else if (edit && !["locked", "guard", "changed", "unavailable"].includes(state.page)) {
+        if (edit && !["locked", "guard", "changed", "unavailable"].includes(state.page)) {
           tools.show(state.page, body);
         } else views.show(body, s, state);
       }
@@ -544,6 +576,6 @@ function createCustomerPanel() {
   additions.observe(document.body, { childList: true });
   new ResizeObserver(resize).observe(wrap);
   for (const d of [exportOptions, ...panelList]) d.addEventListener("toggle", schedule);
-  return { update, receive, start: () => send({ type: "piger-customer-ready" }) };
+  return { update, receive, paintPreview, start: () => send({ type: "piger-customer-ready" }) };
 }
 const customerPanel = createCustomerPanel();

@@ -153,81 +153,44 @@ function createCustomerTools(ui) {
     if (pinned(t)) dismissed.add(t.key);
     else dismissed.delete(t.key);
   }
-  function homeCommands(body, s, state, media) {
-    const list = visible();
-    const top = header(null, [], true);
-    const name = selectionName.textContent.trim();
-    const selection = button(top, "pg-selection", "expanded", "", "",
-      s.count ? name + " · " + copy("miniExpand") : copy("miniSelect"));
-    selection.disabled = !s.count || !s.ready;
-    attr(selection, "aria-expanded", false);
-    if (s.count > 1) media.draw(el("span", "pg-thumb", selection), s);
-    const title = label(selection, "pg-name", s.count ? name || copy("checking") : copy("pgFile"));
-    attr(title, "title", title.textContent);
-    if (s.count > 1) {
-      top.classList.add("pg-multiple");
-      button(top, "pg-icon", "options", "", "MiniSlidersHorizontal", copy("miniExport"));
+  function finder(body, view) {
+    ui.workspace(true);
+    const bar = el("div", "pg-edit-actions", body);
+    if (view !== "search") {
+      const find = button(bar, "pg-search-button", "search", copy("pgToolSearch"), "Search");
+      attr(find, "aria-keyshortcuts", "/ Control+f Meta+f");
+      label(find, "pg-key", "/");
     }
-    button(top, "pg-icon", "settings", "", "MiniSettings", copy("settings"));
-    top.append(top.querySelector('[data-mini-action="close"]'));
-    body.classList.add("pg-launcher");
-    const search = button(body, "pg-quick-find", "search", copy("pgFindName"), "Search");
-    attr(search, "aria-keyshortcuts", "/ Control+f Meta+f");
-    label(search, "pg-key", "/");
-    const commands = el("div", "pg-shortcuts", body);
-    commands.setAttribute("aria-label", copy("quick"));
-    const listItems = launchOrder(list);
-    listItems.forEach((t, index) => {
-      const item = el("div", "pg-command", commands);
-      const launch = button(item, "pg-run", "tool:" + t.key, copy("row_" + t.key), picture(t));
+    const saved = button(bar, "pg-edit-favorites", view === "favorites" ? "back" : "favorites",
+      copy("miniFavorite"), "MiniPinFilled");
+    attr(saved, "aria-pressed", view === "favorites");
+    return bar;
+  }
+
+  function shortcutsRow(body, list) {
+    const row = el("div", "pg-shortcuts", body);
+    attr(row, "aria-label", copy("quick"));
+    const entries = launchOrder(list).slice(0, 3);
+    if (editingPins || !entries.length) {
+      const help = label(row, "pg-pin-help", copy(editingPins ? "pgPinHelp" : "pgChoosePinsHint"));
+      if (!editingPins) button(row, "pg-edit-pins", "pickPins", copy("pgPick"), "Pin");
+      attr(help, "role", "status");
+      return;
+    }
+    entries.forEach((t, index) => {
+      const launch = button(row, "pg-run", "quick:" + t.key, copy("tile_" + t.key));
       describe(launch, t);
-      if (index < 3) {
-        label(launch, "pg-key", index + 1);
-        attr(launch, "aria-keyshortcuts", index + 1);
-      }
-      const saved = pinned(t);
-      const add = button(item, "pg-pin", "pin:" + t.key, "", saved ? "MiniPinFilled" : "Pin",
-        copy(saved ? "miniUnpin" : "miniPin") + " · " + copy(t.key));
-      add.disabled = !pin(t);
-      attr(add, "aria-pressed", saved);
+      label(launch, "pg-key", index + 1);
+      attr(launch, "aria-keyshortcuts", index + 1);
     });
-    if (!listItems.length) button(commands, "pg-pin-empty", "edit", copy("pgChoosePins"), "Pin");
-    const info = media.info();
-    const warnings = [];
-    if (s.count && s.output.hiddenLayerMode === "preserve-hidden" && info?.hidden > 0)
-      warnings.push(copy("miniHiddenCount", info.hidden));
-    if (s.count && s.output.textExportMode === "rasterize-text") warnings.push(copy("miniRaster"));
-    const error = s.tone === "error" && s.status;
-    if (error || warnings.length) {
-      commands.classList.add("has-notice");
-      const warning = button(body, "pg-warning", error ? "expanded" : "layerOptions",
-        error || warnings.join(" · "), "MiniTriangleAlert");
-      attr(warning, "title", warning.textContent);
-    }
-    const foot = el("div", "pg-dock", body);
-    const showAll = button(foot, "pg-open-grid", "edit", copy("pgAll"), "Grid2X2");
-    label(showAll, "pg-count", list.length);
-    button(foot, "pg-icon", "import", "", "MiniFileInput", copy("fileTitle"));
-    const zip = s.count > 1 || s.output.exportPackageMode !== "psd-only";
-    const repeat = s.count === 1 && state.repeat === s.id;
-    const hint = mainAction.disabled ? (s.count ? mainLabel.dataset.pbLabel || s.status : copy("miniSelect")) :
-      copy(zip ? (repeat ? "miniRepeatZip" : "makeZip") : (repeat ? "miniRepeat" : "makePsd"));
-    const save = button(foot, "pg-save-file", "export",
-      copy(repeat ? "pgAgain" : zip ? "pgSaveZIP" : "pgSavePSD"), "MiniDownload", hint || copy("checking"));
-    save.disabled = !s.count || mainAction.disabled || !!s.cancelRequested;
-    if (!s.count) save.removeAttribute("data-mini-action");
-    else save.addEventListener("contextmenu", e => { e.preventDefault(); ui.openOptions(); });
   }
   function directory(body) {
     const list = visible();
     const first = list.filter(t => lead.includes(t.key)).sort((a,b) => lead.indexOf(a.key) - lead.indexOf(b.key));
     const sorted = [...first, ...list.filter(t => !lead.includes(t.key))];
     body.classList.add("pg-toolboard");
-    const bar = ui.top();
-    bar.classList.add("pg-toolbar");
-    button(bar, "pg-icon", "back", "", "MiniArrowLeft", copy("back"));
-    const find = button(bar, "pg-search-button", "search", copy("pgToolSearch"), "Search");
-    label(find, "pg-key", sorted.length);
+    finder(body, "edit");
+    shortcutsRow(body, sorted);
     const strip = el("div", "pg-strip", body);
     if (editingPins) label(strip, "pg-heading", copy("pgChoosePins"));
     else {
@@ -251,11 +214,6 @@ function createCustomerTools(ui) {
         flag.classList.add("pg-flag");
       }
       if (miniPro.has(t.key) || locked(t)) el("span", "pg-paid-dot", b);
-    }
-    if (editingPins) label(body, "pg-grid-note", copy("pgPinHelp"));
-    else {
-      const saved = button(body, "pg-grid-note", "favorites", copy("pgPinnedTip"));
-      attr(saved, "aria-label", copy("miniFavorite"));
     }
     attr(wrap, "aria-label", "PIGER · " + copy("pgAllHeading"));
     attr(wrap, "data-pin-mode", editingPins);
@@ -287,8 +245,8 @@ function createCustomerTools(ui) {
     return blank;
   }
   function favorites(body) {
-    header("miniFavorite", ["search"]);
-    body.classList.add("pg-library");
+    body.classList.add("pg-library", "pg-favorite-page");
+    finder(body, "favorites");
     const tools = visible().filter(pinned);
     if (tools.length) {
       const intro = el("div", "pg-intro", body);
@@ -296,10 +254,10 @@ function createCustomerTools(ui) {
       label(intro, "pg-number", tools.length);
     }
     const list = el("div", "pg-found pg-saved", body);
-    if (tools.length) for (const t of tools) toolRow(list, t);
+    if (tools.length) for (const t of launchOrder(visible()).filter(pinned)) toolRow(list, t);
     else {
       const blank = empty(list, copy("miniEmpty"), copy("miniPinTip"), "Pin");
-      button(blank, "pg-find-more", "search", copy("search"), "Search");
+      button(blank, "pg-find-more", "edit", copy("pgSeeAll"));
     }
   }
   function focusHit(index, scroll = true) {
@@ -360,11 +318,11 @@ function createCustomerTools(ui) {
     if (i >= 0) input.select();
   }
   function searchView(body) {
-    const bar = ui.top();
+    const bar = finder(body, "search");
     bar.classList.add("pg-tool-bar-search");
     attr(wrap, "aria-label", "PIGER · " + copy("pgToolSearch"));
-    button(bar, "pg-icon", "back", "", "MiniArrowLeft", copy("back"));
     const field = el("div", "pg-field", bar);
+    bar.prepend(field);
     icon("Search", field);
     input = el("input", "pg-query", field);
     input.type = "search";
@@ -422,8 +380,8 @@ function createCustomerTools(ui) {
     attr(results, "role", "listbox");
     attr(results, "aria-label", copy("pgResults"));
     const foot = el("div", "pg-search-footer", body);
+    button(foot, "pg-search-back", "back", "", "MiniArrowLeft", copy("back"));
     button(foot, "pg-view-grid", "edit", copy("pgSeeAll"));
-    button(foot, "pg-show-favs", "favorites", "", "MiniPinFilled", copy("miniFavorite"));
     label(foot, "pg-enter-note", copy("pgEnter"));
     updateResults();
   }
@@ -448,18 +406,16 @@ function createCustomerTools(ui) {
     }
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
         target.closest?.("input,textarea,select,[contenteditable]")) return false;
-    if (page !== "home" && page !== "edit") return false;
-    const grid = page === "edit";
-    const buttons = all(grid ? ".pg-tile" : ".pg-run", wrap);
-    if (!buttons.length) return false;
-    const index = buttons.indexOf(target);
-    if (!grid && /^[123]$/.test(key)) {
-      if (!event.repeat) buttons[Number(key) - 1]?.click();
+    if (page !== "edit") return false;
+    if (!editingPins && /^[123]$/.test(key)) {
+      if (!event.repeat) all(".pg-run", wrap)[Number(key) - 1]?.click();
       return true;
     }
-    const step = grid ? 4 : 1;
-    const jump = { ArrowUp: -step, ArrowDown: step, ArrowLeft: -1, ArrowRight: 1 }[key];
-    if (jump && (grid || key === "ArrowUp" || key === "ArrowDown")) {
+    const buttons = all(".pg-tile", wrap);
+    if (!buttons.length) return false;
+    const index = buttons.indexOf(target);
+    const jump = { ArrowUp: -4, ArrowDown: 4, ArrowLeft: -1, ArrowRight: 1 }[key];
+    if (jump) {
       let j = index < 0 ? (jump > 0 ? 0 : buttons.length - 1) : (index + jump + buttons.length) % buttons.length;
       for (let n = 0; n < buttons.length && buttons[j].disabled; n++)
         j = (j + Math.sign(jump) + buttons.length) % buttons.length;
@@ -477,7 +433,7 @@ function createCustomerTools(ui) {
     else if (/^category-[0-4]$/.test(page)) category(body, Number(page.slice(-1)));
   }
   return {
-    show, toggle, stateKey, entry, setTerm, clear, locked, tier, disabled, homeCommands, keyboard, leave,
+    show, toggle, stateKey, entry, setTerm, clear, locked, tier, disabled, keyboard, leave,
     toggleEdit, reset: motion.reset, inComposition: () => composing,
     resetAccount() { clear(); dismissed.clear(); leave("home"); },
   };

@@ -7747,120 +7747,132 @@ html[data-piger-ui] .pg-preview-entry:hover {background:var(--pb-card)}
 @media (prefers-reduced-motion: reduce) {
   #piger-mini button, #piger-mini .pg-switch, #piger-mini .pg-switch:after {transition:none}
 }
-/* Compact command panel. Only the customer surface owns these variables. */
+/* The two customer tabs share a header. The admin layout remains independent. */
 #piger-mini {
-  --pg-field: light-dark(#eff0f3,#26272b);
-  --pg-footer: light-dark(#f4f5f7,#1c1d21);
+  --pg-field: light-dark(#eff0f3,#232529);
   --pg-cap: light-dark(#dfe2e7,#383b41);
-  --pg-hover: #3c4046;
+  --pg-hover: light-dark(#34383f,#3c4046);
 }
-#piger-mini:is([data-page="home"],[data-page="edit"],[data-page="search"]) {
-  font-size:11.5px; font-weight:500; line-height:17px; letter-spacing:-.02em;
+#piger-mini:is([data-page="home"],[data-page="expanded"],[data-page="edit"],[data-page="search"],[data-page="favorites"]) {
+  font-size:11.5px;font-weight:500;line-height:17px;letter-spacing:-.02em;
 }
-#piger-mini :is(.pg-tiles,.pg-shortcuts,.pg-found,.pg-strip,.pg-hover-card,.pg-dock) .pg-label {
-  min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+#piger-mini :is(.pg-tiles,.pg-shortcuts,.pg-found,.pg-strip,.pg-hover-card) .pg-label {
+  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 #piger-mini button:focus-visible {outline:1.5px solid currentColor;outline-offset:-2px}
 #piger-mini button {cursor:pointer}
 #piger-mini button:disabled {cursor:default}
-#piger-mini .pg-header.is-home:has(+ .pg-launcher) {
-  display:grid; grid-template-columns:58px minmax(0,1fr) 25px 25px; gap:3px; padding:0 12px;
-  height:36px; align-items:center;
+#piger-mini .pg-header.pg-work-head {height:34px;gap:3px;padding:0 11px 1px 13px}
+#piger-mini .pg-work-head .pg-brand {width:53px;height:12px}
+#piger-mini .pg-work-head .pg-icon {width:25px;height:25px;border-radius:5px}
+#piger-mini .pg-work-head .pg-icon .pb-icon {width:14px;height:14px}
+#piger-mini .pg-work-head [data-mini-action="import"] .pb-icon {width:16px;height:16px}
+#piger-mini .pg-work-head .pg-admin {font-size:10.5px;font-weight:500;height:23px}
+#piger-mini .pg-work-tabs {
+  margin:0 11px;padding:2px;display:grid;grid-template-columns:repeat(2,1fr);height:30px;gap:2px;
+  background:light-dark(#f0f1f4,#212327);border-radius:6px;
 }
-#piger-mini .pg-header.pg-multiple:has(+ .pg-launcher) {
-  grid-template-columns:58px minmax(0,1fr) 25px 25px 25px;
+#piger-mini .pg-work-tab {color:var(--pg-dim);border-radius:5px;font-weight:500;gap:5px}
+#piger-mini .pg-work-tab .pb-icon {width:14px;height:14px}
+#piger-mini .pg-work-tab[aria-selected=false]:enabled:hover {background:var(--pg-tint);color:var(--pg-ink)}
+#piger-mini .pg-work-tab[aria-selected=true] {background:var(--pg-hover);color:#f7f9fb;opacity:1}
+#piger-mini .pg-work-tab[aria-selected=true] .pb-icon {color:var(--pg-focus)}
+#piger-mini .pg-convert {padding:8px 11px 12px;gap:0}
+#piger-mini .pg-convert .pg-selection {
+  height:48px;border-radius:6px;padding:6px;background:var(--pg-field);gap:0;margin:0;opacity:1;
 }
-#piger-mini .is-home:has(+ .pg-launcher) .pg-brand {width:53px;height:11px;margin:0 0 0 2px}
-#piger-mini .is-home .pg-selection {
-  display:flex;justify-content:center;gap:5px;padding:0 3px;min-width:0;height:28px;margin:0;
-  border-radius:6px;color:var(--pg-dim);overflow:hidden;
+#piger-mini .pg-convert .pg-selection:enabled:hover {background:var(--pg-tint)}
+#piger-mini .pg-convert .pg-selection:disabled .pg-name {text-decoration:none}
+#piger-mini .pg-convert .pg-identify {gap:9px}
+#piger-mini .pg-convert .pg-thumb {width:36px;height:36px;border-radius:4px;overflow:hidden}
+#piger-mini .pg-convert .pg-thumb>.pb-icon {width:19px;height:19px}
+#piger-mini .pg-convert .pg-thumb .pg-image {
+  transform:translateX(calc(var(--pg-x) * .46)) rotate(var(--pg-rot));border-radius:3px;
 }
-#piger-mini .is-home .pg-selection:disabled {opacity:1}
-#piger-mini .is-home .pg-name {
-  font-size:10.5px;line-height:15px;letter-spacing:-.02em;font-weight:475;max-width:104px;
-  min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+#piger-mini .pg-convert .pg-meta {gap:1px}
+#piger-mini .pg-convert .pg-meta .pg-name {font-size:11.5px;font-weight:500;line-height:17px;letter-spacing:-.015em}
+#piger-mini .pg-convert .pg-small {font-size:10.5px;letter-spacing:-.01em;font-weight:450;line-height:16px}
+#piger-mini .pg-convert .pg-selection .pg-icon {width:23px;place-items:center}
+#piger-mini .pg-convert .pg-icon .pb-icon {width:14px;height:14px}
+#piger-mini .pg-convert .pg-hero {height:139px;margin-bottom:6px;border-radius:6px;background:var(--pg-field)}
+#piger-mini .pg-convert .pg-hero:not(.is-many) .pg-image {max-height:100%;max-width:100%;object-fit:contain}
+#piger-mini .pg-export-info {
+  display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:4px;
+  font-size:11px;font-weight:475;line-height:16px;padding:4px 0 6px;
 }
-#piger-mini .is-home .pg-icon {width:25px;height:25px}
-#piger-mini .is-home .pg-icon .pb-icon {width:13px;height:13px}
-#piger-mini .is-home .pg-thumb {width:26px;height:17px}
-#piger-mini .is-home .pg-thumb .pg-image {transform:translateX(calc(var(--pg-x) * .42)) rotate(var(--pg-rot));border-radius:2px}
-#piger-mini .is-home .pg-thumb>.pb-icon {width:14px;height:14px}
-#piger-mini .pg-launcher {padding:0;gap:0;height:176px;display:grid;grid-template-rows:34px 99px 43px}
-#piger-mini :is(.pg-quick-find,.pg-search-button) {
-  height:34px;align-items:center;justify-content:flex-start;gap:7px;padding:0 9px 0 11px;
-  background:var(--pg-field);color:var(--pg-dim);border-radius:10px;
+#piger-mini .pg-options-link {min-height:30px;padding:0 4px;border-radius:5px;gap:6px}
+#piger-mini .pg-options-link:hover {background:var(--pg-field)}
+#piger-mini .pg-options-link .pb-icon {width:14px;height:14px;color:var(--pg-dim)}
+#piger-mini .pg-options-link .pb-icon:last-child {width:12px;height:12px}
+#piger-mini .pg-balance {padding-right:4px;font-size:10.5px;color:var(--pg-dim);font-variant-numeric:tabular-nums}
+#piger-mini .pg-quota-message {flex:1;text-align:center;white-space:normal;line-height:16px;min-width:0;padding:2px}
+#piger-mini .pg-quota-message.is-warning {color:var(--pg-warn)}
+#piger-mini button.pg-quota-message {min-height:30px}
+#piger-mini button.pg-quota-message:hover {text-decoration:underline}
+#piger-mini .pg-export-info.pg-progress {height:44px;padding:5px 1px 9px;gap:1px 6px}
+#piger-mini .pg-export-info progress {height:4px;accent-color:light-dark(#34383f,var(--pg-focus))}
+#piger-mini .pg-convert .pg-action {min-height:36px;border-radius:6px;background:var(--pg-hover);overflow:hidden}
+#piger-mini .pg-convert .pg-action .pg-primary {
+  height:36px;min-height:36px;font-size:12px;line-height:17px;font-weight:525;gap:7px;border-radius:6px;
 }
-#piger-mini .pg-quick-find {width:246px;margin:0 12px;border-radius:17px}
-#piger-mini :is(.pg-quick-find,.pg-search-button):hover {color:var(--pg-ink);background:var(--pg-tint)}
-#piger-mini :is(.pg-quick-find,.pg-search-button)>.pb-icon {width:14px;height:14px}
+#piger-mini .pg-convert .pg-primary .pb-icon {width:16px;height:16px}
+#piger-mini .pg-convert .pg-primary:enabled:is(:hover,:focus-visible) {background:var(--pg-focus);color:#102117}
+#piger-mini .pg-convert .pg-primary:enabled:is(:hover,:focus-visible) .pb-icon {color:currentColor}
+#piger-mini .pg-convert .pg-action:has(.pg-primary:disabled) {
+  color:light-dark(#686e78,#a8adb5);background:light-dark(#eaecf0,#292c30);
+}
+#piger-mini .pg-convert :is(.pg-warning,.pg-error,.pg-note) {margin:0 0 6px;font-size:10.5px;line-height:15px;padding:6px}
+#piger-mini .pg-finished {gap:7px;padding:2px 11px 10px;min-height:170px}
+#piger-mini .pg-receipt-summary {display:flex;align-items:center;min-height:46px;gap:8px}
+#piger-mini .pg-receipt-summary .pg-name {font-size:12px;font-weight:575;line-height:17px}
+#piger-mini .pg-receipt-summary .pg-small {font-size:10.5px;white-space:normal;overflow-wrap:anywhere}
+#piger-mini .pg-receipt-summary .pg-symbol {
+  background:var(--pg-hover);color:var(--pg-focus);width:25px;height:25px;flex:none;margin:0;
+}
+#piger-mini .pg-receipt-summary .pb-icon {width:15px;height:15px}
+#piger-mini .pg-finished .pg-reminder {min-height:32px;padding:5px 9px;font-size:11.5px;border-radius:5px}
+#piger-mini .pg-finished .pg-reminder .pg-small {font-size:10.5px}
+#piger-mini .pg-finished .pg-action {min-height:36px;margin-top:auto;border-radius:6px}
+#piger-mini .pg-finished .pg-primary {min-height:36px;font-size:12px;font-weight:525}
+#piger-mini .pg-finished .pg-save {font-size:11px;font-weight:500;min-height:23px}
 #piger-mini .pg-key,#piger-mini .pg-enter {
   margin-left:auto;display:inline-flex;align-items:center;justify-content:center;min-width:20px;
   height:18px;padding:0 5px;border-radius:5px;background:var(--pg-cap);font-size:10px;
   font-weight:500;font-variant-numeric:tabular-nums;color:var(--pg-ink);letter-spacing:0;
 }
-#piger-mini .pg-shortcuts {
-  display:flex;flex-direction:column;margin:6px 12px 7px;gap:1px;overflow:auto;
-  scrollbar-width:none;overscroll-behavior:contain;
-}
-#piger-mini .pg-command {display:flex;align-items:center;min-height:28px;border-radius:8px;gap:3px}
-#piger-mini .pg-run {
-  padding:0 2px 0 8px;flex:1;gap:9px;min-width:0;border-radius:8px;height:28px;
-  justify-content:flex-start;text-align:left;
-}
-#piger-mini .pg-run>.pb-icon {width:15px;height:15px}
-#piger-mini .pg-run .pg-label {max-width:75px}
-#piger-mini .pg-command .pg-pin,#piger-mini .pg-search-page .pg-pin {
-  width:29px;height:28px;color:var(--pg-dim);box-shadow:none;background:none;border-radius:7px;
-}
-#piger-mini .pg-command .pg-pin .pb-icon {width:11px;height:11px}
-#piger-mini .pg-command:is(:hover,:focus-within,:has([data-previewing])) {color:white;background:var(--pg-hover)}
-#piger-mini .pg-command:is(:hover,:focus-within,:has([data-previewing])) .pg-pin {color:white}
-#piger-mini .pg-command:is(:hover,:focus-within,:has([data-previewing])) .pg-key,
-#piger-mini .pg-enter {background:#595e65;color:white}
-#piger-mini .pg-pin-empty {color:var(--pg-dim);height:100%}
-#piger-mini .pg-shortcuts.has-notice {margin-bottom:33px}
-#piger-mini .pg-launcher .pg-warning {
-  position:absolute;bottom:46px;left:12px;width:246px;height:23px;overflow:hidden;
-  margin:0;padding:1px 7px;font-size:11px;font-weight:500;white-space:nowrap;
-}
-#piger-mini .pg-launcher .pg-warning .pg-label {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#piger-mini .pg-launcher .pg-warning .pb-icon {width:13px;height:13px}
-#piger-mini .pg-dock {
-  height:43px;display:grid;grid-template-columns:122px 31px 84px;gap:7px;align-items:center;
-  padding:0 9px;background:var(--pg-footer);
-}
-#piger-mini .pg-dock button {
-  display:flex;gap:6px;align-items:center;background:var(--pg-tint);height:30px;
-  border-radius:10px;color:var(--pg-ink);
-}
-#piger-mini .pg-dock .pg-icon {height:31px;width:31px;border-radius:9px}
-#piger-mini .pg-dock .pg-open-grid {justify-content:flex-start;padding:0 9px}
-#piger-mini .pg-open-grid .pg-count {
-  margin-left:auto;background:none;color:inherit;font-size:10px;padding:0;font-weight:500;min-width:0
-}
-#piger-mini .pg-dock .pb-icon {width:14px;height:14px}
-#piger-mini .pg-dock .pg-save-file {
-  background:var(--pg-go);color:white;font-size:11px;font-weight:525;gap:4px;
-}
-#piger-mini .pg-dock .pg-save-file>.pb-icon {width:12px;height:12px}
-#piger-mini .pg-dock button:enabled:is(:hover,:focus-visible) {color:white;background:var(--pg-hover)}
 
-/* All 32 commands, in a fixed grid with an independent pin-edit state. */
-#piger-mini .pg-header:is(.pg-tool-bar-search,.pg-toolbar) {
-  width:100%;height:42px;display:flex;align-items:center;padding:8px 13px 0 9px;
-  border:0;gap:3px;
+/* Edit keeps the user's three most recent pins and the entire 4 by 8 grid in view. */
+#piger-mini .pg-toolboard {padding:0 11px 8px;gap:0}
+#piger-mini .pg-edit-actions {
+  display:grid;grid-template-columns:minmax(0,1fr) 82px;gap:5px;height:35px;padding-top:7px;flex:none;
 }
-#piger-mini :is(.pg-tool-bar-search,.pg-toolbar)>.pg-icon {width:28px;height:28px}
-#piger-mini :is(.pg-tool-bar-search,.pg-toolbar)>.pg-icon>.pb-icon {width:16px;height:16px}
-#piger-mini .pg-search-button {width:217px;overflow:hidden;white-space:nowrap}
-#piger-mini .pg-search-button .pg-key {min-width:31px;border-radius:7px}
-#piger-mini .pg-toolboard {padding:0 11px;gap:0;height:462px}
-#piger-mini .pg-strip {display:flex;align-items:center;height:32px;gap:4px;padding:0 2px}
-#piger-mini .pg-strip .pg-heading {margin-right:auto;font-size:11.5px;font-weight:550;gap:4px;height:27px;display:flex;align-items:center}
+#piger-mini .pg-edit-actions :is(.pg-search-button,.pg-edit-favorites,.pg-field) {
+  display:flex;align-items:center;min-width:0;height:28px;gap:5px;padding:0 7px;
+  background:var(--pg-field);color:var(--pg-dim);border-radius:5px;font-size:11px;border:0;
+}
+#piger-mini .pg-edit-actions .pg-search-button {justify-content:flex-start}
+#piger-mini .pg-edit-actions .pg-edit-favorites {font-size:10.5px;color:var(--pg-ink);padding:0 3px;gap:4px}
+#piger-mini .pg-edit-actions button:enabled:hover {background:var(--pg-tint);color:var(--pg-ink)}
+#piger-mini .pg-edit-actions .pg-edit-favorites[aria-pressed=true] {background:var(--pg-hover);color:white}
+#piger-mini .pg-edit-actions .pg-edit-favorites[aria-pressed=true] .pb-icon {color:var(--pg-focus)}
+#piger-mini .pg-edit-actions .pb-icon {width:13px;height:13px}
+#piger-mini .pg-shortcuts {display:flex;align-items:center;gap:4px;height:32px;padding:5px 0 0}
+#piger-mini .pg-shortcuts .pg-run {
+  flex:1;position:relative;min-width:0;height:27px;gap:2px;font-size:10.5px;border-radius:5px;
+  padding:0 3px 0 2px;color:var(--pg-ink);background:var(--pg-field);
+}
+#piger-mini .pg-shortcuts .pg-run .pg-key {
+  order:-1;min-width:11px;margin:0;padding:0 1px;color:var(--pg-dim);background:none;
+}
+#piger-mini .pg-run:enabled:is(:hover,:focus-visible,[data-previewing]) {color:white;background:var(--pg-hover)}
+#piger-mini .pg-run:enabled:is(:hover,:focus-visible,[data-previewing]) .pg-key {color:var(--pg-focus)}
+#piger-mini .pg-pin-help {color:var(--pg-dim);font-size:10.5px;line-height:14px;margin:auto;text-align:center}
+#piger-mini .pg-strip {display:flex;align-items:center;height:25px;gap:3px;padding:0 1px}
+#piger-mini .pg-strip .pg-heading {margin-right:auto;font-size:11px;font-weight:500;gap:4px;height:24px;display:flex;align-items:center}
 #piger-mini .pg-heading .pb-icon {width:10px;height:10px;color:var(--pg-dim)}
 #piger-mini .pg-edit-pins,#piger-mini .pg-plan-mark {
   display:flex;align-items:center;gap:3px;line-height:14px;font-size:10px;font-weight:500;
-  color:var(--pg-dim);height:27px;
+  color:var(--pg-dim);height:24px;
 }
 #piger-mini .pg-strip .pg-edit-pins {border-radius:6px;padding:0 4px}
 #piger-mini .pg-edit-pins:is(:hover,:focus-visible) {background:var(--pg-pale)}
@@ -7885,37 +7897,25 @@ html[data-piger-ui] .pg-preview-entry:hover {background:var(--pb-card)}
 #piger-mini .pg-tile:enabled:is(:hover,:focus-visible,[data-previewing]) .pg-flag {color:white}
 #piger-mini .pg-tile:enabled:is(:hover,:focus-visible,[data-previewing]) .pg-paid-dot {background:white}
 #piger-mini .pg-tile[aria-pressed=false] .pg-flag {opacity:.52}
-#piger-mini .pg-grid-note {
-  font-size:10.2px;display:flex;align-items:center;line-height:15px;min-height:30px;
-  font-weight:475;color:var(--pg-dim);justify-content:flex-start;text-align:left;
-}
-#piger-mini button.pg-grid-note:hover {text-decoration:underline}
 
-/* The preview occupies unused header space and never intercepts the next click. */
+/* Show just one wordless film, clear of the focused cell, controls and tabs. */
 #piger-mini .pg-hover-card {
   position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;
   z-index:4;pointer-events:none;border-radius:10px;background:var(--pg-pale);
 }
-#piger-mini[data-page="home"] .pg-hover-card {
-  width:101px;height:82px;top:78px;left:122px;gap:4px;box-shadow:0 2px 7px #090a0c20;
-}
-#piger-mini[data-page="home"]:has(.pg-shortcuts.has-notice) .pg-hover-card {
-  top:46px;
-}
-#piger-mini .pg-film-label {font-size:10px;line-height:14px;font-weight:500}
 #piger-mini .pg-film {position:relative;display:block;width:93px;height:52px;overflow:hidden;border-radius:7px}
 #piger-mini[data-page="edit"] .pg-hover-card {
-  top:4px;left:141px;width:118px;height:66px;
+  top:68px;left:11px;width:248px;height:66px;flex-direction:row-reverse;justify-content:space-between;
+  padding:2px 4px 2px 9px;gap:5px;border-radius:6px;
 }
-#piger-mini[data-page="edit"] .pg-film {width:110px;height:61px;border-radius:8px}
+#piger-mini[data-page="edit"] .pg-quick-preview {top:156px;box-shadow:0 3px 9px #08090b28}
+#piger-mini[data-page="edit"] .pg-film {width:111px;height:62px;border-radius:6px;flex:none}
 #piger-mini .pg-film-tool {
-  position:absolute;top:39px;left:-130px;width:125px;height:30px;display:flex;
-  align-items:center;gap:7px;font-size:11.5px;line-height:16px;color:var(--pg-ink);
+  display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:3px;font-size:11px;
+  line-height:15px;font-weight:500;overflow-wrap:anywhere;color:var(--pg-ink);
 }
-#piger-mini .pg-film-tool>.pb-icon {width:13px;height:13px}
-#piger-mini:has(>.pg-hover-card) .pg-search-button {width:93px;gap:5px;padding:0 6px}
-#piger-mini:has(>.pg-hover-card) .pg-search-button .pg-key {display:none}
-#piger-mini:has(>.pg-hover-card) .pg-strip {visibility:hidden}
+#piger-mini .pg-film-tool>.pb-icon {width:16px;height:16px}
+#piger-mini .pg-film-tool>span:last-child {max-height:45px;overflow:hidden}
 #piger-mini .pg-stage {
   position:absolute;display:block;top:0;left:0;transform-origin:0 0;overflow:hidden;
   width:144px;height:80px;border-radius:11px;background:var(--pg-window);isolation:isolate;
@@ -7949,15 +7949,17 @@ html[data-piger-ui] .pg-preview-entry:hover {background:var(--pb-card)}
 #piger-mini .pg-confirm-actions .pg-primary .pb-icon {width:14px;height:14px}
 
 /* Search uses full names and keeps keyboard navigation inside the visible results. */
-#piger-mini .pg-tool-bar-search .pg-field {
-  display:flex;flex:1;min-width:0;gap:7px;height:34px;padding:0 6px 0 10px;
-  background:var(--pg-field);border:0;border-radius:10px;color:var(--pg-dim);
+#piger-mini .pg-favorite-page .pg-edit-actions {margin:0 11px}
+#piger-mini .pg-search-page .pg-pin {
+  width:29px;height:28px;color:var(--pg-dim);box-shadow:none;background:none;border-radius:5px;
 }
+#piger-mini .pg-tool-bar-search .pg-field {padding:0 4px 0 8px;gap:4px}
+#piger-mini .pg-tool-bar-search .pg-field:focus-within {box-shadow:inset 0 0 0 1px var(--pg-dim)}
 #piger-mini .pg-field .pg-query {min-width:0;font-size:11.5px;line-height:17px}
 #piger-mini .pg-field .pg-query:focus-visible {outline:0!important}
 #piger-mini .pg-field .pg-clear {width:24px;height:24px}
 #piger-mini .pg-search-page {
-  height:170px;padding:0 10px;gap:0;display:flex;flex-direction:column;
+  height:205px;padding:0 11px;gap:0;display:flex;flex-direction:column;
 }
 #piger-mini .pg-search-page .pg-terms {gap:3px;padding:6px 0 2px}
 #piger-mini .pg-search-page .pg-term {padding:0 4px;font-weight:500;font-size:10.7px;height:22px}
@@ -7967,7 +7969,7 @@ html[data-piger-ui] .pg-preview-entry:hover {background:var(--pb-card)}
 #piger-mini .pg-search-page .pg-tool-line {height:35px;border-radius:9px;position:relative}
 #piger-mini .pg-search-page:not(.has-query) .pg-tally {height:16px;line-height:16px}
 #piger-mini .pg-search-page:not(.has-query) .pg-tool-line {height:34px}
-#piger-mini[data-page="search"] .pg-hover-card {width:108px;height:62px;top:113px;left:81px}
+#piger-mini[data-page="search"] .pg-hover-card {width:108px;height:62px;top:170px;left:81px}
 #piger-mini[data-page="search"] .pg-film {width:100px;height:56px}
 #piger-mini .pg-search-page .pg-tool-run {
   height:34px;min-width:0;padding:0 4px 0 9px;gap:7px;justify-content:flex-start;
@@ -7990,17 +7992,14 @@ html[data-piger-ui] .pg-preview-entry:hover {background:var(--pb-card)}
   height:31px;display:flex;align-items:center;justify-content:space-between;gap:8px;
   font-size:11px;line-height:16px;color:var(--pg-dim);padding:0 5px;
 }
-#piger-mini .pg-show-favs {margin-right:auto;border-radius:6px;width:25px;height:25px}
-#piger-mini .pg-show-favs:hover {background:var(--pg-pale)}
-#piger-mini .pg-show-favs .pb-icon {width:11px;height:11px}
-#piger-mini .pg-view-grid {height:26px}
+#piger-mini .pg-search-back {width:26px;height:26px;border-radius:5px}
+#piger-mini .pg-search-back:hover {background:var(--pg-pale)}
+#piger-mini .pg-search-back .pb-icon {width:14px;height:14px}
+#piger-mini .pg-view-grid {height:26px;margin-right:auto}
 #piger-mini .pg-view-grid:hover {text-decoration:underline}
 #piger-mini .pg-tool-line .pg-label {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#piger-mini .pg-command:is(:hover,:focus-within,:has([data-previewing])) .pg-run>.pb-icon,
 #piger-mini .pg-tile:enabled:is(:hover,:focus-visible,[data-previewing])>.pb-icon:first-child,
-#piger-mini .pg-search-page .pg-tool-line:is(:hover,:focus-within,.is-current) .pg-tool-run>.pb-icon,
-#piger-mini .pg-dock button:enabled:is(:hover,:focus-visible)>.pb-icon,
-#piger-mini .pg-command .pg-pin:enabled:is(:hover,:focus-visible)>.pb-icon {color:var(--pg-focus)}
+#piger-mini .pg-search-page .pg-tool-line:is(:hover,:focus-within,.is-current) .pg-tool-run>.pb-icon {color:var(--pg-focus)}
 </style>
 <!-- PIGER_B_STYLE_END -->
   </head>
@@ -12565,7 +12564,7 @@ html[data-piger-ui] .pg-preview-entry:hover {background:var(--pb-card)}
             <footer class="settings-about" aria-label="PIGER app information">
               <div class="settings-about-main">
                 <strong>PIGER</strong>
-                <span id="pigerCurrentVersion" data-current-version="2.9.7">v2.9.7</span>
+                <span id="pigerCurrentVersion" data-current-version="2.9.8">v2.9.8</span>
               </div>
               <div class="settings-version-status" id="pigerVersionStatus" data-state="idle">Version status loads with notices.</div>
               <a href="mailto:ohgun5020@gmail.com">ohgun5020@gmail.com</a>
@@ -13675,8 +13674,13 @@ document.addEventListener("piger:b-read", ({ detail }) => {
   const { exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode } = D.exportSettings;
   detail.output = { exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode };
   detail.status = D.statusMessage;
+  detail.exportUrl = D.downloadUrl || "";
+  detail.exportSelectionKey = D.selection.selectionSignature || D.selection.selectionId;
   detail.preferencesReceived = pigerPreferencesReceived;
 });
+// A quota check may outlive the prior selection. Restore the native action
+// from current exporter state, including localized labels and Stop.
+document.addEventListener("piger:refresh-export-action", () => Ho());
 document.addEventListener("piger:restore-output", ({ detail }) => {
   if (!detail || D.busy || D.activeTab !== "main") return;
   const { exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode } = Qp(detail);
@@ -79172,7 +79176,7 @@ UPNG.encode.alphaMul = function(img, roundA) {
         const LEGACY_SERVER_URLS = new Set(["https://oy-tools-production.up.railway.app"]);
         const NOTICE_URL = "https://pub-8e2f2ec9d22c4c97b52fe244b86bc4cf.r2.dev/notices/piger-notices.json";
         const NOTICE_CACHE_KEY = "piger:notices:v1";
-        const CURRENT_PLUGIN_VERSION = "2.9.7";
+        const CURRENT_PLUGIN_VERSION = "2.9.8";
         const MAX_NOTICE_BYTES = 64 * 1024;
         const panel = document.getElementById("settingsNoticePanel");
         const list = document.getElementById("pigerNoticeList");
@@ -80634,12 +80638,13 @@ UPNG.encode.alphaMul = function(img, roundA) {
         let usageConsumeInFlight = null;
         let lastFetchAt = 0;
         let quotaPreflightInProgress = false;
-        let quotaPreflightBypass = false;
+        let quotaProblem = "";
+        let quotaView = {};
+        let usageRevision = 0;
+        let lastUsageFailure = 0;
         let activeUsageReservation = null;
-        let preparedUsageReservation = null;
         let exportButtonQuotaSnapshot = null;
         let exportPreflightBusySnapshot = null;
-        const PREPARED_USAGE_RESERVATION_TTL_MS = 45000;
 
         function getText(id) {
           const element = document.getElementById(id);
@@ -80912,13 +80917,15 @@ UPNG.encode.alphaMul = function(img, roundA) {
 
         function setUsageText(element, value) {
           if (element) {
-            element.textContent = translateUsageText(value);
+            const next = translateUsageText(value);
+            if (element.textContent !== next) element.textContent = next;
           }
         }
 
         function setUsageTitle(element, value) {
           if (element) {
-            element.title = translateUsageText(value);
+            const next = translateUsageText(value);
+            if (element.title !== next) element.title = next;
           }
         }
 
@@ -80984,27 +80991,33 @@ UPNG.encode.alphaMul = function(img, roundA) {
           exportPreflightBusySnapshot = null;
         }
 
-        function isExportSelectionReady() {
-          return /준비|ready/.test(normalizeText([getText("selectionReadyPill"), getText("selectionSummary")].join(" ")));
+        function readExportState() {
+          const detail = {};
+          document.dispatchEvent(new CustomEvent("piger:b-read", { detail }));
+          return detail;
         }
 
-        function getPsdChargeAmount() {
-          const text = normalizeText([getText("selectionReadyPill"), getText("selectionSummary"), getText("selectionName")].join(" "));
-          const matches = [
-            text.match(/(?:총\s*)?(\d+)\s*개\s*내보내기/i),
-            text.match(/ready\s+to\s+export\s+(\d+)\s+items?/i),
-            text.match(/exportar\s+(\d+)\s+elementos?/i),
-            text.match(/(\d+)\s*件.*書き出し/i),
-            text.match(/导出\s*(\d+)\s*个/i),
-            text.match(/(\d+)\s*(?:개\s*)?(?:루트|root|roots)/i),
-            text.match(/(\d+)\s*(?:개\s*)?(?:프레임|frame|frames)/i),
-            text.match(/(\d+)\s*(?:개\s*)?(?:선택됨|선택|selected)/i),
-            text.match(/psd\s*(\d+)\s*(?:개|files?)/i),
-            text.match(/(\d+)\s*(?:개\s*)?psd/i),
-          ];
-          const match = matches.find(Boolean);
-          return clampNumber(match ? match[1] : 1, 1, 10000) || 1;
+        function isExportSelectionReady(state = readExportState()) {
+          return !!state.ready && Number.isSafeInteger(state.count) && state.count > 0;
         }
+
+        // Only the exporter's root count is billable. Names and translated
+        // summaries may themselves contain numbers such as "2026 Frame".
+        function getPsdChargeAmount(state = readExportState()) {
+          return isExportSelectionReady(state) ? state.count : 0;
+        }
+
+        function publishQuota(state, remaining = null, unlimited = false) {
+          const next = { state, remaining, unlimited: !!unlimited };
+          if (quotaView.state === state && quotaView.remaining === remaining && quotaView.unlimited === next.unlimited)
+            return;
+          quotaView = next;
+          document.dispatchEvent(new CustomEvent("piger:quota-render"));
+        }
+
+        document.addEventListener("piger:b-read", ({ detail }) => {
+          if (detail && typeof detail === "object") detail.quota = quotaView;
+        });
 
         function updateExportButtonQuotaState(isLocked, options = {}) {
           const button = getExportButton();
@@ -81021,20 +81034,17 @@ UPNG.encode.alphaMul = function(img, roundA) {
             );
             if (!exportButtonQuotaSnapshot) {
               exportButtonQuotaSnapshot = {
-                disabled: button.disabled,
-                title: button.getAttribute("title"),
                 ariaDisabled: button.getAttribute("aria-disabled"),
-                label: label ? label.textContent : null,
               };
             }
             if (pending) {
-              button.dataset.psdQuotaPending = "true";
+              if (button.dataset.psdQuotaPending !== "true") button.dataset.psdQuotaPending = "true";
               delete button.dataset.psdQuotaEmpty;
             } else {
-              button.dataset.psdQuotaEmpty = "true";
+              if (button.dataset.psdQuotaEmpty !== "true") button.dataset.psdQuotaEmpty = "true";
               delete button.dataset.psdQuotaPending;
             }
-            button.disabled = true;
+            if (!button.disabled) button.disabled = true;
             button.setAttribute("aria-disabled", "true");
             setUsageTitle(button, titleText);
             if (label) {
@@ -81054,22 +81064,13 @@ UPNG.encode.alphaMul = function(img, roundA) {
             return;
           }
 
-          const shouldKeepDisabled = exportButtonQuotaSnapshot.disabled && !isExportSelectionReady();
-          button.disabled = shouldKeepDisabled;
           if (exportButtonQuotaSnapshot.ariaDisabled === null) {
             button.removeAttribute("aria-disabled");
           } else {
             button.setAttribute("aria-disabled", exportButtonQuotaSnapshot.ariaDisabled);
           }
-          if (exportButtonQuotaSnapshot.title === null) {
-            button.removeAttribute("title");
-          } else {
-            setUsageTitle(button, exportButtonQuotaSnapshot.title);
-          }
-          if (label) {
-            setUsageText(label, exportButtonQuotaSnapshot.label || (isExportSelectionReady() ? "PSD 만들기" : "레이어 선택 필요"));
-          }
           exportButtonQuotaSnapshot = null;
+          document.dispatchEvent(new CustomEvent("piger:refresh-export-action"));
         }
 
         const DEFAULT_WEB_SERVER_URL = "https://pigerplugin.com";
@@ -81390,14 +81391,15 @@ UPNG.encode.alphaMul = function(img, roundA) {
           return usage;
         }
 
-        function getQuotaSelectionSignature() {
-          return [
-            getPsdChargeAmount(),
-            getText("selectionReadyPill"),
-            getText("selectionSummary"),
-            getText("selectionName"),
-            getText("pigerWebAccountSummary"),
-          ].join("|");
+        function selectionSignature(state) {
+          return JSON.stringify([state.exportSelectionKey || state.id, state.count, state.name, state.output]);
+        }
+
+        function sameExport(request) {
+          const state = readExportState();
+          return !state.busy && state.tab === "main" && isCreateTabActive() && isExportSelectionReady(state) &&
+            document.documentElement.dataset.aiCorrectionTab !== "active" &&
+            request.account === getUsageCacheAuthKey() && request.selection === selectionSignature(state);
         }
 
         function getUsageErrorCode(error) {
@@ -81649,7 +81651,7 @@ UPNG.encode.alphaMul = function(img, roundA) {
           }
 
           const now = Date.now();
-          if (!force && remoteUsage && now - lastFetchAt < 15000) {
+          if (!force && ((remoteUsage && now - lastFetchAt < 15000) || now - lastUsageFailure < 15000)) {
             return remoteUsage;
           }
 
@@ -81657,6 +81659,8 @@ UPNG.encode.alphaMul = function(img, roundA) {
             return usageFetchInFlight;
           }
 
+          const revision = usageRevision;
+          const owner = getUsageCacheAuthKey();
           usageFetchInFlight = fetchUsageWithTimeout(url, {
             method: "GET",
             headers: {
@@ -81672,14 +81676,21 @@ UPNG.encode.alphaMul = function(img, roundA) {
                   getUsageResponseErrorCode(response, data)
                 );
               }
+              if (owner !== getUsageCacheAuthKey() || revision !== usageRevision) return remoteUsage;
+              if (!data || data.ok === false || !data.usage) throw createUsageError("Missing usage.", "server");
               lastFetchAt = Date.now();
-              applyRemoteUsage(data && data.usage ? data.usage : null);
+              lastUsageFailure = 0;
+              applyRemoteUsage(data.usage);
               schedule();
               return remoteUsage;
             })
             .catch((error) => {
-              if (strict) {
-                throw error;
+              if (owner !== getUsageCacheAuthKey() || revision !== usageRevision) return remoteUsage;
+              lastUsageFailure = Date.now();
+              if (strict) throw error;
+              if (!remoteUsage || remoteUsage.provisional) {
+                quotaProblem = getUsageErrorCode(error);
+                schedule();
               }
               if (getUsageErrorCode(error) === "auth") {
                 clearCachedUsage();
@@ -81784,7 +81795,7 @@ UPNG.encode.alphaMul = function(img, roundA) {
           const strict = Boolean(options && options.strict);
 
           const bypassInFlight = Boolean(options && options.bypassInFlight);
-          const deferUsageApply = Boolean(options && options.deferUsageApply);
+          const owner = getUsageCacheAuthKey();
           const settings = readAuthSettings();
           const url = getUsageLink(linkKey, fallbackPath);
           if (!settings.accessToken || !url) {
@@ -81809,10 +81820,11 @@ UPNG.encode.alphaMul = function(img, roundA) {
           })
             .then(async (response) => {
               const data = await response.json().catch(() => null);
-              if (data && data.usage && !deferUsageApply) {
+              if (owner === getUsageCacheAuthKey() && data && data.usage) {
+                usageRevision++;
                 applyRemoteUsage(data.usage);
               }
-              if (!response.ok) {
+              if (!response.ok || !data || data.ok !== true) {
                 throw createUsageError(
                   data && data.error ? data.error : "PSD usage request failed.",
                   getUsageResponseErrorCode(response, data)
@@ -81835,75 +81847,8 @@ UPNG.encode.alphaMul = function(img, roundA) {
         }
 
         function createUsageReservationKey() {
-          const seed = [
-            Date.now(),
-            Math.random(),
-            getText("selectionName"),
-            getText("pigerWebAccountSummary"),
-          ].join("|");
-          return `psd:${hashString(seed)}`;
-        }
-
-        function clearPreparedUsageReservationTimer(reservation) {
-          if (reservation && reservation.releaseTimer) {
-            window.clearTimeout(reservation.releaseTimer);
-            reservation.releaseTimer = null;
-          }
-        }
-
-        function releasePreparedUsageReservation() {
-          const reservation = preparedUsageReservation;
-          if (!reservation || reservation.used || reservation.releasing) {
-            return;
-          }
-
-          preparedUsageReservation = null;
-          reservation.releaseAfterConsume = true;
-          clearPreparedUsageReservationTimer(reservation);
-          if (!reservation.consumeConfirmed) {
-            return;
-          }
-
-          reservation.releasing = true;
-          void releaseRemoteUsage(reservation.key).finally(() => {
-            reservation.releasing = false;
-          });
-        }
-
-        function schedulePreparedUsageReservationRelease(reservation) {
-          clearPreparedUsageReservationTimer(reservation);
-          reservation.releaseTimer = window.setTimeout(() => {
-            if (preparedUsageReservation === reservation && !reservation.used) {
-              releasePreparedUsageReservation();
-            }
-          }, PREPARED_USAGE_RESERVATION_TTL_MS);
-        }
-
-        function getMatchingPreparedUsageReservation(chargeAmount) {
-          const reservation = preparedUsageReservation;
-          if (!reservation || reservation.used || reservation.releasing) {
-            return null;
-          }
-          if (reservation.amount !== chargeAmount || reservation.signature !== getQuotaSelectionSignature()) {
-            return null;
-          }
-          return reservation;
-        }
-
-        function claimPreparedUsageReservation(chargeAmount) {
-          const reservation = getMatchingPreparedUsageReservation(chargeAmount);
-          if (!reservation || !reservation.consumeConfirmed) {
-            return null;
-          }
-
-          preparedUsageReservation = null;
-          clearPreparedUsageReservationTimer(reservation);
-          reservation.used = true;
-          if (reservation.consumedUsage) {
-            applyRemoteUsage(reservation.consumedUsage);
-            renderUsageBar();
-          }
-          return reservation;
+          const nonce = globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
+          return `psd:${Date.now().toString(36)}:${nonce}`;
         }
 
         async function consumeRemoteUsage(idempotencyKey, amount = 1, options = {}) {
@@ -81927,127 +81872,47 @@ UPNG.encode.alphaMul = function(img, roundA) {
               idempotencyKey,
               source: "plugin-psd-failed",
             },
-            { strict: false, bypassInFlight: true }
+            { strict: true, bypassInFlight: true }
           );
         }
 
-        function warmPreparedUsageReservation() {
-          if (!hasQuotaAuth() || hasKnownUnlimitedQuota() || quotaPreflightInProgress || !isExportSelectionReady()) {
-            return null;
-          }
-
-          const chargeAmount = getPsdChargeAmount();
-          const signature = getQuotaSelectionSignature();
-          const existing = preparedUsageReservation;
-          if (
-            existing &&
-            !existing.used &&
-            !existing.releasing &&
-            existing.amount === chargeAmount &&
-            existing.signature === signature
-          ) {
-            return existing;
-          }
-
-          if (existing && (existing.amount !== chargeAmount || existing.signature !== signature)) {
-            releasePreparedUsageReservation();
-          }
-
-          const usage = getPreflightCachedUsage(chargeAmount);
-          if (!usage || (!usage.unlimited && Number(usage.remaining || 0) < chargeAmount)) {
-            void fetchRemoteUsage(false);
-            return null;
-          }
-
-          const reservation = {
-            key: createUsageReservationKey(),
-            amount: chargeAmount,
-            signature,
-            startedAt: Date.now(),
-            settled: false,
-            releasing: false,
-            used: false,
-            consumeConfirmed: false,
-            releaseAfterConsume: false,
-            releaseTimer: null,
-            consumePromise: null,
-          };
-          preparedUsageReservation = reservation;
-          reservation.consumePromise = consumeRemoteUsage(reservation.key, chargeAmount, { strict: true, deferUsageApply: true })
-            .then((consumeResult) => {
-              reservation.consumeConfirmed = true;
-              reservation.consumedUsage = normalizeUsage(consumeResult && consumeResult.usage ? consumeResult.usage : null) || remoteUsage;
-              if (reservation.releaseAfterConsume && !reservation.used && !reservation.releasing) {
-                reservation.releasing = true;
-                void releaseRemoteUsage(reservation.key).finally(() => {
-                  reservation.releasing = false;
-                });
-              } else if (preparedUsageReservation === reservation && !reservation.used) {
-                schedulePreparedUsageReservationRelease(reservation);
-              }
-              return reservation;
-            })
-            .catch((error) => {
-              reservation.consumeError = error;
-              clearPreparedUsageReservationTimer(reservation);
-              if (preparedUsageReservation === reservation) {
-                preparedUsageReservation = null;
-              }
-              return null;
-            });
-          return reservation;
-        }
-
-        function getDownloadSignature() {
-          const link = document.getElementById("downloadLink");
-          if (!link || !link.classList.contains("ready")) {
-            return "";
-          }
-          const href = String(link.getAttribute("href") || "");
-          if (!href || href === "#") {
-            return "";
-          }
-          return [href, link.textContent || "", link.getAttribute("download") || ""].join("|");
-        }
-
-        let lastCompletionSignature = getDownloadSignature();
-
-        function recordCompletedExport() {
-          const signature = getDownloadSignature();
-          if (!signature || signature === lastCompletionSignature) {
-            return;
-          }
-
-          const statusText = normalizeText(getText("statusChip"));
-          if (!/완료|complete|ready/.test(statusText)) {
-            return;
-          }
-
-          lastCompletionSignature = signature;
-          if (activeUsageReservation) {
-            activeUsageReservation.settled = true;
-            clearPreparedUsageReservationTimer(activeUsageReservation);
-            activeUsageReservation = null;
-          }
-        }
-
-        function releaseActiveReservationIfFailed() {
-          if (!activeUsageReservation || activeUsageReservation.releasing || activeUsageReservation.settled) {
-            return;
-          }
-
-          const statusText = normalizeText(getText("statusChip"));
-          if (!/오류|error|failed|실패/.test(statusText)) {
-            return;
-          }
-
-          const reservation = activeUsageReservation;
-          reservation.releasing = true;
-          void releaseRemoteUsage(reservation.key).finally(() => {
-            if (activeUsageReservation === reservation) {
-              activeUsageReservation = null;
+        // A reservation belongs to one actual click. Never spend credits on
+        // pointer movement, keyboard focus or translated button labels.
+        async function releaseReservation(request) {
+          if (request.releasing) return;
+          request.releasing = true;
+          try {
+            if (request.account !== getUsageCacheAuthKey()) return;
+            try {
+              await releaseRemoteUsage(request.key);
+            } catch (error) {
+              if (request.account !== getUsageCacheAuthKey() || getUsageErrorCode(error) === "auth") return;
+              // A lost response is safe to retry with the same reservation key.
+              await releaseRemoteUsage(request.key);
             }
-          });
+          } catch {
+            if (request.account === getUsageCacheAuthKey()) {
+              lastFetchAt = 0;
+              void fetchRemoteUsage(true);
+            }
+          } finally {
+            if (activeUsageReservation === request) activeUsageReservation = null;
+            schedule();
+          }
+        }
+
+        function settleReservation() {
+          const request = activeUsageReservation;
+          if (!request || request.releasing) return;
+          const current = readExportState();
+          if (current.busy) return;
+          // The exporter creates a fresh blob only after writing the PSD/ZIP.
+          // Both cancellation and a failed write stop with no new download.
+          if (current.exportUrl && current.exportUrl !== request.previousUrl) {
+            activeUsageReservation = null;
+          } else {
+            void releaseReservation(request);
+          }
         }
 
         function formatUsageCycle(activePlan, remaining) {
@@ -82097,7 +81962,8 @@ UPNG.encode.alphaMul = function(img, roundA) {
             setUsageText(planLabel, "요금제 확인 중");
             setUsageText(remainingCount, "-");
             setUsageText(cycleLabel, "확인 중");
-            updateExportButtonQuotaState(true, {
+            publishQuota(quotaProblem || "pending");
+            updateExportButtonQuotaState(!quotaProblem && !readExportState().busy, {
               pending: true,
               label: "확인 중",
               title: "요금제와 PSD 남은 횟수를 확인 중입니다.",
@@ -82113,7 +81979,13 @@ UPNG.encode.alphaMul = function(img, roundA) {
           const isInsufficient = Boolean(
             usage && !usage.unlimited && remaining !== null && isExportSelectionReady() && remaining < requiredAmount
           );
-          const isBlocked = isChecking || isEmpty || isInsufficient;
+          const state = readExportState();
+          const checking = quotaPreflightInProgress || !!activeUsageReservation?.releasing;
+          const blocked = !state.busy && !quotaPreflightInProgress &&
+            (isEmpty || isInsufficient || (isChecking && !quotaProblem));
+          const status = state.busy ? "busy" : checking ? "pending" :
+            isEmpty ? "empty" : isInsufficient ? "insufficient" : quotaProblem || (isChecking ? "pending" : "ready");
+          publishQuota(status, remaining, usage?.unlimited);
 
           bar.dataset.currentPlan = activePlan.id;
           bar.dataset.quotaEmpty = isEmpty || isInsufficient ? "true" : "false";
@@ -82132,7 +82004,7 @@ UPNG.encode.alphaMul = function(img, roundA) {
                     : formatUsageCycle(activePlan, remaining)
           );
           updateExportButtonQuotaState(
-            isBlocked,
+            blocked,
             isChecking
               ? {
                   pending: true,
@@ -82148,13 +82020,8 @@ UPNG.encode.alphaMul = function(img, roundA) {
           );
         }
 
-        function continueExportAfterQuotaCheck(button) {
-          setExportPreflightBusy(button, false);
-          quotaPreflightBypass = true;
-          button.click();
-        }
-
         function showQuotaBlocked(reason) {
+          quotaProblem = reason === "empty" ? "" : reason;
           syncBarVisibility();
           bar.dataset.quotaEmpty = "true";
           if (reason === "auth") {
@@ -82200,110 +82067,71 @@ UPNG.encode.alphaMul = function(img, roundA) {
 
         async function preflightExportQuota(event) {
           const button = event.currentTarget;
-          if (quotaPreflightBypass) {
-            quotaPreflightBypass = false;
-            return;
-          }
-          if (!(button instanceof HTMLElement)) {
-            return;
-          }
-          if (quotaPreflightInProgress) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            return;
-          }
-          if (button.getAttribute("aria-busy") === "true") {
-            return;
-          }
+          const state = readExportState();
+          // The native handler owns Stop even when this export used the last credit.
+          if (state.busy) return;
           event.preventDefault();
           event.stopImmediatePropagation();
-
+          settleReservation();
+          if (quotaPreflightInProgress || activeUsageReservation || button.disabled || !isExportSelectionReady(state)) return;
           if (!hasQuotaAuth()) {
             showQuotaBlocked("auth");
+            publishQuota("auth");
             return;
           }
 
+          const request = {
+            key: createUsageReservationKey(),
+            amount: getPsdChargeAmount(state),
+            selection: selectionSignature(state),
+            account: getUsageCacheAuthKey(),
+            previousUrl: state.exportUrl,
+          };
+          if (!sameExport(request)) return;
           quotaPreflightInProgress = true;
-          let didContinue = false;
+          quotaProblem = "";
           setExportPreflightBusy(button, true);
-          syncBarVisibility();
-          bar.dataset.currentPlan = "checking";
-          bar.dataset.quotaEmpty = "false";
-          setUsageText(planLabel, "사용량 확인 중");
-          setUsageText(cycleLabel, "서버 확인 중");
+          publishQuota("pending");
           try {
-            const chargeAmount = getPsdChargeAmount();
-            let preparedReservation = claimPreparedUsageReservation(chargeAmount);
-            const pendingPreparedReservation = preparedReservation ? null : getMatchingPreparedUsageReservation(chargeAmount);
-            if (!preparedReservation && pendingPreparedReservation && pendingPreparedReservation.consumePromise) {
-              await pendingPreparedReservation.consumePromise;
-              preparedReservation = claimPreparedUsageReservation(chargeAmount);
-            }
-            if (preparedReservation) {
-              activeUsageReservation = preparedReservation;
-              didContinue = true;
-              continueExportAfterQuotaCheck(button);
-              return;
-            }
-
-            const usage = getPreflightCachedUsage(chargeAmount) || (await fetchRemoteUsage(true, { strict: true }));
-            const latestUsage = normalizeUsage(usage) || remoteUsage || syncSessionUsage();
-            if (!latestUsage) {
-              showQuotaBlocked("unknown");
-              return;
-            }
-
-            applyRemoteUsage(latestUsage);
-            renderUsageBar();
-
-            if (!latestUsage.unlimited && Number(latestUsage.remaining || 0) < chargeAmount) {
+            const usage = getPreflightCachedUsage(request.amount) || await fetchRemoteUsage(true, { strict: true });
+            if (!usage || usage.provisional) throw createUsageError("Usage unavailable.", "unknown");
+            if (!sameExport(request)) throw createUsageError("Selection changed.", "changed");
+            if (!usage.unlimited && Number(usage.remaining || 0) < request.amount) {
               showQuotaBlocked("empty");
               return;
             }
 
-            const reservationKey = createUsageReservationKey();
-            const consumeResult = await consumeRemoteUsage(reservationKey, chargeAmount, { strict: true });
-            const consumedUsage = normalizeUsage(consumeResult && consumeResult.usage ? consumeResult.usage : null) || remoteUsage;
-            if (consumedUsage) {
-              applyRemoteUsage(consumedUsage);
-              renderUsageBar();
-            }
-            activeUsageReservation = {
-              key: reservationKey,
-              amount: chargeAmount,
-              startedAt: Date.now(),
-              settled: false,
-              releasing: false,
-              consumeConfirmed: true,
-            };
-            didContinue = true;
-            continueExportAfterQuotaCheck(button);
+            // Consume exactly once. The returned balance belongs to the NEXT
+            // request. In particular, a successful 1 -> 0 still starts this job.
+            request.submitted = true;
+            await consumeRemoteUsage(request.key, request.amount, { strict: true });
+            activeUsageReservation = request;
+            if (!sameExport(request)) throw createUsageError("Selection changed.", "changed");
+            if (typeof button.onclick !== "function") throw createUsageError("Exporter unavailable.", "unknown");
+            setExportPreflightBusy(button, false);
+            button.onclick.call(button, event);
+            if (!readExportState().busy) throw createUsageError("Export did not start.", "unknown");
           } catch (error) {
-            showQuotaBlocked(getUsageErrorCode(error));
+            const code = getUsageErrorCode(error);
+            // A lost or unreadable reply can follow an already committed charge.
+            // Release only this click's key. An explicit denial has nothing to undo.
+            const uncertain = request.submitted && ["server", "unknown", "timeout"].includes(code);
+            if (activeUsageReservation === request || uncertain) await releaseReservation(request);
+            if (request.account === getUsageCacheAuthKey()) showQuotaBlocked(code);
           } finally {
             quotaPreflightInProgress = false;
-            if (!didContinue) {
-              setExportPreflightBusy(button, false);
-            }
+            setExportPreflightBusy(button, false);
+            renderUsageBar();
+            schedule();
           }
         }
 
         let scheduled = false;
 
         function refresh() {
-          const visible = syncBarVisibility();
-          if (!visible) {
-            return;
-          }
-          if (
-            preparedUsageReservation &&
-            (!isExportSelectionReady() || preparedUsageReservation.signature !== getQuotaSelectionSignature())
-          ) {
-            releasePreparedUsageReservation();
-          }
+          settleReservation();
+          if (!syncBarVisibility()) return;
           syncSessionUsage();
-          recordCompletedExport();
-          releaseActiveReservationIfFailed();
           renderUsageBar();
           void fetchRemoteUsage(false);
         }
@@ -82384,7 +82212,9 @@ UPNG.encode.alphaMul = function(img, roundA) {
           const element = document.getElementById(id);
           if (element) {
             element.addEventListener("input", () => {
-              releasePreparedUsageReservation();
+              quotaProblem = "";
+              lastUsageFailure = 0;
+              usageRevision++;
               remoteUsage = null;
               lastFetchAt = 0;
               hydrateCachedUsage();
@@ -82396,15 +82226,12 @@ UPNG.encode.alphaMul = function(img, roundA) {
         const quotaAwareExportButton = getExportButton();
         if (quotaAwareExportButton) {
           quotaAwareExportButton.addEventListener("click", preflightExportQuota, true);
-          ["pointerenter", "pointerdown", "focus"].forEach((eventName) => {
-            quotaAwareExportButton.addEventListener(eventName, () => {
-              warmPreparedUsageReservation();
-            });
-          });
         }
 
         window.addEventListener("piger:web-account-changed", () => {
-          releasePreparedUsageReservation();
+          quotaProblem = "";
+          lastUsageFailure = 0;
+          usageRevision++;
           remoteUsage = null;
           lastFetchAt = 0;
           const cacheBlocked = isExplicitlyUnauthenticatedAccountState();
@@ -82475,7 +82302,26 @@ const pbLines = `pgToolSearch|도구 검색|Search tools|Buscar|ツール検索|
 pgAllHeading|모든 편집 도구|All tools|Herramientas|すべてのツール|全部工具
 pgPick|고정|Pin|Fijar|固定|固定
 pgPaid|유료|Paid|De pago|有料|付费
-pgPinnedTip|고정한 도구는 첫 화면에서 바로 실행|Use pinned tools from the home screen|Usa tus herramientas fijadas en Inicio|固定したツールはホームから実行できます|可在首页直接使用已固定的工具
+pgPsdTab|PSD 변환|Export PSD|Exportar PSD|PSD 変換|PSD 转换
+pgEditTab|편집하기|Edit|Editar|編集|编辑
+pgExportPsd|PSD 변환하기|Export PSD|Exportar PSD|PSD に変換|转换为 PSD
+pgPickCanvas|캔버스에서 한 개 이상 선택|Pick one or more on canvas|Selecciona en el lienzo|キャンバスで 1 件以上選択|在画布上选择至少一个
+pgExportOptions|내보내기 옵션|Export options|Opciones|書き出し設定|导出选项
+pgLeft|{n}회 남음|{n} left|Quedan {n}|残り {n} 回|剩余 {n} 次
+pgUnlimited|무제한|Unlimited|Sin límite|無制限|不限次数
+pgQuotaCheck|이용 횟수를 확인하고 있어요.|Checking export allowance…|Verificando el saldo…|残りの回数を確認しています。|正在检查剩余次数…
+pgWait|확인 중…|Checking…|Comprobando…|確認中…|检查中…
+pgLimit|이용 한도 도달|Limit reached|Límite alcanzado|上限に達しました|已达上限
+pgNoCredit|남은 횟수가 없어요. 플랜을 확인하세요.|No exports left. Check your plan.|Sin saldo. Revisa tu plan.|残り 0 回です。プランをご確認ください。|次数已用完，请查看套餐。
+pgShort|횟수 부족|Not enough credits|Saldo insuficiente|残り回数が不足|剩余次数不足
+pgNeed|{n}회 필요|{n} needed|Se necesitan {n}|{n} 回必要|需要 {n} 次
+pgNoAccess|로그인을 확인해 주세요.|Check your sign-in.|Revisa tu sesión.|ログインを確認してください。|请检查登录状态。
+pgQuotaError|이용량 확인 실패 · 다시 시도하세요.|Couldn’t check usage. Try again.|No se pudo verificar. Reintenta.|利用状況を確認できません。再試行してください。|无法检查用量，请重试。
+pgTimeout|응답이 늦어요. 다시 시도하세요.|Request timed out. Try again.|Tiempo agotado. Reintenta.|時間切れです。再試行してください。|请求超时，请重试。
+pgChanged|선택이 바뀌었어요. 다시 확인하세요.|Selection changed. Check it first.|Cambió la selección. Revísala.|選択が変わりました。ご確認ください。|选择已更改，请确认。
+pgRetry|다시 시도|Try again|Reintentar|再試行|重试
+pgTabGroup|작업 선택|Workspace|Área de trabajo|作業の選択|选择操作
+pgChoosePinsHint|고정할 도구를 눌러 주세요.|Choose tools to pin.|Elige qué fijar.|固定するツールを選択|点击要固定的工具
 pgFindName|도구 이름으로 찾기|Search by name|Buscar por nombre|名前で検索|按名称搜索
 pgAll|모든 도구|All tools|Ver todo|全ツール|全部工具
 pgSavePSD|PSD 저장|Save PSD|Guardar PSD|PSD保存|保存 PSD
@@ -83132,6 +82978,13 @@ function actualSelection(detail) {
   }
 }
 
+// Native selection IDs are sometimes absent for a multi-frame export. Keep
+// the host's ordered identity available while waiting for quota approval.
+document.addEventListener("piger:b-read", ({ detail }) => {
+  if (detail && rootInfo?.ready && rootInfo.selectionCount === detail.count && rootInfo.selectionSignature)
+    detail.exportSelectionKey = rootInfo.selectionSignature;
+});
+document.addEventListener("piger:quota-render", schedule);
 function readPanel() {
   const detail = {};
   document.dispatchEvent(new CustomEvent("piger:b-read", { detail }));
@@ -83560,6 +83413,7 @@ function acceptPreview(m) {
     selectionGlyph.hidden = true;
   };
   selectionImg.src = imageUrl;
+  customerPanel.paintPreview();
 }
 function renderMain(s) {
   const has = s.count > 0;
@@ -84455,9 +84309,9 @@ function createToolMotion(wrap) {
     clearTimeout(showTimer);
     fallback(b);
     if (owner === b) return;
-    const home = wrap.dataset.page === "home";
     const grid = wrap.dataset.page === "edit";
-    if (!home && !grid && !b.closest(".pg-search-page.one-hit")) return;
+    const quick = grid && b.classList.contains("pg-run");
+    if (!grid && !b.closest(".pg-search-page.one-hit")) return;
     // Reuse the shorter delay when the pointer crosses a gutter, but never
     // leave a second highlighted tile or an abandoned animation on screen.
     const delay = instant ? 0 : owner || performance.now() - lastLeave < 180 ? 80 : 350;
@@ -84471,8 +84325,8 @@ function createToolMotion(wrap) {
       card.dataset.clip = key;
       attr(card, "aria-hidden", "true");
       render(el("span", "pg-film", card), key);
-      if (home) put(el("span", "pg-film-label", card), copy("tile_" + key));
-      else if (grid) {
+      if (grid) {
+        if (quick) card.classList.add("pg-quick-preview");
         const info = el("span", "pg-film-tool", card);
         icon(key === "tone" ? "Sun" : editNames[b.dataset.command][1], info);
         put(el("span", "", info), copy("row_" + key));
@@ -84666,81 +84520,44 @@ function createCustomerTools(ui) {
     if (pinned(t)) dismissed.add(t.key);
     else dismissed.delete(t.key);
   }
-  function homeCommands(body, s, state, media) {
-    const list = visible();
-    const top = header(null, [], true);
-    const name = selectionName.textContent.trim();
-    const selection = button(top, "pg-selection", "expanded", "", "",
-      s.count ? name + " · " + copy("miniExpand") : copy("miniSelect"));
-    selection.disabled = !s.count || !s.ready;
-    attr(selection, "aria-expanded", false);
-    if (s.count > 1) media.draw(el("span", "pg-thumb", selection), s);
-    const title = label(selection, "pg-name", s.count ? name || copy("checking") : copy("pgFile"));
-    attr(title, "title", title.textContent);
-    if (s.count > 1) {
-      top.classList.add("pg-multiple");
-      button(top, "pg-icon", "options", "", "MiniSlidersHorizontal", copy("miniExport"));
+  function finder(body, view) {
+    ui.workspace(true);
+    const bar = el("div", "pg-edit-actions", body);
+    if (view !== "search") {
+      const find = button(bar, "pg-search-button", "search", copy("pgToolSearch"), "Search");
+      attr(find, "aria-keyshortcuts", "/ Control+f Meta+f");
+      label(find, "pg-key", "/");
     }
-    button(top, "pg-icon", "settings", "", "MiniSettings", copy("settings"));
-    top.append(top.querySelector('[data-mini-action="close"]'));
-    body.classList.add("pg-launcher");
-    const search = button(body, "pg-quick-find", "search", copy("pgFindName"), "Search");
-    attr(search, "aria-keyshortcuts", "/ Control+f Meta+f");
-    label(search, "pg-key", "/");
-    const commands = el("div", "pg-shortcuts", body);
-    commands.setAttribute("aria-label", copy("quick"));
-    const listItems = launchOrder(list);
-    listItems.forEach((t, index) => {
-      const item = el("div", "pg-command", commands);
-      const launch = button(item, "pg-run", "tool:" + t.key, copy("row_" + t.key), picture(t));
+    const saved = button(bar, "pg-edit-favorites", view === "favorites" ? "back" : "favorites",
+      copy("miniFavorite"), "MiniPinFilled");
+    attr(saved, "aria-pressed", view === "favorites");
+    return bar;
+  }
+
+  function shortcutsRow(body, list) {
+    const row = el("div", "pg-shortcuts", body);
+    attr(row, "aria-label", copy("quick"));
+    const entries = launchOrder(list).slice(0, 3);
+    if (editingPins || !entries.length) {
+      const help = label(row, "pg-pin-help", copy(editingPins ? "pgPinHelp" : "pgChoosePinsHint"));
+      if (!editingPins) button(row, "pg-edit-pins", "pickPins", copy("pgPick"), "Pin");
+      attr(help, "role", "status");
+      return;
+    }
+    entries.forEach((t, index) => {
+      const launch = button(row, "pg-run", "quick:" + t.key, copy("tile_" + t.key));
       describe(launch, t);
-      if (index < 3) {
-        label(launch, "pg-key", index + 1);
-        attr(launch, "aria-keyshortcuts", index + 1);
-      }
-      const saved = pinned(t);
-      const add = button(item, "pg-pin", "pin:" + t.key, "", saved ? "MiniPinFilled" : "Pin",
-        copy(saved ? "miniUnpin" : "miniPin") + " · " + copy(t.key));
-      add.disabled = !pin(t);
-      attr(add, "aria-pressed", saved);
+      label(launch, "pg-key", index + 1);
+      attr(launch, "aria-keyshortcuts", index + 1);
     });
-    if (!listItems.length) button(commands, "pg-pin-empty", "edit", copy("pgChoosePins"), "Pin");
-    const info = media.info();
-    const warnings = [];
-    if (s.count && s.output.hiddenLayerMode === "preserve-hidden" && info?.hidden > 0)
-      warnings.push(copy("miniHiddenCount", info.hidden));
-    if (s.count && s.output.textExportMode === "rasterize-text") warnings.push(copy("miniRaster"));
-    const error = s.tone === "error" && s.status;
-    if (error || warnings.length) {
-      commands.classList.add("has-notice");
-      const warning = button(body, "pg-warning", error ? "expanded" : "layerOptions",
-        error || warnings.join(" · "), "MiniTriangleAlert");
-      attr(warning, "title", warning.textContent);
-    }
-    const foot = el("div", "pg-dock", body);
-    const showAll = button(foot, "pg-open-grid", "edit", copy("pgAll"), "Grid2X2");
-    label(showAll, "pg-count", list.length);
-    button(foot, "pg-icon", "import", "", "MiniFileInput", copy("fileTitle"));
-    const zip = s.count > 1 || s.output.exportPackageMode !== "psd-only";
-    const repeat = s.count === 1 && state.repeat === s.id;
-    const hint = mainAction.disabled ? (s.count ? mainLabel.dataset.pbLabel || s.status : copy("miniSelect")) :
-      copy(zip ? (repeat ? "miniRepeatZip" : "makeZip") : (repeat ? "miniRepeat" : "makePsd"));
-    const save = button(foot, "pg-save-file", "export",
-      copy(repeat ? "pgAgain" : zip ? "pgSaveZIP" : "pgSavePSD"), "MiniDownload", hint || copy("checking"));
-    save.disabled = !s.count || mainAction.disabled || !!s.cancelRequested;
-    if (!s.count) save.removeAttribute("data-mini-action");
-    else save.addEventListener("contextmenu", e => { e.preventDefault(); ui.openOptions(); });
   }
   function directory(body) {
     const list = visible();
     const first = list.filter(t => lead.includes(t.key)).sort((a,b) => lead.indexOf(a.key) - lead.indexOf(b.key));
     const sorted = [...first, ...list.filter(t => !lead.includes(t.key))];
     body.classList.add("pg-toolboard");
-    const bar = ui.top();
-    bar.classList.add("pg-toolbar");
-    button(bar, "pg-icon", "back", "", "MiniArrowLeft", copy("back"));
-    const find = button(bar, "pg-search-button", "search", copy("pgToolSearch"), "Search");
-    label(find, "pg-key", sorted.length);
+    finder(body, "edit");
+    shortcutsRow(body, sorted);
     const strip = el("div", "pg-strip", body);
     if (editingPins) label(strip, "pg-heading", copy("pgChoosePins"));
     else {
@@ -84764,11 +84581,6 @@ function createCustomerTools(ui) {
         flag.classList.add("pg-flag");
       }
       if (miniPro.has(t.key) || locked(t)) el("span", "pg-paid-dot", b);
-    }
-    if (editingPins) label(body, "pg-grid-note", copy("pgPinHelp"));
-    else {
-      const saved = button(body, "pg-grid-note", "favorites", copy("pgPinnedTip"));
-      attr(saved, "aria-label", copy("miniFavorite"));
     }
     attr(wrap, "aria-label", "PIGER · " + copy("pgAllHeading"));
     attr(wrap, "data-pin-mode", editingPins);
@@ -84800,8 +84612,8 @@ function createCustomerTools(ui) {
     return blank;
   }
   function favorites(body) {
-    header("miniFavorite", ["search"]);
-    body.classList.add("pg-library");
+    body.classList.add("pg-library", "pg-favorite-page");
+    finder(body, "favorites");
     const tools = visible().filter(pinned);
     if (tools.length) {
       const intro = el("div", "pg-intro", body);
@@ -84809,10 +84621,10 @@ function createCustomerTools(ui) {
       label(intro, "pg-number", tools.length);
     }
     const list = el("div", "pg-found pg-saved", body);
-    if (tools.length) for (const t of tools) toolRow(list, t);
+    if (tools.length) for (const t of launchOrder(visible()).filter(pinned)) toolRow(list, t);
     else {
       const blank = empty(list, copy("miniEmpty"), copy("miniPinTip"), "Pin");
-      button(blank, "pg-find-more", "search", copy("search"), "Search");
+      button(blank, "pg-find-more", "edit", copy("pgSeeAll"));
     }
   }
   function focusHit(index, scroll = true) {
@@ -84873,11 +84685,11 @@ function createCustomerTools(ui) {
     if (i >= 0) input.select();
   }
   function searchView(body) {
-    const bar = ui.top();
+    const bar = finder(body, "search");
     bar.classList.add("pg-tool-bar-search");
     attr(wrap, "aria-label", "PIGER · " + copy("pgToolSearch"));
-    button(bar, "pg-icon", "back", "", "MiniArrowLeft", copy("back"));
     const field = el("div", "pg-field", bar);
+    bar.prepend(field);
     icon("Search", field);
     input = el("input", "pg-query", field);
     input.type = "search";
@@ -84935,8 +84747,8 @@ function createCustomerTools(ui) {
     attr(results, "role", "listbox");
     attr(results, "aria-label", copy("pgResults"));
     const foot = el("div", "pg-search-footer", body);
+    button(foot, "pg-search-back", "back", "", "MiniArrowLeft", copy("back"));
     button(foot, "pg-view-grid", "edit", copy("pgSeeAll"));
-    button(foot, "pg-show-favs", "favorites", "", "MiniPinFilled", copy("miniFavorite"));
     label(foot, "pg-enter-note", copy("pgEnter"));
     updateResults();
   }
@@ -84961,18 +84773,16 @@ function createCustomerTools(ui) {
     }
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
         target.closest?.("input,textarea,select,[contenteditable]")) return false;
-    if (page !== "home" && page !== "edit") return false;
-    const grid = page === "edit";
-    const buttons = all(grid ? ".pg-tile" : ".pg-run", wrap);
-    if (!buttons.length) return false;
-    const index = buttons.indexOf(target);
-    if (!grid && /^[123]$/.test(key)) {
-      if (!event.repeat) buttons[Number(key) - 1]?.click();
+    if (page !== "edit") return false;
+    if (!editingPins && /^[123]$/.test(key)) {
+      if (!event.repeat) all(".pg-run", wrap)[Number(key) - 1]?.click();
       return true;
     }
-    const step = grid ? 4 : 1;
-    const jump = { ArrowUp: -step, ArrowDown: step, ArrowLeft: -1, ArrowRight: 1 }[key];
-    if (jump && (grid || key === "ArrowUp" || key === "ArrowDown")) {
+    const buttons = all(".pg-tile", wrap);
+    if (!buttons.length) return false;
+    const index = buttons.indexOf(target);
+    const jump = { ArrowUp: -4, ArrowDown: 4, ArrowLeft: -1, ArrowRight: 1 }[key];
+    if (jump) {
       let j = index < 0 ? (jump > 0 ? 0 : buttons.length - 1) : (index + jump + buttons.length) % buttons.length;
       for (let n = 0; n < buttons.length && buttons[j].disabled; n++)
         j = (j + Math.sign(jump) + buttons.length) % buttons.length;
@@ -84990,7 +84800,7 @@ function createCustomerTools(ui) {
     else if (/^category-[0-4]$/.test(page)) category(body, Number(page.slice(-1)));
   }
   return {
-    show, toggle, stateKey, entry, setTerm, clear, locked, tier, disabled, homeCommands, keyboard, leave,
+    show, toggle, stateKey, entry, setTerm, clear, locked, tier, disabled, keyboard, leave,
     toggleEdit, reset: motion.reset, inComposition: () => composing,
     resetAccount() { clear(); dismissed.clear(); leave("home"); },
   };
@@ -85025,73 +84835,91 @@ function createCustomerViews(ui, media) {
   }
   function mainView(body, s, state) {
     const expanded = state.page === "expanded";
-    const info = media.info();
     const mode = modes.indexOf(s.output.exportPackageMode);
-    const multiple = s.count > 1;
-    const zip = mode > 0 || multiple;
+    const zip = mode > 0 || s.count > 1;
     const rerun = state.repeat === s.id && s.count === 1;
-    const serial = zip ? outputSummary(mode, s.count) :
+    const quota = s.quota || {};
+    const pending = !s.busy && (quota.state === "pending" || mainAction.getAttribute("aria-busy") === "true");
+    const locked = quota.state === "empty" || quota.state === "insufficient";
+    const problem = ({
+      auth: "pgNoAccess", server: "pgQuotaError", missing: "pgQuotaError",
+      unknown: "pgQuotaError", timeout: "pgTimeout", changed: "pgChanged",
+    })[quota.state];
+    const name = s.count ? selectedName() || s.name || copy("checking") : copy("miniSelect");
+    const serial = !s.count ? copy("pgPickCanvas") : zip ? outputSummary(mode, s.count) + " · ZIP" :
       s.width && s.height ? Math.round(s.width) + " × " + Math.round(s.height) + " px" : copy("checking");
-    header();
-    body.classList.add("pg-main");
-    if (!s.count && !s.busy) {
-      message(body, copy("miniSelect"), copy("miniSelectHint"), "MiniFrame");
-      const links = el("div", "pg-links-empty", body);
-      footer(links, "import", copy("fileTitle"), "MiniFolderOpen");
-      button(links, "pg-icon", "settings", "", "MiniSettings", copy("settings"));
-      return;
-    }
+    ui.workspace(false, s.busy || pending && mainAction.getAttribute("aria-busy") === "true");
+    body.classList.add("pg-main", "pg-convert");
     if (expanded) {
       body.classList.add("pg-expanded");
-      const hero = button(body, "pg-hero", "summary", "", "", copy("miniSummary") + " · " + selectedName());
-      hero.disabled = s.busy;
+      const hero = button(body, "pg-hero", "summary", "", "", copy("miniSummary") + " · " + name);
+      hero.disabled = s.busy || pending;
       media.draw(hero, s);
     }
     const card = button(body, "pg-selection", expanded ? "shrink" : "expanded", "", "",
-      selectedName() + " · " + copy(expanded ? "miniShrink" : "miniExpand"));
+      s.count ? name + " · " + copy(expanded ? "miniShrink" : "miniExpand") : name);
     attr(card, "aria-expanded", expanded);
     const details = el("span", "pg-identify", card);
-    if (!expanded) media.draw(el("span", "pg-thumb", details), s);
+    const thumb = el("span", "pg-thumb", details);
+    if (s.count) media.draw(thumb, s);
+    else icon("MiniFrame", thumb);
     const meta = el("span", "pg-meta", details);
-    const name = label(meta, "pg-name", selectedName() || copy("checking"));
-    attr(name, "title", name.textContent);
-    label(meta, "pg-small", serial);
-    icon(expanded ? "MiniMinimize2" : "MiniMaximize2", el("span", "pg-icon", card));
-    card.disabled = !s.ready || s.busy;
+    attr(label(meta, "pg-name", name), "title", name);
+    attr(label(meta, "pg-small", serial), "title", serial);
+    if (s.count) icon(expanded ? "MiniMinimize2" : "MiniMaximize2", el("span", "pg-icon", card));
+    card.disabled = !s.ready || s.busy || pending;
+
+    const bar = el("div", "pg-export-info", body);
+    attr(bar, "role", "status");
+    const left = copy("pgLeft", quota.remaining);
     if (s.busy) {
-      const status = el("div", "pg-progress", body);
-      label(status, "pg-small", copy(s.cancelRequested ? "stopping" : "building"));
+      bar.classList.add("pg-progress");
+      label(bar, "pg-small", copy(s.cancelRequested ? "stopping" : "building"));
+      if (job?.total) label(bar, "pg-small", progressFraction.textContent);
+      const meter = el("progress", "", bar);
+      attr(meter, "aria-label", copy("building"));
       if (job?.total) {
-        label(status, "pg-small", progressFraction.textContent);
-        const meter = el("progress", "", status);
         meter.max = job.total;
         meter.value = Math.min(job.total, Math.max(0, job.current || 0));
       }
-    } else if (s.tone === "error" && s.status) note(body, s.status, "pg-error");
-    else if (!s.ready) note(body, s.status || copy("notReady"));
-    else {
+    } else if (pending || locked || problem) {
+      const msg = pending ? copy("pgQuotaCheck") : problem ? copy(problem) :
+        quota.state === "insufficient" ? copy("pgNeed", s.count) + " · " + left : copy("pgNoCredit");
+      const line = locked ? button(bar, "pg-quota-message", "plan", msg) : label(bar, "pg-quota-message", msg);
+      if (!pending) line.classList.add("is-warning");
+      if (locked) attr(line, "title", copy("plan"));
+    } else {
+      const options = button(bar, "pg-options-link", "options", copy("pgExportOptions"),
+        "MiniSlidersHorizontal", copy("miniExport"));
+      icon("MiniChevronRight", options);
+      const balance = label(bar, "pg-balance", quota.unlimited ? copy("pgUnlimited") :
+        Number.isFinite(quota.remaining) ? left : modeName(mode));
+      attr(balance, "title", balance.textContent);
+    }
+    if (!s.busy && !pending && !locked && !problem && s.count) {
+      const info = media.info();
       const warnings = [];
-      if (s.output.hiddenLayerMode === "preserve-hidden" && info?.hidden !== 0)
-        warnings.push(info ? copy("miniHiddenCount", info.hidden) : copy("miniIncludes"));
+      if (s.output.hiddenLayerMode === "preserve-hidden" && info?.hidden > 0)
+        warnings.push(copy("miniHiddenCount", info.hidden));
       if (s.output.textExportMode === "rasterize-text") warnings.push(copy("miniRaster"));
-      if (warnings.length)
-        button(body, "pg-warning", "layerOptions", warnings.join(" · "), "MiniTriangleAlert");
+      if (s.tone === "error" && s.status) note(body, s.status, "pg-error");
+      else if (!s.ready) note(body, s.status || copy("notReady"));
+      else if (warnings.length) button(body, "pg-warning", "layerOptions", warnings.join(" · "), "MiniTriangleAlert");
     }
 
     const action = el("div", "pg-action", body);
-    let title = copy(zip ? (rerun ? "miniRepeatZip" : "makeZip") : (rerun ? "miniRepeat" : "makePsd"));
-    if (zip && !bundleNote.hidden) title += " · " + copy("files", s.count * (mode > 0 ? 2 : 1));
+    let title = copy(zip ? (rerun ? "miniRepeatZip" : "makeZip") : (rerun ? "miniRepeat" : "pgExportPsd"));
     if (s.busy) title = copy(s.cancelRequested ? "stopping" : "stop");
-    else if (mainAction.disabled || mainAction.getAttribute("aria-busy") === "true")
-      title = mainLabel.dataset.pbLabel || mainLabel.textContent.trim() || copy("checking");
-    const run = button(action, "pg-primary", "export", title, s.busy ? "MiniX" : zip ? "MiniFileArchive" : "MiniDownload");
-    run.disabled = mainAction.disabled || !!s.cancelRequested;
-    if (!s.busy) button(action, "pg-split", "options", "", "MiniChevronDown", copy("miniExport"));
-    const links = el("div", "pg-links", body);
-    button(links, "pg-link", "import", copy("fileTitle"), "MiniFileInput");
-    button(links, "pg-link", "edit", copy("miniEdit"), "MiniSlidersHorizontal");
-    button(links, "pg-icon", "settings", "", "MiniSettings", copy("settings"));
-    for (const b of all("button", links)) b.disabled = s.busy;
+    else if (pending) title = copy("pgWait");
+    else if (locked) title = copy(quota.state === "empty" ? "pgLimit" : "pgShort");
+    else if (problem && s.ready) title = copy("pgRetry");
+    const run = button(action, "pg-primary pg-save-file", "export", title,
+      s.busy ? "MiniX" : zip ? "MiniFileArchive" : "MiniDownload");
+    run.disabled = mainAction.disabled || !!s.cancelRequested || !s.busy && (!s.ready || !s.count || pending || locked);
+    attr(run, "aria-busy", pending);
+    attr(run, "title", !s.count ? copy("miniSelect") : title);
+    if (!s.busy && !pending && !locked)
+      run.addEventListener("contextmenu", e => { e.preventDefault(); ui.openOptions(); });
   }
 
   function summary(body, s) {
@@ -85220,7 +85048,13 @@ function createCustomerViews(ui, media) {
       if (s.output.textExportMode === "rasterize-text") summary.push(copy("miniRaster"));
     }
     const fileName = lastDownload.download || lastDownload.textContent.trim();
-    message(body, copy("miniReady", fileName), summary.join(" · ") || receipt.dataset.pbLabel || "", "MiniCheck");
+    body.classList.add("pg-finished");
+    const ready = el("div", "pg-receipt-summary", body);
+    symbol(ready, "MiniCheck");
+    const detailsBox = el("div", "pg-meta", ready);
+    const file = label(detailsBox, "pg-name", fileName);
+    attr(file, "title", copy("miniReady", fileName));
+    label(detailsBox, "pg-small", summary.join(" · ") || receipt.dataset.pbLabel || copy("miniDone"));
     if (details?.fallback) note(body, copy("fallbackPsd", details.fallback));
     if (state.saved && state.saved.saved < state.saved.total) note(body, copy("miniSavedFail"));
     const linked = state.saved?.saved > 0 && state.source?.single;
@@ -85234,7 +85068,7 @@ function createCustomerViews(ui, media) {
     }
     if (details?.rasterized || details?.fallback)
       row(body, "receipt", copy("miniReview"), details.rasterized ? String(details.rasterized) : "", "MiniFile");
-    footer(body, linked ? "canvas" : "home", copy(linked ? "miniBack" : "miniOK"));
+    footer(body, linked ? "canvas" : "home", copy(linked ? "miniBack" : "miniOK"), "MiniCheck");
     const save = button(body, "pg-link pg-save", "save", copy("miniSave"), "MiniDownload");
     save.disabled = !issuedUrl || lastDownload.getAttribute("aria-disabled") === "true";
   }
@@ -85374,6 +85208,30 @@ function createCustomerPanel() {
     attr(wrap, "aria-label", "PIGER" + (key ? " · " + copy(key) : ""));
     return titlebar;
   }
+  function workspace(editing, locked = false) {
+    const top = header();
+    top.classList.add("pg-work-head");
+    button(top, "pg-icon", "import", "", "MiniFileInput", copy("fileTitle"));
+    button(top, "pg-icon", "settings", "", "MiniSettings", copy("settings"));
+    top.append(top.querySelector('[data-mini-action="close"]'));
+    const tabs = el("div", "pg-work-tabs");
+    top.after(tabs);
+    attr(tabs, "role", "tablist");
+    attr(tabs, "aria-label", copy("pgTabGroup"));
+    for (const [key, title, image] of [["home", "pgPsdTab", "MiniFile"], ["edit", "pgEditTab", "MiniSlidersHorizontal"]]) {
+      const selected = (key === "edit") === editing;
+      const tab = button(tabs, "pg-work-tab", key, copy(title), image);
+      tab.id = "pg-tab-" + key;
+      attr(tab, "role", "tab");
+      attr(tab, "aria-controls", "pg-work-panel");
+      attr(tab, "aria-selected", selected);
+      tab.tabIndex = selected ? 0 : -1;
+    }
+    body.id = "pg-work-panel";
+    attr(body, "role", "tabpanel");
+    attr(body, "aria-labelledby", "pg-tab-" + (editing ? "edit" : "home"));
+    if (locked) for (const b of [...all("button", top), ...all("button", tabs)]) b.disabled = true;
+  }
   function section(parent, name) {
     const group = el("div", "pg-section", parent);
     if (name) label(group, "pg-group-label", name);
@@ -85391,7 +85249,7 @@ function createCustomerPanel() {
     return box;
   }
   const ui = {
-    button, label, row, section, divider, header, footer, note, wrap,
+    button, label, row, section, divider, header, workspace, footer, note, wrap,
     top: () => titlebar, togglePins: () => handle("pickPins"), openOptions: () => handle("options"),
   };
   const tools = createCustomerTools(ui);
@@ -85427,8 +85285,9 @@ function createCustomerPanel() {
   }
   function navigate(page, remember = true) {
     const prev = state.page;
-    if (prev === page && page !== "home") return;
+    if (prev === page) return;
     if (page === "home") history.length = 0;
+    else if (page === "edit") history.splice(0, history.length, { page: "home", scroll: 0, action: "edit" });
     else if (remember) {
       // Never build a loop when toggling back and forth between search and pins.
       const i = history.findIndex(h => h.page === page);
@@ -85588,6 +85447,7 @@ function createCustomerPanel() {
           languageSelect.dispatchEvent(new Event("change", { bubbles: true }));
         }
         break;
+      case "quick":
       case "tool": runTool(arg); return;
       case "confirm": runTool(state.tool, true); return;
       case "pickPins":
@@ -85609,6 +85469,14 @@ function createCustomerPanel() {
   window.addEventListener("keydown", event => {
     if (!active || event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
         tools.inComposition() || shownDialog() || readPanel().busy) return;
+    if (event.target.matches?.(".pg-work-tab") && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      const first = event.key === "Home" || (event.key !== "End" && state.page !== "home" && state.page !== "expanded");
+      const key = first ? "home" : "edit";
+      navigate(key);
+      requestAnimationFrame(() => wrap.querySelector("#pg-tab-" + key)?.focus({ preventScroll: true }));
+      return;
+    }
     if (tools.keyboard(event, state.page)) {
       event.preventDefault();
       return;
@@ -85743,7 +85611,7 @@ function createCustomerPanel() {
       ? JSON.stringify([state.page, localeIndex, s.theme, s.busy, tools.stateKey()])
       : JSON.stringify([
       state.page, localeIndex, s.theme, s.tab, s.busy, s.cancelRequested, s.output, state.preview,
-      edit || state.page === "home" ? tools.stateKey() : null, state.tool, s.id, s.name, s.ready, s.count, s.pending, s.stats,
+      edit ? tools.stateKey() : null, s.quota, state.tool, s.id, s.name, s.ready, s.count, s.pending, s.stats,
       s.width, s.height, s.status, s.tone, media.info(), state.saved, state.repeat, job?.current, job?.total,
       mainAction.disabled, mainLabel.textContent, mainLabel.dataset.pbLabel, mainAction.getAttribute("aria-busy"),
       bundleNote.hidden, planLabel.textContent, usage?.remaining, usage?.unlimited, issuedUrl, lastDownload.download,
@@ -85766,9 +85634,7 @@ function createCustomerPanel() {
           receipt: "miniReview", importDetail: "miniImportOptions" })[state.page]);
       } else {
         body = el("div", "pg-content", wrap);
-        if (state.page === "home" && !s.busy) {
-          tools.homeCommands(body, s, state, media);
-        } else if (edit && !["locked", "guard", "changed", "unavailable"].includes(state.page)) {
+        if (edit && !["locked", "guard", "changed", "unavailable"].includes(state.page)) {
           tools.show(state.page, body);
         } else views.show(body, s, state);
       }
@@ -85827,7 +85693,7 @@ function createCustomerPanel() {
   additions.observe(document.body, { childList: true });
   new ResizeObserver(resize).observe(wrap);
   for (const d of [exportOptions, ...panelList]) d.addEventListener("toggle", schedule);
-  return { update, receive, start: () => send({ type: "piger-customer-ready" }) };
+  return { update, receive, paintPreview, start: () => send({ type: "piger-customer-ready" }) };
 }
 const customerPanel = createCustomerPanel();
 // Only replace labels that have a fixed meaning. Counts, selections, job results,

@@ -34,6 +34,52 @@ async function download(env, kind, action = "export") {
   return fs.readFileSync(await dl.path());
 }
 
+// This local meter returns the *post*-consume balance, just like the plugin API.
+// A constant balance cannot exercise a customer's last allowed download.
+async function useMeter(frame, { remaining, mode = "normal" }) {
+  await frame.evaluate(({ remaining, mode }) => {
+    const original = window.fetch;
+    const reservations = new Map();
+    const meter = window.__psdMeter = { remaining, mode, charges: [], releases: [] };
+    window.fetch = async (url, options = {}) => {
+      const response = await original(url, options);
+      const endpoint = String(url).split("?")[0];
+      if (!endpoint.includes("/api/plugin/psd-usage")) return response;
+      const data = await response.json();
+      const { amount, idempotencyKey: key } = JSON.parse(options.body || "{}");
+      let status = 200;
+      if (endpoint.endsWith("/consume")) {
+        meter.charges.push([key, amount]);
+        if (meter.mode === "offline") return new Response('{"ok":false}', { status: 503 });
+        if (meter.mode === "malformed") return new Response("{}", { status: 200 });
+        if (meter.mode === "deny") meter.remaining = 0;
+        if (meter.remaining < amount) {
+          status = 403;
+          data.ok = false;
+          data.code = "psd_quota_exceeded";
+        } else if (!reservations.has(key)) {
+          meter.remaining -= amount;
+          reservations.set(key, amount);
+        }
+        if (meter.mode === "lost") throw new TypeError("Disconnected after commit");
+        if (meter.mode === "pause") await new Promise(resolve => { window.__resumePsd = resolve; });
+      } else if (endpoint.endsWith("/release")) {
+        meter.releases.push(key);
+        if (meter.mode === "lost" && meter.releases.length === 1) return new Response("{}", { status: 503 });
+        if (reservations.has(key)) {
+          meter.remaining += reservations.get(key);
+          reservations.delete(key);
+        }
+      }
+      if (data.usage) Object.assign(data.usage, {
+        remaining: meter.remaining, used: data.usage.limit - meter.remaining,
+      });
+      return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+    };
+  }, { remaining, mode });
+  return () => frame.evaluate(() => window.__psdMeter);
+}
+
 module.exports = function register({
   check, activate, languages, modes, userTools, adminOnly, paidTools, switchAccount,
   readArchive, readPsd, fileInput,
@@ -74,7 +120,9 @@ module.exports = function register({
       assert.ok(b.created.some(n => n.type === "FRAME"));
       await go("home", "home");
       await env.choose([]);
-      assert.equal(await $(selector("export")).count(), 0);
+      assert.ok(await $(selector("export")).isVisible());
+      assert.ok(await $(selector("export")).isDisabled());
+      assert.equal(await $(".pg-selection .pg-name").textContent(), "프레임을 선택하세요");
       await go("import", "import");
       await fileInput(env, { name: "not-a-psd.psd", mimeType: "application/octet-stream",
         buffer: Buffer.from("not an actual document") }, "blocked");
@@ -240,7 +288,8 @@ module.exports = function register({
       await go("search", "search");
       assert.equal(await frame.locator(".pg-tool-run").count(), 32);
       for (const id of adminOnly) assert.equal(await frame.locator('[data-command="' + id + '"]').count(), 0);
-      for (const dest of ["all", "edit", "home"]) await go("back", dest);
+      for (const dest of ["all", "edit"]) await go("back", dest);
+      await go("home", "home");
       await go("settings", "settings");
       await go("return");
       assert.ok(await $(".topbar").isVisible());
@@ -271,10 +320,127 @@ module.exports = function register({
       assert.deepEqual(b.sizes.at(-1), [270, 560]);
     }));
 
+  test("mini quota: final credit produces a valid PSD in all five languages and blocks the next export", async () => {
+    const names = ["2026 Frame", "12 PSD", "al exportar 25 elementos", "86 件を書き出し", "导出 32 个"];
+    for (const [index, lang] of languages.entries()) {
+      await check({ role: "free", lang, dark: index % 2 === 0, quotaLeft: 1 }, async env => {
+        const { b, frame, $, choose } = env;
+        const meter = await useMeter(frame, { remaining: 1 });
+        b.poster.name = names[index];
+        await choose([b.poster]);
+        await ready(env, "home");
+        const run = $(selector("export"));
+        assert.ok(await run.isEnabled());
+        await run.focus();
+        await run.hover();
+        await env.wait(140);
+        assert.deepEqual((await meter()).charges, []);
+        const source = await download(env, "psd");
+        readPsd(source, 96, 120);
+        await navigate(env)("back", "home");
+        await $(".pg-quota-message").waitFor({ timeout: 3000 });
+        assert.ok(await run.isDisabled(), lang);
+        assert.deepEqual((await meter()).charges.map(row => row[1]), [1]);
+        assert.deepEqual((await meter()).releases, []);
+        assert.equal(b.requests.filter(type => type === "request-export").length, 1);
+      });
+    }
+  });
+
+  test("mini quota: a two-frame ZIP can spend exactly two remaining credits", () =>
+    check({ role: "free", lang: "es", quotaLeft: 2 }, async env => {
+      const { b, frame } = env;
+      const meter = await useMeter(frame, { remaining: 2 });
+      const other = b.node("FRAME", "34 Frames", 78, 54);
+      b.page.appendChild(other);
+      other.appendChild(b.node("RECTANGLE", "Block", 24, 18));
+      await env.choose([b.poster, other]);
+      const files = readArchive(await download(env, "zip"));
+      assert.equal(files.size, 2);
+      for (const [name, bytes] of files) {
+        const first = name.includes("Poster");
+        readPsd(bytes, first ? 96 : 78, first ? 120 : 54);
+      }
+      assert.deepEqual((await meter()).charges.map(row => row[1]), [2]);
+      assert.equal((await meter()).remaining, 0);
+      assert.deepEqual((await meter()).releases, []);
+    }));
+
+  test("mini quota: server errors and malformed approvals show retry, real denials stay blocked", () =>
+    check({ role: "free", quotaLeft: 2 }, async env => {
+      const { $, b, frame } = env;
+      const meter = await useMeter(frame, { remaining: 2, mode: "offline" });
+      for (const mode of ["offline", "malformed", "deny"]) {
+        await frame.evaluate(mode => { window.__psdMeter.mode = mode; }, mode);
+        await navigate(env)("export");
+        await $(".pg-quota-message").waitFor({ timeout: 2500 });
+        const denied = mode === "deny";
+        assert.equal(await $(selector("export")).isDisabled(), denied);
+        assert.match(await $(".pg-quota-message").textContent(), denied ? /남은 횟수/ : /다시 시도/);
+        assert.ok(!b.requests.includes("request-export"));
+        assert.equal(env.downloads.length, 0);
+      }
+      assert.equal((await meter()).charges.length, 3);
+    }));
+
+  test("mini quota: recover a lost approval with one release key and retry after switching tabs", () =>
+    check({ role: "free", quotaLeft: 1, lang: "ko" }, async env => {
+      const { $, b, frame } = env;
+      const go = navigate(env);
+      const meter = await useMeter(frame, { remaining: 1, mode: "lost" });
+      await ready(env, "home");
+      await go("export");
+      await frame.waitForFunction(() => window.__psdMeter.releases.length === 2);
+      await $(".pg-quota-message").waitFor({ timeout: 3000 });
+      assert.match(await $(".pg-quota-message").textContent(), /다시 시도/);
+      const failed = await meter();
+      assert.deepEqual(failed.releases, [failed.charges[0][0], failed.charges[0][0]]);
+      assert.equal(failed.remaining, 1);
+      assert.ok(!b.requests.includes("request-export"));
+      await go("edit", "edit");
+      await go("home", "home");
+      await frame.evaluate(() => { window.__psdMeter.mode = "normal"; });
+      readPsd(await download(env, "psd"), 96, 120);
+      const done = await meter();
+      assert.equal(done.remaining, 0);
+      assert.equal(done.charges.length, 2);
+      assert.notEqual(done.charges[0][0], done.charges[1][0]);
+      assert.equal(b.requests.filter(type => type === "request-export").length, 1);
+    }));
+
+  test("mini quota: double activation and a selection change while awaiting approval do not spend an extra credit", () =>
+    check({ role: "free", lang: "en", quotaLeft: 1 }, async env => {
+      const { b, frame, $ } = env;
+      const meter = await useMeter(frame, { remaining: 1, mode: "pause" });
+      const other = b.node("FRAME", b.poster.name, 78, 54);
+      other.appendChild(b.node("RECTANGLE", "Block", 21, 17));
+      b.page.appendChild(other);
+      await ready(env, "home");
+      await frame.waitForFunction(() => document.querySelector("#piger-mini .pg-save-file:enabled") !== null);
+      await $(selector("export")).evaluate(n => {
+        if (n.disabled || !n.isConnected) throw new Error("Export was not yet actionable");
+        n.click();
+        n.click();
+      });
+      await frame.waitForFunction(() => !!window.__resumePsd, null, { timeout: 3500 });
+      assert.equal((await meter()).charges.length, 1);
+      await env.choose([other]);
+      await frame.evaluate(() => { window.__psdMeter.mode = "normal"; window.__resumePsd(); });
+      await frame.waitForFunction(() => window.__psdMeter.releases.length === 1, null, { timeout: 4000 });
+      assert.ok(!b.requests.includes("request-export"));
+      const released = await meter();
+      assert.equal(released.releases[0], released.charges[0][0]);
+      assert.equal(released.remaining, 1);
+      readPsd(await download(env, "psd"), 78, 54);
+      assert.equal((await meter()).charges.length, 2);
+      assert.equal((await meter()).remaining, 0);
+    }));
+
   test("mini: account quota, cancellation and retry still go through the original export gate", () =>
     check({ role: "free", lang: "en", quotaLeft: 1 }, async env => {
       const { b, $, choose, frame } = env;
       const go = navigate(env);
+      const meter = await useMeter(frame, { remaining: 1 });
       const extra = b.node("FRAME", "Second frame");
       b.page.appendChild(extra);
       await choose([b.poster, extra]);
@@ -300,7 +466,12 @@ module.exports = function register({
       await frame.waitForFunction(() => !document.querySelector(".pg-progress"));
       assert.equal(env.downloads.length, 0);
       assert.deepEqual(b.poster.getRelaunchData(), {});
+      await frame.waitForFunction(() => window.__psdMeter.releases.length === 1, null, { timeout: 4000 });
+      const restored = await meter();
+      assert.equal(restored.remaining, 1);
+      assert.equal(restored.releases[0], restored.charges[0][0]);
       readPsd(await download(env, "psd"), 96, 120);
+      assert.equal((await meter()).remaining, 0);
     }));
 
   test("mini: native pin storage, accent and IME search, real tool dialogs and selection checks", async () => {
@@ -337,7 +508,7 @@ module.exports = function register({
       await go("pin:selectText");
       await go("favorites", "favorites");
       assert.equal(await frame.locator(".pg-saved .pg-tool-run").count(), 2);
-      assert.deepEqual(b.sizes.at(-1), [270, 170]);
+      assert.deepEqual(b.sizes.at(-1), [270, 227]);
       await go("tool:comment");
       await $("#commentCopyModal").waitFor();
       assert.deepEqual(b.sizes.at(-1), [270, 560]);
@@ -435,28 +606,42 @@ module.exports = function register({
     });
   });
 
-  test("mini commands: pins work on first launch and direct keys respect guards, search and dialogs", () =>
+  test("mini commands: PSD comes first, direct keys and native pins work under Edit", () =>
     check({ role: "pro", dark: true, lang: "ko" }, async env => {
       const { frame, $, page, sent, b } = env;
       const go = navigate(env);
       const pinChanges = () => sent.filter(m => m.type === "update-ai-correction-shortcuts").map(m => m.pinnedIds);
-      const home = () => frame.locator("#piger-mini .pg-run").evaluateAll(ns => ns.map(n => n.dataset.tool));
+      const quick = () => frame.locator("#piger-mini .pg-run").evaluateAll(ns => ns.map(n => n.dataset.tool));
       await ready(env, "home");
-      assert.deepEqual(await home(), ["rename", "unlock", "split"]);
+      const tabs = frame.locator("#piger-mini [role=tab]");
+      assert.deepEqual(await tabs.allTextContents(), ["PSD 변환", "편집하기"]);
+      assert.equal(await tabs.first().getAttribute("aria-selected"), "true");
+      assert.deepEqual(await quick(), []);
+      await tabs.first().press("ArrowRight");
+      await ready(env, "edit");
+      assert.equal(await tabs.last().getAttribute("aria-selected"), "true");
+      await tabs.last().press("ArrowLeft");
+      await ready(env, "home");
+      await go("edit", "edit");
+      assert.deepEqual(await quick(), ["rename", "unlock", "split"]);
       assert.deepEqual(pinChanges(), []);
+      await go("pickPins");
       await go("pin:split");
+      await go("pickPins");
       assert.deepEqual(pinChanges(), [["aiSplitLongFrameButton"]]);
-      assert.deepEqual(await home(), ["split", "rename", "unlock"]);
+      assert.deepEqual(await quick(), ["split", "rename", "unlock"]);
       await $(".pg-run").focus();
       await page.keyboard.press("3");
       await ready(env, "guard");
       assert.deepEqual(b.sizes.at(-1), [270, 212]);
       assert.equal(await $(".pg-confirmation .pg-reminder").textContent(), "01 / Poster");
       await page.keyboard.press("Escape");
-      await ready(env, "home");
+      await ready(env, "edit");
+      await go("pickPins");
       await go("pin:split");
+      await go("pickPins");
       assert.deepEqual(pinChanges().at(-1), []);
-      assert.deepEqual(await home(), ["rename", "unlock"]);
+      assert.deepEqual(await quick(), ["rename", "unlock"]);
       await page.keyboard.press("/");
       await ready(env, "search");
       const search = $(".pg-query");
@@ -474,7 +659,7 @@ module.exports = function register({
       assert.equal(await search.inputValue(), "");
       assert.equal(await $(".pg-hover-card").count(), 0);
       await search.press("Escape");
-      await ready(env, "home");
+      await ready(env, "edit");
       await page.mouse.move(0, 0);
       await $(".pg-run").focus();
       await page.keyboard.press("1");
@@ -611,7 +796,8 @@ module.exports = function register({
                 Math.ceil(box.height) !== innerHeight || innerWidth !== 270)
               errors.push(["size", box.width, root.scrollWidth, box.height, innerWidth, innerHeight]);
             const nodes = root.querySelectorAll(".pg-title,.pg-small,.pg-label,.pg-name,.pg-tip,.pg-number," +
-              ".pg-pro,.pg-file,.pg-group-label,.pg-count,.pg-blank-title,.pg-row,.pg-pin,.pg-icon,button,input");
+              ".pg-pro,.pg-file,.pg-group-label,.pg-count,.pg-blank-title,.pg-row,.pg-pin,.pg-icon,button,input," +
+              ".pg-balance,.pg-quota-message,.pg-key,.pg-plan-mark,.pg-heading,.pg-pin-help,.pg-run");
             for (const n of nodes) {
               if (!n.getClientRects().length) continue;
               const r = n.getBoundingClientRect();
@@ -635,7 +821,8 @@ module.exports = function register({
             if (tip && tip.getBoundingClientRect().bottom > tip.parentNode.getBoundingClientRect().bottom)
               errors.push(["search help"]);
             const main = root.querySelector(".pg-primary");
-            if (main && !main.disabled && getComputedStyle(main.parentNode).backgroundColor !== "rgb(60, 64, 70)")
+            const charcoal = main?.closest(".pg-convert") && mode === "light" ? "rgb(52, 56, 63)" : "rgb(60, 64, 70)";
+            if (main && !main.disabled && getComputedStyle(main.parentNode).backgroundColor !== charcoal)
               errors.push(["charcoal primary"]);
             const tiles = root.querySelectorAll(".pg-tile");
             for (const button of tiles) {
@@ -658,8 +845,10 @@ module.exports = function register({
         };
         await ready(env, "home");
         await page.mouse.move(1, 1);
-        await $("#piger-mini .pg-quick-find").waitFor();
-        assert.equal(await frame.locator("#piger-mini .pg-run").count(), 3);
+        await $("#piger-mini .pg-convert .pg-primary").waitFor();
+        assert.deepEqual(await frame.locator(".pg-work-tab").evaluateAll(ns =>
+          ns.map(n => [n.dataset.miniAction, n.getAttribute("aria-selected")])), [["home", "true"], ["edit", "false"]]);
+        assert.equal(await frame.locator("#piger-mini .pg-run").count(), 0);
         await record("01-home", 212);
         await go("expanded", "expanded");
         await wait(100);
@@ -689,7 +878,8 @@ module.exports = function register({
         await go("edit", "edit");
         const keys = await frame.locator("#piger-mini .pg-tile").evaluateAll(ns => ns.map(n => n.dataset.tool));
         assert.equal(keys.length, 32);
-        await record("10-edit", 504);
+        assert.equal(await frame.locator("#piger-mini .pg-run").count(), 3);
+        await record("10-edit", 560);
         await go("all", "all");
         await record("11-tools", 347);
         const groups = [8, 6, 8, 8, 2];
@@ -705,7 +895,7 @@ module.exports = function register({
         await go("favorites", "favorites");
         await record("17-empty");
         await go("search", "search");
-        await record("18-search", 212);
+        await record("18-search", 269);
         const results = frame.locator(".pg-found .pg-tool-run");
         assert.equal(await results.count(), 32);
         const counts = [9, 10, 9, 2, 6, 1, 3, 4];
@@ -717,18 +907,18 @@ module.exports = function register({
         await go("clear");
         await go("term:5");
         await go("pin:comment");
-        await record("19-keyword", 212);
+        await record("19-keyword", 269);
         const search = $(".pg-query");
         await search.fill("select text");
         await go("pin:selectText");
         await search.fill("zzzz-no-such-tool");
-        await record("20-no-match", 212);
+        await record("20-no-match", 269);
         await go("clear");
         await go("favorites", "favorites");
-        await record("21-favorites", 170);
+        await record("21-favorites", 227);
         await go("back", "all");
         await go("search", "search");
-        // Check the localized tile, home row and alternate term for every tool.
+        // Check the localized tile, quick row and alternate term for every tool.
         const vocabulary = Object.fromEntries(words.map(([key, ...values]) => [key, values[languages.indexOf(lang)]]));
         const scan = await frame.evaluate(({ vocabulary, keys }) => {
           const root = document.getElementById("piger-mini");
@@ -788,7 +978,7 @@ module.exports = function register({
         await go("clear");
         await go("back", "all");
         await go("back", "edit");
-        await go("back", "home");
+        await go("home", "home");
         await env.choose([]);
         await record("22-no-selection");
         await env.choose([b.poster]);

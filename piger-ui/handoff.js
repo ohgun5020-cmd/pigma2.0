@@ -92,8 +92,13 @@ document.addEventListener("piger:b-read", ({ detail }) => {
   const { exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode } = D.exportSettings;
   detail.output = { exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode };
   detail.status = D.statusMessage;
+  detail.exportUrl = D.downloadUrl || "";
+  detail.exportSelectionKey = D.selection.selectionSignature || D.selection.selectionId;
   detail.preferencesReceived = pigerPreferencesReceived;
 });
+// A quota check may outlive the prior selection. Restore the native action
+// from current exporter state, including localized labels and Stop.
+document.addEventListener("piger:refresh-export-action", () => Ho());
 document.addEventListener("piger:restore-output", ({ detail }) => {
   if (!detail || D.busy || D.activeTab !== "main") return;
   const { exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode } = Qp(detail);

@@ -107,9 +107,9 @@ function createToolMotion(wrap) {
     clearTimeout(showTimer);
     fallback(b);
     if (owner === b) return;
-    const home = wrap.dataset.page === "home";
     const grid = wrap.dataset.page === "edit";
-    if (!home && !grid && !b.closest(".pg-search-page.one-hit")) return;
+    const quick = grid && b.classList.contains("pg-run");
+    if (!grid && !b.closest(".pg-search-page.one-hit")) return;
     // Reuse the shorter delay when the pointer crosses a gutter, but never
     // leave a second highlighted tile or an abandoned animation on screen.
     const delay = instant ? 0 : owner || performance.now() - lastLeave < 180 ? 80 : 350;
@@ -123,8 +123,8 @@ function createToolMotion(wrap) {
       card.dataset.clip = key;
       attr(card, "aria-hidden", "true");
       render(el("span", "pg-film", card), key);
-      if (home) put(el("span", "pg-film-label", card), copy("tile_" + key));
-      else if (grid) {
+      if (grid) {
+        if (quick) card.classList.add("pg-quick-preview");
         const info = el("span", "pg-film-tool", card);
         icon(key === "tone" ? "Sun" : editNames[b.dataset.command][1], info);
         put(el("span", "", info), copy("row_" + key));

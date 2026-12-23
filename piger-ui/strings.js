@@ -5,7 +5,26 @@ const pbLines = `pgToolSearch|도구 검색|Search tools|Buscar|ツール検索|
 pgAllHeading|모든 편집 도구|All tools|Herramientas|すべてのツール|全部工具
 pgPick|고정|Pin|Fijar|固定|固定
 pgPaid|유료|Paid|De pago|有料|付费
-pgPinnedTip|고정한 도구는 첫 화면에서 바로 실행|Use pinned tools from the home screen|Usa tus herramientas fijadas en Inicio|固定したツールはホームから実行できます|可在首页直接使用已固定的工具
+pgPsdTab|PSD 변환|Export PSD|Exportar PSD|PSD 変換|PSD 转换
+pgEditTab|편집하기|Edit|Editar|編集|编辑
+pgExportPsd|PSD 변환하기|Export PSD|Exportar PSD|PSD に変換|转换为 PSD
+pgPickCanvas|캔버스에서 한 개 이상 선택|Pick one or more on canvas|Selecciona en el lienzo|キャンバスで 1 件以上選択|在画布上选择至少一个
+pgExportOptions|내보내기 옵션|Export options|Opciones|書き出し設定|导出选项
+pgLeft|{n}회 남음|{n} left|Quedan {n}|残り {n} 回|剩余 {n} 次
+pgUnlimited|무제한|Unlimited|Sin límite|無制限|不限次数
+pgQuotaCheck|이용 횟수를 확인하고 있어요.|Checking export allowance…|Verificando el saldo…|残りの回数を確認しています。|正在检查剩余次数…
+pgWait|확인 중…|Checking…|Comprobando…|確認中…|检查中…
+pgLimit|이용 한도 도달|Limit reached|Límite alcanzado|上限に達しました|已达上限
+pgNoCredit|남은 횟수가 없어요. 플랜을 확인하세요.|No exports left. Check your plan.|Sin saldo. Revisa tu plan.|残り 0 回です。プランをご確認ください。|次数已用完，请查看套餐。
+pgShort|횟수 부족|Not enough credits|Saldo insuficiente|残り回数が不足|剩余次数不足
+pgNeed|{n}회 필요|{n} needed|Se necesitan {n}|{n} 回必要|需要 {n} 次
+pgNoAccess|로그인을 확인해 주세요.|Check your sign-in.|Revisa tu sesión.|ログインを確認してください。|请检查登录状态。
+pgQuotaError|이용량 확인 실패 · 다시 시도하세요.|Couldn’t check usage. Try again.|No se pudo verificar. Reintenta.|利用状況を確認できません。再試行してください。|无法检查用量，请重试。
+pgTimeout|응답이 늦어요. 다시 시도하세요.|Request timed out. Try again.|Tiempo agotado. Reintenta.|時間切れです。再試行してください。|请求超时，请重试。
+pgChanged|선택이 바뀌었어요. 다시 확인하세요.|Selection changed. Check it first.|Cambió la selección. Revísala.|選択が変わりました。ご確認ください。|选择已更改，请确认。
+pgRetry|다시 시도|Try again|Reintentar|再試行|重试
+pgTabGroup|작업 선택|Workspace|Área de trabajo|作業の選択|选择操作
+pgChoosePinsHint|고정할 도구를 눌러 주세요.|Choose tools to pin.|Elige qué fijar.|固定するツールを選択|点击要固定的工具
 pgFindName|도구 이름으로 찾기|Search by name|Buscar por nombre|名前で検索|按名称搜索
 pgAll|모든 도구|All tools|Ver todo|全ツール|全部工具
 pgSavePSD|PSD 저장|Save PSD|Guardar PSD|PSD保存|保存 PSD

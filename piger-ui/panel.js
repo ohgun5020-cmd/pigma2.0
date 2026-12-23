@@ -116,6 +116,13 @@ function actualSelection(detail) {
   }
 }
 
+// Native selection IDs are sometimes absent for a multi-frame export. Keep
+// the host's ordered identity available while waiting for quota approval.
+document.addEventListener("piger:b-read", ({ detail }) => {
+  if (detail && rootInfo?.ready && rootInfo.selectionCount === detail.count && rootInfo.selectionSignature)
+    detail.exportSelectionKey = rootInfo.selectionSignature;
+});
+document.addEventListener("piger:quota-render", schedule);
 function readPanel() {
   const detail = {};
   document.dispatchEvent(new CustomEvent("piger:b-read", { detail }));
@@ -544,6 +551,7 @@ function acceptPreview(m) {
     selectionGlyph.hidden = true;
   };
   selectionImg.src = imageUrl;
+  customerPanel.paintPreview();
 }
 function renderMain(s) {
   const has = s.count > 0;

@@ -28,73 +28,91 @@ function createCustomerViews(ui, media) {
   }
   function mainView(body, s, state) {
     const expanded = state.page === "expanded";
-    const info = media.info();
     const mode = modes.indexOf(s.output.exportPackageMode);
-    const multiple = s.count > 1;
-    const zip = mode > 0 || multiple;
+    const zip = mode > 0 || s.count > 1;
     const rerun = state.repeat === s.id && s.count === 1;
-    const serial = zip ? outputSummary(mode, s.count) :
+    const quota = s.quota || {};
+    const pending = !s.busy && (quota.state === "pending" || mainAction.getAttribute("aria-busy") === "true");
+    const locked = quota.state === "empty" || quota.state === "insufficient";
+    const problem = ({
+      auth: "pgNoAccess", server: "pgQuotaError", missing: "pgQuotaError",
+      unknown: "pgQuotaError", timeout: "pgTimeout", changed: "pgChanged",
+    })[quota.state];
+    const name = s.count ? selectedName() || s.name || copy("checking") : copy("miniSelect");
+    const serial = !s.count ? copy("pgPickCanvas") : zip ? outputSummary(mode, s.count) + " · ZIP" :
       s.width && s.height ? Math.round(s.width) + " × " + Math.round(s.height) + " px" : copy("checking");
-    header();
-    body.classList.add("pg-main");
-    if (!s.count && !s.busy) {
-      message(body, copy("miniSelect"), copy("miniSelectHint"), "MiniFrame");
-      const links = el("div", "pg-links-empty", body);
-      footer(links, "import", copy("fileTitle"), "MiniFolderOpen");
-      button(links, "pg-icon", "settings", "", "MiniSettings", copy("settings"));
-      return;
-    }
+    ui.workspace(false, s.busy || pending && mainAction.getAttribute("aria-busy") === "true");
+    body.classList.add("pg-main", "pg-convert");
     if (expanded) {
       body.classList.add("pg-expanded");
-      const hero = button(body, "pg-hero", "summary", "", "", copy("miniSummary") + " · " + selectedName());
-      hero.disabled = s.busy;
+      const hero = button(body, "pg-hero", "summary", "", "", copy("miniSummary") + " · " + name);
+      hero.disabled = s.busy || pending;
       media.draw(hero, s);
     }
     const card = button(body, "pg-selection", expanded ? "shrink" : "expanded", "", "",
-      selectedName() + " · " + copy(expanded ? "miniShrink" : "miniExpand"));
+      s.count ? name + " · " + copy(expanded ? "miniShrink" : "miniExpand") : name);
     attr(card, "aria-expanded", expanded);
     const details = el("span", "pg-identify", card);
-    if (!expanded) media.draw(el("span", "pg-thumb", details), s);
+    const thumb = el("span", "pg-thumb", details);
+    if (s.count) media.draw(thumb, s);
+    else icon("MiniFrame", thumb);
     const meta = el("span", "pg-meta", details);
-    const name = label(meta, "pg-name", selectedName() || copy("checking"));
-    attr(name, "title", name.textContent);
-    label(meta, "pg-small", serial);
-    icon(expanded ? "MiniMinimize2" : "MiniMaximize2", el("span", "pg-icon", card));
-    card.disabled = !s.ready || s.busy;
+    attr(label(meta, "pg-name", name), "title", name);
+    attr(label(meta, "pg-small", serial), "title", serial);
+    if (s.count) icon(expanded ? "MiniMinimize2" : "MiniMaximize2", el("span", "pg-icon", card));
+    card.disabled = !s.ready || s.busy || pending;
+
+    const bar = el("div", "pg-export-info", body);
+    attr(bar, "role", "status");
+    const left = copy("pgLeft", quota.remaining);
     if (s.busy) {
-      const status = el("div", "pg-progress", body);
-      label(status, "pg-small", copy(s.cancelRequested ? "stopping" : "building"));
+      bar.classList.add("pg-progress");
+      label(bar, "pg-small", copy(s.cancelRequested ? "stopping" : "building"));
+      if (job?.total) label(bar, "pg-small", progressFraction.textContent);
+      const meter = el("progress", "", bar);
+      attr(meter, "aria-label", copy("building"));
       if (job?.total) {
-        label(status, "pg-small", progressFraction.textContent);
-        const meter = el("progress", "", status);
         meter.max = job.total;
         meter.value = Math.min(job.total, Math.max(0, job.current || 0));
       }
-    } else if (s.tone === "error" && s.status) note(body, s.status, "pg-error");
-    else if (!s.ready) note(body, s.status || copy("notReady"));
-    else {
+    } else if (pending || locked || problem) {
+      const msg = pending ? copy("pgQuotaCheck") : problem ? copy(problem) :
+        quota.state === "insufficient" ? copy("pgNeed", s.count) + " · " + left : copy("pgNoCredit");
+      const line = locked ? button(bar, "pg-quota-message", "plan", msg) : label(bar, "pg-quota-message", msg);
+      if (!pending) line.classList.add("is-warning");
+      if (locked) attr(line, "title", copy("plan"));
+    } else {
+      const options = button(bar, "pg-options-link", "options", copy("pgExportOptions"),
+        "MiniSlidersHorizontal", copy("miniExport"));
+      icon("MiniChevronRight", options);
+      const balance = label(bar, "pg-balance", quota.unlimited ? copy("pgUnlimited") :
+        Number.isFinite(quota.remaining) ? left : modeName(mode));
+      attr(balance, "title", balance.textContent);
+    }
+    if (!s.busy && !pending && !locked && !problem && s.count) {
+      const info = media.info();
       const warnings = [];
-      if (s.output.hiddenLayerMode === "preserve-hidden" && info?.hidden !== 0)
-        warnings.push(info ? copy("miniHiddenCount", info.hidden) : copy("miniIncludes"));
+      if (s.output.hiddenLayerMode === "preserve-hidden" && info?.hidden > 0)
+        warnings.push(copy("miniHiddenCount", info.hidden));
       if (s.output.textExportMode === "rasterize-text") warnings.push(copy("miniRaster"));
-      if (warnings.length)
-        button(body, "pg-warning", "layerOptions", warnings.join(" · "), "MiniTriangleAlert");
+      if (s.tone === "error" && s.status) note(body, s.status, "pg-error");
+      else if (!s.ready) note(body, s.status || copy("notReady"));
+      else if (warnings.length) button(body, "pg-warning", "layerOptions", warnings.join(" · "), "MiniTriangleAlert");
     }
 
     const action = el("div", "pg-action", body);
-    let title = copy(zip ? (rerun ? "miniRepeatZip" : "makeZip") : (rerun ? "miniRepeat" : "makePsd"));
-    if (zip && !bundleNote.hidden) title += " · " + copy("files", s.count * (mode > 0 ? 2 : 1));
+    let title = copy(zip ? (rerun ? "miniRepeatZip" : "makeZip") : (rerun ? "miniRepeat" : "pgExportPsd"));
     if (s.busy) title = copy(s.cancelRequested ? "stopping" : "stop");
-    else if (mainAction.disabled || mainAction.getAttribute("aria-busy") === "true")
-      title = mainLabel.dataset.pbLabel || mainLabel.textContent.trim() || copy("checking");
-    const run = button(action, "pg-primary", "export", title, s.busy ? "MiniX" : zip ? "MiniFileArchive" : "MiniDownload");
-    run.disabled = mainAction.disabled || !!s.cancelRequested;
-    if (!s.busy) button(action, "pg-split", "options", "", "MiniChevronDown", copy("miniExport"));
-    const links = el("div", "pg-links", body);
-    button(links, "pg-link", "import", copy("fileTitle"), "MiniFileInput");
-    button(links, "pg-link", "edit", copy("miniEdit"), "MiniSlidersHorizontal");
-    button(links, "pg-icon", "settings", "", "MiniSettings", copy("settings"));
-    for (const b of all("button", links)) b.disabled = s.busy;
+    else if (pending) title = copy("pgWait");
+    else if (locked) title = copy(quota.state === "empty" ? "pgLimit" : "pgShort");
+    else if (problem && s.ready) title = copy("pgRetry");
+    const run = button(action, "pg-primary pg-save-file", "export", title,
+      s.busy ? "MiniX" : zip ? "MiniFileArchive" : "MiniDownload");
+    run.disabled = mainAction.disabled || !!s.cancelRequested || !s.busy && (!s.ready || !s.count || pending || locked);
+    attr(run, "aria-busy", pending);
+    attr(run, "title", !s.count ? copy("miniSelect") : title);
+    if (!s.busy && !pending && !locked)
+      run.addEventListener("contextmenu", e => { e.preventDefault(); ui.openOptions(); });
   }
 
   function summary(body, s) {
@@ -223,7 +241,13 @@ function createCustomerViews(ui, media) {
       if (s.output.textExportMode === "rasterize-text") summary.push(copy("miniRaster"));
     }
     const fileName = lastDownload.download || lastDownload.textContent.trim();
-    message(body, copy("miniReady", fileName), summary.join(" · ") || receipt.dataset.pbLabel || "", "MiniCheck");
+    body.classList.add("pg-finished");
+    const ready = el("div", "pg-receipt-summary", body);
+    symbol(ready, "MiniCheck");
+    const detailsBox = el("div", "pg-meta", ready);
+    const file = label(detailsBox, "pg-name", fileName);
+    attr(file, "title", copy("miniReady", fileName));
+    label(detailsBox, "pg-small", summary.join(" · ") || receipt.dataset.pbLabel || copy("miniDone"));
     if (details?.fallback) note(body, copy("fallbackPsd", details.fallback));
     if (state.saved && state.saved.saved < state.saved.total) note(body, copy("miniSavedFail"));
     const linked = state.saved?.saved > 0 && state.source?.single;
@@ -237,7 +261,7 @@ function createCustomerViews(ui, media) {
     }
     if (details?.rasterized || details?.fallback)
       row(body, "receipt", copy("miniReview"), details.rasterized ? String(details.rasterized) : "", "MiniFile");
-    footer(body, linked ? "canvas" : "home", copy(linked ? "miniBack" : "miniOK"));
+    footer(body, linked ? "canvas" : "home", copy(linked ? "miniBack" : "miniOK"), "MiniCheck");
     const save = button(body, "pg-link pg-save", "save", copy("miniSave"), "MiniDownload");
     save.disabled = !issuedUrl || lastDownload.getAttribute("aria-disabled") === "true";
   }
