@@ -76,7 +76,9 @@ The connected account authors the new comments. The original author and thread n
 - Main bundle: `code.patched.js`
 - UI entry: `ui.html`
 
-### PIGER 2.9.8 customer window and B admin panel
+### PIGER 2.9.9 customer window and B admin panel
+
+PSD export serializes each editable layer's text into the `TySh` engine data. Keep `Txt2` at document level. Copying the layer engine data into that second tag on individual layers triggered an unreadable-data warning in Photoshop 2027. The UI regression test reads the actual layer records in both standalone and zipped PSDs.
 
 The plugin opens a 270 × 212 **PSD Export** tab for signed-in non-admin users. Preview, options, results and native dialogs grow to fit the task. Admins keep the 270 × 560 B panel and can open **Settings → Plan status → Preview customer mode**. Open Settings in the customer view and choose **Return to admin** to return. The preview changes the layout and leaves the account's permissions intact. The original login gate remains in charge while signed out. Both layouts support system, light and dark themes in Korean, English, Spanish, Japanese and Simplified Chinese.
 
@@ -870,7 +872,7 @@ When UI behavior changes, reload the local plugin in Figma after rebuilding.
 - If a new PSD opens with the unknown-data warning, inspect additional layer info keys before changing text metadata. Recent samples first pointed at shape preview metadata: `sn2P` was emitted when shape preview canvases set `usingAlignedRendering`; later samples still warned after `sn2P` was removed and only shape vector keys (`vscg`, `vmsk`, `vogk`, `vstk`, `iOpa`) remained on the background shape.
 - The rebuild patch must keep generated `ui.html` shape preview handoff at `r&&(i.canvas=r)` and must not reintroduce `r&&(i.canvas=r,i.usingAlignedRendering=!0)`.
 - Normal shape previews should be emitted as bitmap layers with `let V=N?ku(v,N,v.x,v.y):B1(v,r,i,null)`, so default exports do not carry the native vector shape metadata that triggers this warning in Photoshop.
-- Vector previews are also forced through bitmap preview export with `forceBitmapVectorPreview:!0`; editable text metadata remains separate and should still use the TySh/Txt2 path.
+- Vector previews are also forced through bitmap preview export with `forceBitmapVectorPreview:!0`; editable text metadata stays in the separate `TySh` layer block.
 - `text-export-guard.contract.json` intentionally checks this even though the warning is not text-only, because the failure mode shows up during editable-text PSD QA.
 
 ## Version Bump Summary

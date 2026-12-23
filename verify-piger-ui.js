@@ -231,6 +231,38 @@ function readPsd(bytes, width, height) {
   assert.deepEqual([bytes.readUInt32BE(18), bytes.readUInt32BE(14)], [width, height]);
   assert.ok(bytes.length > 40);
 }
+// Inspect the additional info in PSD v1 layer records only. A document-wide
+// Txt2 resource is allowed outside this section, including on imported PSDs.
+function editableLayerCount(bytes) {
+  const size = (at) => bytes.readUInt32BE(at);
+  let offset = 26;
+  for (let i = 0; i < 2; i++) offset += 4 + size(offset); // color mode, image resources
+  assert.ok(size(offset) && size(offset + 4), "missing PSD layer info");
+  const layers = Math.abs(bytes.readInt16BE(offset + 8));
+  offset += 10;
+  let count = 0;
+  for (let i = 0; i < layers; i++) {
+    const channels = bytes.readUInt16BE(offset + 16);
+    offset += 18 + 6 * channels + 12; // rectangle, channels, blend and flags
+    const end = offset + 4 + size(offset);
+    offset += 4;
+    for (let j = 0; j < 2; j++) offset += 4 + size(offset); // mask, blend ranges
+    offset += Math.ceil((bytes[offset] + 1) / 4) * 4; // Pascal name
+    while (offset + 12 <= end) {
+      assert.equal(bytes.toString("ascii", offset, offset + 4), "8BIM");
+      const key = bytes.toString("ascii", offset + 4, offset + 8);
+      const length = size(offset + 8);
+      assert.notEqual(key, "Txt2", "Photoshop rejects document text data on individual layers");
+      if (key === "TySh") {
+        assert.ok(bytes.subarray(offset + 12, offset + 12 + length).includes("EngineData"));
+        count++;
+      }
+      offset += 12 + length + (length % 2);
+    }
+    assert.equal(offset, end);
+  }
+  return count;
+}
 // Verify every member against the directory and CRC before inspecting its bytes.
 function readArchive(bytes) {
   const end = bytes.lastIndexOf(Buffer.from("504b0506", "hex"));
@@ -499,7 +531,7 @@ test("only confirmed text fallbacks reach the receipt and a new export clears th
     b.poster.appendChild(info);
     await choose([b.poster]);
     const bytes = await save(env, "psd");
-    const count = bytes.toString("latin1").split("8BIMTySh").length - 1;
+    const count = editableLayerCount(bytes);
     const meta = await detail(env);
     assert.equal(count, 1);
     assert.equal(meta.editable, count);
@@ -521,6 +553,7 @@ test("only confirmed text fallbacks reach the receipt and a new export clears th
     const multi = await detail(env);
     assert.equal(multi.roots, 2);
     assert.equal(multi.editable, 1);
+    assert.equal([...files.values()].reduce((sum, file) => sum + editableLayerCount(file), 0), multi.editable);
     assert.equal(multi.rasterized, 2);
     assert.equal(multi.paths.length, 2);
     assert.ok(multi.paths.some((p) => p.includes("02 / Story") && p.endsWith("Other")));
