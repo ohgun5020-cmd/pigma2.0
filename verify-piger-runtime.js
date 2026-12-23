@@ -37,7 +37,7 @@ function fixturePNG(width = 1, height = 1) {
     ]),
   );
 }
-function host() {
+function host({ command = "", initialize } = {}) {
   const posts = [],
     requests = [],
     exports = [],
@@ -53,6 +53,8 @@ function host() {
     links = [];
   let serial = 0;
   function node(type, name, width = 96, height = 120, id = "1:" + ++serial) {
+    const pluginData = new Map();
+    let relaunch = {};
     const n = {
       id,
       name,
@@ -89,13 +91,22 @@ function host() {
       get absoluteRenderBounds() {
         return this.absoluteBoundingBox;
       },
-      getPluginData() {
-        return "";
+      getPluginData(key) {
+        return pluginData.get(key) || "";
       },
       getSharedPluginData() {
         return "";
       },
-      setPluginData() {},
+      setPluginData(key, value) {
+        if (value) pluginData.set(key, value);
+        else pluginData.delete(key);
+      },
+      getRelaunchData() {
+        return { ...relaunch };
+      },
+      setRelaunchData(value) {
+        relaunch = { ...value };
+      },
       setSharedPluginData() {},
       resize(w, h) {
         this.width = w;
@@ -159,6 +170,7 @@ function host() {
     return n;
   }
   const api = {
+    command,
     root,
     currentPage: page,
     fileKey: "offlineTestCanvas",
@@ -214,6 +226,13 @@ function host() {
     createPage: () => make("PAGE"),
     createRectangle: () => make("RECTANGLE"),
     createText: () => make("TEXT"),
+    group(children, parent) {
+      const group = node("GROUP", "Local group");
+      parent.appendChild(group);
+      for (const child of [...children]) group.appendChild(child);
+      created.push(group);
+      return group;
+    },
     createNodeFromSvg(svg) {
       assert.match(svg, /<svg\b/);
       const n = make("FRAME");
@@ -287,6 +306,7 @@ function host() {
     atob,
     btoa,
   };
+  if (initialize) initialize({ api, poster, page, node, storage });
   vm.runInNewContext(runtimeSource, sandbox, { filename: manifest.main, timeout: 10000 });
   return {
     api,
@@ -316,13 +336,15 @@ module.exports = { host, uiSource, manifest, fixturePNG };
 if (require.main === module) {
   const { test } = require("node:test");
   const preview = fs.readFileSync(path.join(__dirname, "piger-selection-preview.js"), "utf8");
+  const customer = fs.readFileSync(path.join(__dirname, "piger-customer.js"), "utf8");
   const request = (id, seq = 1) => ({ type: "request-piger-selection-preview", id, seq });
   test("manifest loads the real plugin and routes native selection messages", async (t) => {
     const b = host();
     t.after(b.dispose);
     assert.deepEqual(b.sizes[0], [270, 560]);
     assert.ok(
-      runtimeSource.replace(/\r\n/g, "\n").trimEnd().endsWith(preview.replace(/\r\n/g, "\n").trimEnd()),
+      runtimeSource.replace(/\r\n/g, "\n").includes(preview.replace(/\r\n/g, "\n").trimEnd()) &&
+        runtimeSource.replace(/\r\n/g, "\n").trimEnd().endsWith(customer.replace(/\r\n/g, "\n").trimEnd()),
       "Rebuild the main bundle",
     );
     await b.send({ type: "request-selection-sync" });

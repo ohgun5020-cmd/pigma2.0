@@ -76,19 +76,30 @@ The connected account authors the new comments. The original author and thread n
 - Main bundle: `code.patched.js`
 - UI entry: `ui.html`
 
-### PIGER 2.9.6 panel
+### PIGER 2.9.7 customer window and B admin panel
 
-The 270 × 560 plugin panel supports the system theme, light and dark modes, and Korean, English, Spanish, Japanese and Simplified Chinese. Figma renders the surrounding title bar. The in-panel mark and the standalone icon in `piger-ui/piger-icon.svg` use the green brand color.
+The local development build opens a 270 × 212 customer window for signed-in non-admin users. Preview, options, results and native dialogs grow to fit the task. Admins keep the 270 × 560 B panel and can open **Settings → Plan status → Preview customer mode**. Open Settings in the customer view and choose **Return to admin** to return. The preview changes the layout and leaves the account's permissions intact. The original login gate remains in charge while signed out. Both layouts support system, light and dark themes in Korean, English, Spanish, Japanese and Simplified Chinese.
 
-Edit the theme, labels, tool search and dialog layout in `piger-ui/`. Run `node sync-piger-ui.js` to update the two marked blocks in `ui.html`. The main build also runs this step. Keep the native controls and permission checks in place. The summary switches and advanced options share the same inputs. Search and shortcuts must respect the original hidden tools and plan locks, including after an account change.
+Home shows the most recently pinned tools first. Up to three unfilled slots show suggested tools without saving anything to the account. Press 1, 2 or 3 to run the corresponding row. Select **All tools** to open the 270 × 504 grid, or press `/` or Ctrl/Cmd + F to search. **Pin** switches the grid to selection mode. The existing groups and favorites are also available from the grid heading.
 
-`piger-selection-preview.js` handles a single selected node locally. It limits the longest edge to 112 pixels, drops stale results and falls back to a type icon when a preview is unavailable. Rebuild `code.patched.js` with `build-patched-main.ps1` after changing it.
+Edit `piger-ui/customer.js` for routing, `customer-views.js` for screens, `customer-media.js` for preview state, `customer-tools.js` for the five groups and 32 public tools, and `customer.css` for their layout. Labels and stable tool IDs live in `piger-ui/strings.js`. The original edit buttons handle requests, plan checks and dialogs. Favorites use the existing shortcut buttons and storage. Keep the customer list restricted to the five public groups even during admin preview. The design source's Lucide assets are covered by [the bundled license](piger-ui/LICENSE-lucide.txt).
+
+`piger-ui/customer-commands.css` controls the compact rows, grid and search. `customer-motion.js` renders the four poses for each of the 32 tools from `customer-motion.json`, with a shared geometry and separate dark and light colors. Previewing a tool never runs it. Reduced motion displays the last pose. The `tile_`, `row_` and `find_` strings supply short grid names, first-screen labels and alternate search terms. Keep the full name accessible even if a label overflows.
+
+The Community manifest uses the existing plugin ID with private APIs disabled. Comment transfer uses the public file-link flow when no editor file key is available. A Community update does not grant approval to the separate Figma OAuth application.
+
+Run `node sync-piger-ui.js` after a UI edit. It embeds `ai-design-chat-ui.js` and `ai-color-extract-ui.js` directly in `ui.html` in their original load order. The distribution needs only `manifest.json`, `code.patched.js`, `ui.html` and the icon license. It also installs the export queue hook and embeds the handoff, style and panel blocks in `ui.html`. Rebuild the main bundle with `.\build-patched-main.ps1` after a host change. The build runs the UI sync. Keep the source and generated entry points together.
+
+`piger-selection-preview.js` renders up to three selected nodes locally. Standard thumbnails use a 112 px longest edge. Expanded previews use 416 px for one frame or 260 px per frame for a stack. Stale and unsafe requests fall back to a type icon. The lightweight count in `piger-customer.js` skips expensive selections and counts each hidden subtree once.
+
+Frame relaunch uses both an export ticket for the host's resolved roots and a success acknowledgement from `piger-ui/handoff.js` after the file is assembled. Only successfully exported frames receive the two localized Properties commands. The private `piger-export-v1` data contains package, text, image and hidden-layer modes. Opening a command restores the options for that frame. Export still requires the native action and quota check. Returning to the canvas closes the plugin. Clicking the frame name explicitly reselects it on the same page. Test a real Properties panel separately on a development file before release.
 
 Run the following checks with Node.js 24. The UI check uses Playwright Core 1.60.0 and its matching Chromium. Install the browser once if needed. A separate test directory keeps test dependencies out of the plugin.
 
 ```powershell
 node sync-piger-ui.js --check
-node verify-piger-runtime.js
+node --test verify-piger-runtime.js verify-piger-customer-runtime.js
+node verify-figma-runtime-syntax.js
 $testDir = Join-Path $env:TEMP 'piger-browser-tests'
 npm install --prefix $testDir --no-save playwright-core@1.60.0
 $env:PW_CORE = Join-Path $testDir 'node_modules/playwright-core'
@@ -97,6 +108,8 @@ node verify-piger-ui.js
 ```
 
 The tests load both manifest entry points with an in-memory Figma host, synthetic account and quota responses, and a headless browser with network access blocked. They exercise PSD creation and reimport, archive contents, cancellation, retry, file validation, plan changes, keyboard controls and translated layouts. They leave live accounts, billing and Figma files untouched. Native title-bar behavior and real service integrations still require a separate Figma run.
+
+The browser suite includes the original B regressions against a host without the compact-window handshake, the admin layout with the new host, and the customer flows. The 240-screen matrix exercises 24 UI states, five languages and two themes. It checks 960 localized search terms and stops 320 route checks at the native tool buttons. Motion tests cover 256 poses across the two themes, quick pointer exits, reduced motion and fallback tooltips. Separate tests run representative actions, including offline GIF and APNG conversion. Set `PIGER_MINI_QA` to a local directory to write the 240 PNGs and `checks.json`. The optional `PIGER_QA_POSTER` path uses the approved source poster for test previews and requires `sharp` in the test environment. Keep test assets outside the shipping UI.
 
 ## Folder Layout
 
@@ -382,7 +395,7 @@ node verify-externalized-ui.js code.patched.js
 node -c code.patched.js
 ```
 
-`verify-ui-source-boundary.js` includes the browser-script parse check for `ui.html` inline scripts and the allowed external UI scripts. When source patch files change, run `node -c` for every edited patch file before rebuilding.
+`verify-ui-source-boundary.js` includes the browser-script parse check for `ui.html` inline scripts and both bundled UI modules. It rejects external script URLs and stale embedded source. When source patch files change, run `node -c` for every edited patch file before rebuilding.
 
 #### Step log
 

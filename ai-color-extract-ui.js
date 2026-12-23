@@ -118,8 +118,6 @@
     "aiOriginalImageDownloadButton",
     "aiImageTextFeasibilityButton",
     "aiImageSharpenButton",
-    "aiImageUpscaleButton",
-    "aiImageUpscaleObjectButton",
     "aiImagePromptEditButton",
     "aiImageExtendButton",
     "aiImageBoundsFitButton",

@@ -8,9 +8,16 @@ const vm = require("node:vm");
 const dir = path.join(__dirname, "piger-ui");
 const ui = path.join(__dirname, "ui.html");
 const read = (name) => fs.readFileSync(path.join(dir, name), "utf8").replace(/\r\n/g, "\n").trim();
-const css = ["panel.css", "dialogs.css"].map(read).join("\n");
+const iconLicense = read("LICENSE-lucide.txt");
+if (iconLicense.includes("*/")) throw new Error("Invalid icon license comment");
+const css = "/*\n" + iconLicense + "\n*/\n" +
+  ["panel.css", "dialogs.css", "customer.css", "customer-commands.css"].map(read).join("\n");
 const handoff = read("handoff.js");
-const js = ["strings.js", "panel.js", "dialogs.js"].map(read).join("\n");
+const scenes = JSON.parse(read("customer-motion.json"));
+const js = "const pgToolMotion = " + JSON.stringify(scenes) + ";\n" + [
+  "strings.js", "panel.js", "customer-media.js", "customer-motion.js", "customer-tools.js", "customer-views.js",
+  "customer.js", "dialogs.js"
+].map(read).join("\n");
 // Parse in the same function scope used by the UI. Stop before writing an invalid bundle.
 new vm.Script("(() => {\n" + js + "\n});", { filename: "piger-b-panel.js" });
 new vm.Script(handoff, { filename: "piger-ui/handoff.js" });
@@ -34,6 +41,22 @@ const icons = fs
   .filter((n) => n.endsWith(".svg"))
   .sort();
 const iconNames = new Set(icons.map((file) => file.slice(0, -4)));
+const tools = vm.runInNewContext(read("strings.js") + "\neditNames", {}, { timeout: 1000 });
+const toolsInUI = Object.values(tools).filter(([, , group]) => group < 5);
+if (toolsInUI.length !== 32 || Object.keys(scenes).length !== toolsInUI.length)
+  throw new Error("Expected 32 PIGER customer tools");
+for (const [key, icon] of toolsInUI) {
+  const poses = scenes[key];
+  if (!iconNames.has(icon) || !poses || poses.length !== 4 ||
+      ["tile_", "row_", "find_"].some(prefix => !ids.has(prefix + key)))
+    throw new Error("Missing tool data for " + key);
+  for (const frame of poses) frame.forEach((v, i) => {
+    const row = v || poses[0][i];
+    if (!row || row[1] >= i || row[1] < -1 || row[9] && !iconNames.has(row[9]) ||
+        row.slice(2, 6).some(x => !Number.isFinite(x)))
+      throw new Error("Invalid motion track for " + key);
+  });
+}
 for (const [, key] of css.matchAll(/var\(--pb-i-(\w+)\)/g)) {
   if (!iconNames.has(key)) throw new Error("Missing PIGER icon " + key);
 }
@@ -67,6 +90,35 @@ function insert(id, before, body, inScript = false) {
     result = result.slice(0, off) + block + "\n" + result.slice(off);
   }
 }
+
+// Figma's Community UI is delivered from __html__. Keep the original script
+// order, including the two boot fallbacks, without relying on sibling URLs.
+for (const name of ["ai-design-chat-ui.js", "ai-color-extract-ui.js"]) {
+  const source = fs.readFileSync(path.join(__dirname, name), "utf8").replace(/\r\n/g, "\n").trim();
+  if (!source || /<\/script/i.test(source)) throw new Error("Invalid inline UI module " + name);
+  new vm.Script(source, { filename: name });
+  const marker = name.replace(/\.js$/, "").replace(/-/g, "_").toUpperCase();
+  const external = '<script src="' + name + '"></script>';
+  const first = !result.includes("<!-- PIGER_B_" + marker + "_BEGIN -->");
+  if (result.split(external).length !== (first ? 2 : 1)) throw new Error("Unexpected UI mount for " + name);
+  insert(marker, external, '<script data-piger-module="' + name + '">\n' + source + "\n</script>");
+  if (first) result = result.replace("\n" + external, "");
+}
+if (/<script\b[^>]*\bsrc\s*=/i.test(result)) throw new Error("Unexpected external script in plugin UI");
+
+// Bind the acknowledgement to the bundle actually being assembled by the
+// serial export queue, never to a later selection event or download history.
+const startBundle = 'case"export-bundle-started":Xi(!0);';
+const startHandoff = startBundle + "pigerHandoff.begin(e);";
+if (result.split(startBundle).length !== 2) throw new Error("Missing or ambiguous export queue");
+if (!result.includes(startHandoff)) result = result.replace(startBundle, startHandoff);
+// On first launch Edit is an inactive native tab. Let its shortcut controller
+// prepare pins for the customer home without making any hidden command visible.
+const hiddenPin = "return hiddenAncestor instanceof HTMLElement && hiddenAncestor.id !== shortcutsId;";
+const homePin = "if (hiddenAncestor?.id === \"viewAi\" && hiddenAncestor.hidden && " +
+  "!hiddenAncestor.matches(\"[inert],[aria-hidden='true']\") && document.documentElement.hasAttribute(\"data-piger-customer\")) return false;";
+if (result.split(hiddenPin).length !== 2) throw new Error("Missing native shortcut visibility check");
+if (!result.includes(homePin)) result = result.replace(hiddenPin, homePin + "\n                  " + hiddenPin);
 
 insert("HANDOFF", "/* The B layout reads the live selection", handoff, true);
 insert(

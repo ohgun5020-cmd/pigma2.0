@@ -1,0 +1,811 @@
+"use strict";
+
+const { test } = require("node:test");
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+
+const selector = action => '#piger-mini [data-mini-action="' + action + '"]';
+const screen = page => '#piger-mini[data-page="' + page + '"]';
+async function ready(env, view) {
+  await env.$(screen(view)).waitFor({ state: "visible" });
+  await env.frame.waitForFunction(() => {
+    const root = document.getElementById("piger-mini");
+    return document.documentElement.dataset.pgNative || Math.ceil(root.getBoundingClientRect().height) === innerHeight;
+  });
+}
+const navigate = env => async (name, target) => {
+  await env.click(selector(name));
+  if (target) await ready(env, target);
+};
+function currentOutput() {
+  const detail = {};
+  document.dispatchEvent(new CustomEvent("piger:b-read", { detail }));
+  return detail.output;
+}
+async function download(env, kind, action = "export") {
+  const [dl] = await Promise.all([
+    env.page.waitForEvent("download", { timeout: 12000 }),
+    navigate(env)(action, "result"),
+  ]);
+  assert.equal(path.extname(dl.suggestedFilename()).toLowerCase(), "." + kind);
+  assert.equal(await env.$("#downloadLink").getAttribute("download"), dl.suggestedFilename());
+  assert.ok((await env.$("#piger-mini").textContent()).includes(dl.suggestedFilename()));
+  return fs.readFileSync(await dl.path());
+}
+
+module.exports = function register({
+  check, activate, languages, modes, userTools, adminOnly, paidTools, switchAccount,
+  readArchive, readPsd, fileInput,
+}) {
+  test("mini: create a real PSD, save it again, reimport and place it", () =>
+    check({ role: "free" }, async env => {
+      const { $, frame, b, sent } = env;
+      await ready(env, "home");
+      assert.deepEqual(b.sizes.at(-1), [270, 212]);
+      assert.equal(await $(".topbar").isVisible(), false);
+      assert.equal(await $("#pigerCustomerPreview").isVisible(), false);
+      const go = navigate(env);
+      await go("expanded", "expanded");
+      await $("#piger-mini .pg-hero img").waitFor();
+      await env.wait(120);
+      assert.ok(b.exports.some(e => e.options.constraint?.value === 416));
+      await go("summary", "summary");
+      await go("options", "options");
+      await go("format:1");
+      await go("back", "summary");
+      assert.equal((await frame.evaluate(currentOutput)).exportPackageMode, "psd-only");
+      await go("back", "expanded");
+      await go("shrink", "home");
+      const psd = await download(env, "psd");
+      readPsd(psd, 96, 120);
+      await $("#piger-mini .pg-reminder").waitFor();
+      assert.ok(b.poster.getRelaunchData()["piger-repeat-psd"]);
+      assert.deepEqual(await download(env, "psd", "save"), psd);
+      assert.equal(b.requests.filter(m => m === "request-export").length, 1);
+      await go("back", "home");
+      await go("import", "import");
+      await fileInput(env, { name: "poster.psd", mimeType: "image/vnd.adobe.photoshop", buffer: psd }, "ready");
+      await go("layer:importLayersFlatten");
+      assert.ok(await $("#importLayersFlatten").isChecked());
+      await go("layer:importLayersKeep");
+      await go("place", "importResult");
+      assert.equal(sent.findLast(m => m.type === "request-import").payload.mode, "keep-layers");
+      assert.ok(b.created.some(n => n.type === "FRAME"));
+      await go("home", "home");
+      await env.choose([]);
+      assert.equal(await $(selector("export")).count(), 0);
+      await go("import", "import");
+      await fileInput(env, { name: "not-a-psd.psd", mimeType: "application/octet-stream",
+        buffer: Buffer.from("not an actual document") }, "blocked");
+      assert.ok(await $(selector("place")).isDisabled());
+      assert.ok(await $(".pg-warning").isVisible());
+    }));
+
+  test("mini: long multilingual frame names fit with reachable controls and a full tooltip", async () => {
+    const name = "긴-프레임-이름-客戶-デザイン-Escritorio-" + "version-final-editable-".repeat(4);
+    await check({ role: "free", hostOptions: { initialize({ poster }) { poster.name = name; } } }, async env => {
+      const go = navigate(env);
+      async function verifyRow(view, row, label) {
+        await ready(env, view);
+        await env.$(row + " " + label).waitFor();
+        assert.equal(await env.$(row + " " + label).getAttribute("title"), name);
+        const bounds = await env.$(row).evaluate((el, selector) => {
+          const title = el.querySelector(selector);
+          return {
+            viewport: document.getElementById("piger-mini").scrollWidth,
+            overflow: el.scrollWidth - el.clientWidth,
+            ellipsis: getComputedStyle(title).textOverflow === "ellipsis" && title.scrollWidth > title.clientWidth,
+            height: innerHeight,
+          };
+        }, label);
+        assert.equal(bounds.viewport, 270);
+        assert.equal(bounds.overflow, 0);
+        assert.ok(bounds.ellipsis);
+        if (view === "home") assert.equal(bounds.height, 212);
+      }
+      await verifyRow("home", ".pg-selection", ".pg-name");
+      await go("expanded", "expanded");
+      await verifyRow("expanded", ".pg-selection", ".pg-name");
+      await go("shrink", "home");
+      await download(env, "psd");
+      await verifyRow("result", ".pg-reminder", ".pg-file");
+    });
+  });
+
+  test("mini: batch PNG and JPG archives, frame options and hidden-layer warnings", () =>
+    check({ role: "pro", lang: "es", dark: true }, async env => {
+      const { b, $, frame, sent } = env;
+      const go = navigate(env);
+      const other = b.node("FRAME", "02 / Story", 64, 72);
+      b.page.appendChild(other);
+      other.appendChild(b.node("RECTANGLE", "Picture", 12, 14));
+      const hidden = b.node("RECTANGLE", "Hidden", 3, 6);
+      hidden.visible = false;
+      other.appendChild(hidden);
+      await env.choose([b.poster, other]);
+      await frame.waitForFunction(() => document.querySelectorAll("#piger-mini .pg-thumb img").length === 2);
+      for (const [i, format] of [[1, "png"], [2, "jpg"]]) {
+        await go("options", "options");
+        await go("format:" + i);
+        if (i === 1) {
+          await go("layers");
+          for (const input of await frame.locator(".pg-switch").all()) await input.click();
+        }
+        await go("apply", "home");
+        await $(".pg-warning").waitFor();
+        assert.match(await $(".pg-warning").textContent(), /1/);
+        await go("layerOptions", "options");
+        assert.equal(await frame.locator(".pg-switch").count(), 3);
+        await go("back", "home");
+        const zip = readArchive(await download(env, "zip"));
+        assert.equal(zip.size, 4);
+        assert.equal([...zip].filter(([name]) => name.endsWith(".psd")).length, 2);
+        for (const [name, bytes] of zip) {
+          if (name.endsWith(".psd")) {
+            const first = name.includes("Poster");
+            readPsd(bytes, first ? 96 : 64, first ? 120 : 72);
+          } else {
+            assert.equal(path.extname(name), "." + format);
+            assert.equal(bytes.subarray(0, 2).toString("hex"), i === 1 ? "8950" : "ffd8");
+          }
+        }
+        const output = sent.findLast(m => m.type === "request-export").settings;
+        assert.equal(output.hiddenLayerMode, "preserve-hidden");
+        assert.equal(output.textExportMode, "rasterize-text");
+        assert.equal(output.imageExportMode, "bitmap-only");
+        assert.equal(output.exportPackageMode, "psd-with-" + format);
+        for (const root of [other, b.poster]) {
+          assert.ok(root.getRelaunchData()["piger-repeat-zip-es"]);
+          assert.equal(JSON.parse(root.getPluginData("piger-export-v1")).exportPackageMode, "psd-with-" + format);
+        }
+        await go("home", "home");
+      }
+      await go("options", "options");
+      await go("advanced", "advanced");
+      assert.ok(await $(".pb-settings-apply").isVisible());
+      await go("back", "options");
+      await go("back", "home");
+    }));
+
+  test("mini: a relaunched frame opens the right view without an automatic export or preference change", async () => {
+    const settings = {
+      exportPackageMode: "psd-with-jpg", textExportMode: "rasterize-text",
+      imageExportMode: "bitmap-only", hiddenLayerMode: "ignore-hidden"
+    };
+    for (const command of ["piger-repeat-zip-ja", "piger-export-options-ja"]) {
+      const hostOptions = { command, initialize({ poster }) {
+        poster.setPluginData("piger-export-v1", JSON.stringify(settings));
+        poster.setRelaunchData({ [command]: "" });
+      }};
+      await check({ role: "pro", lang: "ja", hostOptions }, async env => {
+        const go = navigate(env);
+        const edit = command.includes("options");
+        await ready(env, edit ? "options" : "home");
+        await env.wait(350);
+        assert.deepEqual(await env.frame.evaluate(currentOutput), settings);
+        assert.ok(!env.sent.some(m => m.type === "request-export"));
+        assert.ok(!env.sent.some(m => m.type === "update-preferences" && m.preferences.exportSettings));
+        if (edit) {
+          await go("format:0");
+          await go("apply", "home");
+          assert.equal(JSON.parse(env.b.poster.getPluginData("piger-export-v1")).exportPackageMode, "psd-with-jpg");
+        }
+        await download(env, edit ? "psd" : "zip");
+        const expected = edit ? "piger-repeat-psd-ja" : "piger-repeat-zip-ja";
+        assert.ok(env.b.poster.getRelaunchData()[expected]);
+        await go(edit ? "canvas" : "reselect");
+        assert.equal(env.b.flags.closed, true);
+      });
+    }
+  });
+
+  test("mini: an old frame's hidden and raster settings don't transfer to a new selection", () =>
+    check({ role: "pro", lang: "ko", hostOptions: {
+      command: "piger-repeat-zip",
+      initialize({ poster }) {
+        poster.setPluginData("piger-export-v1", JSON.stringify({
+          exportPackageMode: "psd-with-png", hiddenLayerMode: "preserve-hidden",
+          textExportMode: "rasterize-text", imageExportMode: "bitmap-only"
+        }));
+        poster.setRelaunchData({ "piger-repeat-zip": "Saved" });
+      }
+    } }, async env => {
+      await ready(env, "home");
+      assert.equal((await env.frame.evaluate(currentOutput)).exportPackageMode, "psd-with-png");
+      const other = env.b.node("FRAME", "Not previously exported");
+      env.b.page.appendChild(other);
+      await env.choose([other]);
+      const actual = await env.frame.evaluate(currentOutput);
+      assert.equal(actual.exportPackageMode, "psd-only");
+      assert.equal(actual.hiddenLayerMode, "ignore-hidden");
+      assert.equal(actual.textExportMode, "editable-text");
+      assert.equal(actual.imageExportMode, "smart-object-if-possible");
+      assert.equal(other.getPluginData("piger-export-v1"), "");
+      assert.ok(!env.b.requests.includes("request-export"));
+    }));
+
+  test("mini: admin B preview returns without losing privilege state, customers see no admin commands", () =>
+    check({ role: "admin", lang: "ko", dark: true }, async env => {
+      const { $, b, frame, tab, click } = env;
+      const go = navigate(env);
+      assert.ok(await $(".topbar").isVisible());
+      await tab("Settings");
+      await click("#settingsPlanStatusPanel > summary");
+      await click("#pigerCustomerPreview");
+      await ready(env, "home");
+      assert.equal(await frame.evaluate(() => window.__PIGER_WEB_PLAN__.isAdmin), true);
+      await go("edit", "edit");
+      await go("all", "all");
+      await go("search", "search");
+      assert.equal(await frame.locator(".pg-tool-run").count(), 32);
+      for (const id of adminOnly) assert.equal(await frame.locator('[data-command="' + id + '"]').count(), 0);
+      for (const dest of ["all", "edit", "home"]) await go("back", dest);
+      await go("settings", "settings");
+      await go("return");
+      assert.ok(await $(".topbar").isVisible());
+      assert.ok(await $("#pigerCustomerPreview").isVisible());
+      assert.deepEqual(b.sizes.at(-1), [270, 560]);
+      await switchAccount(env, "free");
+      await ready(env, "home");
+      assert.ok(!await $("#pigerCustomerPreview").isVisible());
+      await go("edit", "edit");
+      await go("all", "all");
+      await go("search", "search");
+      for (const role of ["free", "basic", "pro"]) {
+        if (role !== "free") await switchAccount(env, role);
+        const ids = await frame.locator(".pg-tool-run").evaluateAll(buttons => buttons.map(b => b.dataset.command));
+        assert.deepEqual(ids, userTools);
+        const blocked = await frame.locator(".pg-tool-run[data-locked]").evaluateAll(nodes => nodes.map(n => n.dataset.command));
+        const expected = role === "free" ? paidTools : role === "basic"
+          ? paidTools.filter(id => id !== "aiColorExtractButton") : [];
+        assert.deepEqual(blocked, expected);
+        if (role !== "pro") {
+          await go("tool:typo", "locked");
+          assert.ok(!b.requests.includes("run-ai-typo-audit"));
+          await go("back", "search");
+        }
+      }
+      await switchAccount(env, "admin");
+      assert.ok(await $(".topbar").isVisible());
+      assert.deepEqual(b.sizes.at(-1), [270, 560]);
+    }));
+
+  test("mini: account quota, cancellation and retry still go through the original export gate", () =>
+    check({ role: "free", lang: "en", quotaLeft: 1 }, async env => {
+      const { b, $, choose, frame } = env;
+      const go = navigate(env);
+      const extra = b.node("FRAME", "Second frame");
+      b.page.appendChild(extra);
+      await choose([b.poster, extra]);
+      assert.ok(await $(selector("export")).isDisabled());
+      assert.ok(!b.requests.includes("request-export"));
+      await choose([b.poster]);
+      const original = b.poster.exportAsync;
+      let release;
+      const hold = new Promise(resolve => { release = resolve; });
+      for (const node of [b.poster, ...b.poster.children]) {
+        node.exportAsync = async function (opts) {
+          await hold;
+          return original.call(this, opts);
+        };
+      }
+      try {
+        await go("export");
+        await $(".pg-progress").waitFor();
+        assert.equal(await $(selector("export")).textContent(), "Stop");
+        await go("export");
+        assert.ok(b.requests.includes("request-export-cancel"));
+      } finally { release(); }
+      await frame.waitForFunction(() => !document.querySelector(".pg-progress"));
+      assert.equal(env.downloads.length, 0);
+      assert.deepEqual(b.poster.getRelaunchData(), {});
+      readPsd(await download(env, "psd"), 96, 120);
+    }));
+
+  test("mini: native pin storage, accent and IME search, real tool dialogs and selection checks", async () => {
+    let stored;
+    await check({ role: "pro", lang: "es" }, async env => {
+      const { $, b, frame, choose } = env;
+      const go = navigate(env);
+      await go("edit", "edit");
+      await go("all", "all");
+      await go("search", "search");
+      const input = $(".pg-query");
+      await input.fill("ortografia");
+      assert.ok(await $(selector("tool:typo")).isVisible());
+      await input.fill("댓글");
+      assert.equal(await frame.locator(".pg-tool-run").count(), 1);
+      await input.evaluate(n => {
+        window.__activeQuery = n;
+        n.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true, data: "댓글" }));
+      });
+      await choose([b.poster.children[0]]);
+      assert.ok(await input.evaluate(n => n === window.__activeQuery), "Keep IME attached on selection updates");
+      await input.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+      assert.ok(await input.evaluate(n => document.activeElement === n));
+      await input.evaluate(n => {
+        n.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "댓글" }));
+        delete window.__activeQuery;
+      });
+      await choose([b.poster]);
+      await go("pin:comment");
+      assert.equal(await input.inputValue(), "댓글");
+      await input.fill("SELECT-TEXT");
+      await input.press("Enter");
+      assert.ok(await $(selector("tool:selectText")).evaluate(n => document.activeElement === n));
+      await go("pin:selectText");
+      await go("favorites", "favorites");
+      assert.equal(await frame.locator(".pg-saved .pg-tool-run").count(), 2);
+      assert.deepEqual(b.sizes.at(-1), [270, 170]);
+      await go("tool:comment");
+      await $("#commentCopyModal").waitFor();
+      assert.deepEqual(b.sizes.at(-1), [270, 560]);
+      await frame.evaluate(() => document.querySelector("#commentCopyModal .modal-close, #commentCopyModal [id*=Close]").click());
+      await ready(env, "favorites");
+      const record = env.sent.findLast(m => m.type === "update-ai-correction-shortcuts");
+      assert.deepEqual(record.pinnedIds, ["aiCopyFrameCommentsButton", "aiSelectAllTextButton"]);
+      stored = [...b.storage].filter(([name]) => name.includes("shortcuts"));
+      assert.ok(stored.length, "Native storage received pins");
+      await go("back", "search");
+      await go("clear");
+      await go("tool:unlock", "guard");
+      await choose([b.poster.children[0]]);
+      await go("confirm", "changed");
+      assert.ok(!b.requests.includes("run-unlock-locked-layers"));
+      await go("back", "search");
+      await go("tool:unlock", "guard");
+      await go("confirm", "search");
+      assert.equal(b.requests.filter(r => r === "run-unlock-locked-layers").length, 1);
+    });
+    await check({ role: "pro", lang: "zh-CN", hostOptions: {
+      initialize({ storage }) { for (const [k, v] of stored) storage.set(k, v); }
+    } }, async env => {
+      const go = navigate(env);
+      await go("edit", "edit");
+      await go("all", "all");
+      await go("favorites", "favorites");
+      assert.equal(await env.frame.locator(".pg-saved .pg-tool-run").count(), 2);
+      await go("pin:comment");
+      await go("pin:selectText");
+      assert.equal(await env.frame.locator(".pg-saved .pg-tool-run").count(), 0);
+      assert.deepEqual(env.sent.findLast(m => m.type === "update-ai-correction-shortcuts").pinnedIds, []);
+    });
+  });
+
+  test("mini: free and Basic gates, native palette and offline video format conversion", async () => {
+    await check({ role: "free" }, async env => {
+      const { frame, page, b, $, wait } = env;
+      const go = navigate(env);
+      await go("edit", "edit");
+      await go("all", "all");
+      await go("category-3", "category-3");
+      assert.equal(await $(selector("tool:palette") + " .pg-pro").textContent(), "Basic");
+      await go("tool:palette", "locked");
+      assert.match(await $("#piger-mini").innerText(), /Basic/);
+      assert.ok(!b.requests.includes("request-ai-color-extract-source"));
+      await go("back", "category-3");
+      await switchAccount(env, "basic");
+      await go("tool:palette");
+      await wait(500);
+      const group = b.created.find(n => n.type === "GROUP");
+      assert.ok(group && group.children.length > 0 && group.children.every(n => n.type === "RECTANGLE"));
+      await go("back", "all");
+      await go("category-4", "category-4");
+      // Locally generated test pattern. No camera, file system or network input.
+      const bytes = await frame.evaluate(async () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 64;
+        canvas.height = 48;
+        const ctx = canvas.getContext("2d");
+        const stream = canvas.captureStream(12);
+        const rec = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8" });
+        const chunks = [];
+        rec.ondataavailable = e => chunks.push(e.data);
+        const stop = new Promise(resolve => { rec.onstop = resolve; });
+        rec.start();
+        for (let i = 0; i < 9; i++) {
+          ctx.fillStyle = i % 2 ? "#2f4abd" : "#33ed77";
+          ctx.fillRect(0, 0, 64, 48);
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        rec.stop();
+        await stop;
+        stream.getTracks().forEach(track => track.stop());
+        return Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()));
+      });
+      for (const format of ["gif", "apng"]) {
+        const [choice] = await Promise.all([page.waitForEvent("filechooser"), go("tool:" + format)]);
+        assert.equal(await choice.element().getAttribute("id"), "aiVideoToGifInput");
+        const pending = page.waitForEvent("download", { timeout: 16000 });
+        await choice.setFiles({ name: "piger-check.webm", mimeType: "video/webm", buffer: Buffer.from(bytes) });
+        const converted = await pending;
+        const data = fs.readFileSync(await converted.path());
+        if (format === "gif") {
+          assert.match(data.subarray(0, 6).toString(), /^GIF8[79]a$/);
+          assert.equal(data.readUInt16LE(6), 64);
+          assert.equal(data.readUInt16LE(8), 48);
+        } else {
+          assert.equal(data.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+          const control = data.indexOf("acTL");
+          assert.ok(control > 0 && data.readUInt32BE(control + 4) > 1);
+        }
+        await wait(1450);
+      }
+    });
+  });
+
+  test("mini commands: pins work on first launch and direct keys respect guards, search and dialogs", () =>
+    check({ role: "pro", dark: true, lang: "ko" }, async env => {
+      const { frame, $, page, sent, b } = env;
+      const go = navigate(env);
+      const pinChanges = () => sent.filter(m => m.type === "update-ai-correction-shortcuts").map(m => m.pinnedIds);
+      const home = () => frame.locator("#piger-mini .pg-run").evaluateAll(ns => ns.map(n => n.dataset.tool));
+      await ready(env, "home");
+      assert.deepEqual(await home(), ["rename", "unlock", "split"]);
+      assert.deepEqual(pinChanges(), []);
+      await go("pin:split");
+      assert.deepEqual(pinChanges(), [["aiSplitLongFrameButton"]]);
+      assert.deepEqual(await home(), ["split", "rename", "unlock"]);
+      await $(".pg-run").focus();
+      await page.keyboard.press("3");
+      await ready(env, "guard");
+      assert.deepEqual(b.sizes.at(-1), [270, 212]);
+      assert.equal(await $(".pg-confirmation .pg-reminder").textContent(), "01 / Poster");
+      await page.keyboard.press("Escape");
+      await ready(env, "home");
+      await go("pin:split");
+      assert.deepEqual(pinChanges().at(-1), []);
+      assert.deepEqual(await home(), ["rename", "unlock"]);
+      await page.keyboard.press("/");
+      await ready(env, "search");
+      const search = $(".pg-query");
+      assert.equal(await search.evaluate(n => n === document.activeElement), true);
+      const bounds = await frame.evaluate(() => {
+        const group = document.querySelector(".pg-found");
+        const rows = group.querySelectorAll(".pg-tool-line");
+        return rows[1].getBoundingClientRect().bottom <= group.getBoundingClientRect().bottom + .1;
+      });
+      assert.ok(bounds, "both initial rows fit above the footer");
+      await search.fill("이름");
+      await $(selector("tool:rename")).hover();
+      await $(".pg-hover-card[data-clip=rename]").waitFor({ state: "visible" });
+      await search.press("Escape");
+      assert.equal(await search.inputValue(), "");
+      assert.equal(await $(".pg-hover-card").count(), 0);
+      await search.press("Escape");
+      await ready(env, "home");
+      await page.mouse.move(0, 0);
+      await $(".pg-run").focus();
+      await page.keyboard.press("1");
+      await $("#layerNameReplaceModal").waitFor({ state: "visible" });
+      await frame.waitForFunction(() => document.activeElement.id === "layerNameFindInput");
+      await page.keyboard.type("123/");
+      assert.equal(await $("#layerNameFindInput").inputValue(), "123/");
+      assert.ok(!b.requests.some(n => n.startsWith("run-")));
+    }));
+
+  test("mini motion: 32 language-neutral four-step clips in both themes, rapid exit and reduced motion", async () => {
+    for (const dark of [false, true]) {
+      await check({ role: "pro", lang: "ko", dark }, async env => {
+        const { frame, $, page, b } = env;
+        await ready(env, "home");
+        await navigate(env)("edit", "edit");
+        await frame.evaluate(() => { window.__routeProbe = []; });
+        const tiles = await frame.locator("#piger-mini .pg-tile").evaluateAll(nodes => nodes.map(b => {
+          const r = b.getBoundingClientRect();
+          return { key: b.dataset.tool, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        }));
+        assert.equal(new Set(tiles.map(t => t.key)).size, 32);
+        // Advance only the local browser clock. Actual pointer hit testing and the
+        // production event listeners, DOM and four animation poses remain live.
+        const start = Date.now();
+        await page.clock.install({ time: new Date(start) });
+        await page.clock.pauseAt(new Date(start + 3000));
+        const state = () => frame.evaluate(() => {
+          const root = document.getElementById("piger-mini");
+          const card = root.querySelector(".pg-hover-card");
+          if (!card) return null;
+          const stage = card.querySelector(".pg-stage");
+          const neon = "rgb(44, 255, 116)";
+          const parts = [...stage.querySelectorAll("span")];
+          const green = parts.filter(n => n.style.backgroundColor === neon || n.style.color === neon);
+          // APNG has a hollow neon ring. Its transparent center must stay clear.
+          const rings = parts.filter(n => n.style.boxShadow.includes(neon));
+          return {
+            key: card.dataset.clip, phase: Number(stage.dataset.step), text: stage.textContent,
+            count: root.querySelectorAll("[data-previewing]").length,
+            overflow: root.querySelectorAll(".pg-full-name").length,
+            green: green.length, rings: rings.length, outlines: green.filter(n => n.style.boxShadow !== "none").length,
+            parts: stage.childElementCount,
+          };
+        });
+        for (const { key, x, y } of tiles) {
+          await page.mouse.move(x, y);
+          let accent = 0;
+          for (const [phase, elapsed] of [370, 260, 420, 420].entries()) {
+            await page.clock.fastForward(elapsed);
+            const view = await state();
+            assert.ok(view, key + " preview missing");
+            assert.equal(view.key, key);
+            assert.equal(view.phase, phase, key + " step");
+            assert.equal(view.text, "");
+            assert.equal(view.count, 1);
+            assert.equal(view.overflow, 0);
+            assert.ok(view.parts > 0);
+            assert.equal(view.outlines, 0, key + " neon outline");
+            if (key === "apng") assert.equal(view.rings, 1);
+            accent += view.green + view.rings;
+          }
+          assert.ok(accent > 0, key + " has a neon action");
+        }
+        await page.mouse.move(1, 1);
+        await page.clock.fastForward(450);
+        assert.equal(await state(), null);
+        await page.mouse.move(tiles[0].x, tiles[0].y);
+        await page.clock.fastForward(110);
+        await page.mouse.move(1, 1);
+        await page.clock.fastForward(500);
+        assert.equal(await state(), null);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        const comment = tiles.find(t => t.key === "comment");
+        const full = await $(selector("tool:comment")).getAttribute("aria-label");
+        await $(selector("tool:comment")).evaluate(n => { n.querySelector(".pg-label").textContent = "W".repeat(55); });
+        await page.mouse.move(comment.x, comment.y);
+        await page.clock.fastForward(400);
+        assert.equal((await state()).phase, 3);
+        assert.equal(await $(".pg-full-name").textContent(), full);
+        await page.mouse.move(0, 0);
+        await page.clock.fastForward(160);
+        assert.equal(await $(".pg-full-name").count(), 0);
+        assert.equal(await state(), null);
+        await page.clock.resume();
+        assert.deepEqual(await frame.evaluate(() => window.__routeProbe), []);
+        assert.ok(!b.requests.some(n => n.startsWith("run-")));
+      });
+    }
+  });
+
+  test("mini matrix: five languages, two themes, all 32 tool routes and visible typography", async () => {
+    const issues = [];
+    let screens = 0, actions = 0, searches = 0;
+    const words = fs.readFileSync(path.join(__dirname, "piger-ui", "strings.js"), "utf8")
+      .split(/\r?\n/).filter(s => /^(tile|row|find)_/.test(s)).map(s => s.split("|"));
+    assert.equal(words.length, 96);
+    const outputPath = process.env.PIGER_MINI_QA;
+    if (outputPath) fs.mkdirSync(outputPath, { recursive: true });
+    const captures = [];
+    // Optional visual fixture from the approved design source. It never ships
+    // in the plugin, and the regular test suite needs no image dependency.
+    let hostOptions;
+    if (process.env.PIGER_QA_POSTER) {
+      const sharp = require("sharp");
+      const samples = new Map();
+      for (const size of [112, 416])
+        samples.set(size, await sharp(process.env.PIGER_QA_POSTER).resize({ height: size }).png().toBuffer());
+      hostOptions = { initialize({ poster }) {
+        poster.resize(1080, 1350);
+        const fallback = poster.exportAsync;
+        poster.exportAsync = async function (options) {
+          const sample = samples.get(options.constraint?.value);
+          return sample ? new Uint8Array(sample) : fallback.call(this, options);
+        };
+      } };
+    }
+    for (const lang of languages) for (const theme of modes) {
+      const dark = theme === "dark";
+      await check({ role: "pro", lang, dark, hostOptions }, async env => {
+        const { frame, page, $, b, wait } = env;
+        const go = async (name, view) => {
+          await activate(frame, selector(name));
+          if (view) await ready(env, view);
+        };
+        const record = async (label, height) => {
+          await ready(env, await $("#piger-mini").getAttribute("data-page"));
+          const meta = await frame.evaluate(() => {
+            const root = document.getElementById("piger-mini");
+            const errors = [];
+            const mode = getComputedStyle(root).colorScheme;
+            const box = root.getBoundingClientRect();
+            if (Math.abs(box.width - 270) > .1 || root.scrollWidth > 270 ||
+                Math.ceil(box.height) !== innerHeight || innerWidth !== 270)
+              errors.push(["size", box.width, root.scrollWidth, box.height, innerWidth, innerHeight]);
+            const nodes = root.querySelectorAll(".pg-title,.pg-small,.pg-label,.pg-name,.pg-tip,.pg-number," +
+              ".pg-pro,.pg-file,.pg-group-label,.pg-count,.pg-blank-title,.pg-row,.pg-pin,.pg-icon,button,input");
+            for (const n of nodes) {
+              if (!n.getClientRects().length) continue;
+              const r = n.getBoundingClientRect();
+              const str = n.textContent.trim().slice(0, 42);
+              if (r.width && (r.left < -.6 || r.right > 270.6 || n.scrollWidth > n.clientWidth + 1 ||
+                  n.scrollHeight > n.clientHeight + 1))
+                errors.push(["bounds", n.className, str, n.clientWidth, n.scrollWidth, n.clientHeight, n.scrollHeight]);
+              if (n.classList.contains("pg-label") && n.closest(".pg-tool-run,.pg-term,.pg-link,.pg-primary,.pg-all")) {
+                const range = document.createRange();
+                range.selectNodeContents(n);
+                const text = range.getBoundingClientRect();
+                const target = n.closest("button").getBoundingClientRect();
+                if (text.left < target.left - .5 || text.right > target.right + .5 ||
+                  text.height > target.height + .5 || text.height > 22)
+                  errors.push(["text", str, text.width, text.height, target.width]);
+              }
+              if (n.tagName === "BUTTON" && !str && !n.getAttribute("aria-label"))
+                errors.push(["button name", n.dataset.miniAction]);
+            }
+            const tip = root.querySelector(".pg-search-box .pg-tip");
+            if (tip && tip.getBoundingClientRect().bottom > tip.parentNode.getBoundingClientRect().bottom)
+              errors.push(["search help"]);
+            const main = root.querySelector(".pg-primary");
+            if (main && !main.disabled && getComputedStyle(main.parentNode).backgroundColor !== "rgb(60, 64, 70)")
+              errors.push(["charcoal primary"]);
+            const tiles = root.querySelectorAll(".pg-tile");
+            for (const button of tiles) {
+              const st = getComputedStyle(button);
+              if (st.width !== "59px" || st.height !== "46px" || st.borderRadius !== "5px")
+                errors.push(["grid cell", button.dataset.command, st.width, st.height, st.borderRadius]);
+            }
+            return { errors, mode, width: innerWidth, height: innerHeight, page: root.dataset.page };
+          });
+          if (height && meta.height !== height) meta.errors.push(["height", height, meta.height]);
+          if (meta.mode !== theme) meta.errors.push(["mode", meta.mode, theme]);
+          if (meta.errors.length) issues.push({ lang, theme, label, errors: meta.errors });
+          screens++;
+          if (outputPath) {
+            const file = lang.toLowerCase() + "-" + theme + "-" + label + ".png";
+            // Capture actual iframe pixels. Sample nodes exist in this test host only.
+            await page.screenshot({ path: path.join(outputPath, file) });
+            captures.push({ lang, theme, label, file, ...meta });
+          }
+        };
+        await ready(env, "home");
+        await page.mouse.move(1, 1);
+        await $("#piger-mini .pg-quick-find").waitFor();
+        assert.equal(await frame.locator("#piger-mini .pg-run").count(), 3);
+        await record("01-home", 212);
+        await go("expanded", "expanded");
+        await wait(100);
+        await record("02-preview");
+        await go("summary", "summary");
+        await record("03-selection");
+        await go("options", "options");
+        await record("04-options");
+        await go("format:1");
+        await go("layers");
+        await record("05-layers");
+        await go("back", "summary");
+        await go("back", "expanded");
+        await go("shrink", "home");
+        await go("import", "import");
+        await record("06-import");
+        await go("back", "home");
+        await go("settings", "settings");
+        await record("07-settings");
+        await go("theme", "theme");
+        await record("08-theme");
+        await go("back", "settings");
+        await go("language", "language");
+        await record("09-language");
+        await go("back", "settings");
+        await go("back", "home");
+        await go("edit", "edit");
+        const keys = await frame.locator("#piger-mini .pg-tile").evaluateAll(ns => ns.map(n => n.dataset.tool));
+        assert.equal(keys.length, 32);
+        await record("10-edit", 504);
+        await go("all", "all");
+        await record("11-tools", 347);
+        const groups = [8, 6, 8, 8, 2];
+        let total = 0;
+        for (let i = 0; i < groups.length; i++) {
+          await go("category-" + i, "category-" + i);
+          const ids = await frame.locator(".pg-tool-run").evaluateAll(ns => ns.map(n => n.dataset.command));
+          assert.deepEqual(ids, userTools.slice(total, total + groups[i]));
+          total += ids.length;
+          await record("1" + (i + 2) + "-category-" + i, 86 + groups[i] * 38);
+          await go("back", "all");
+        }
+        await go("favorites", "favorites");
+        await record("17-empty");
+        await go("search", "search");
+        await record("18-search", 212);
+        const results = frame.locator(".pg-found .pg-tool-run");
+        assert.equal(await results.count(), 32);
+        const counts = [9, 10, 9, 2, 6, 1, 3, 4];
+        for (let i = 0; i < counts.length; i++) {
+          if (i > 0) await go("clear");
+          await go("term:" + i);
+          assert.equal(await results.count(), counts[i]);
+        }
+        await go("clear");
+        await go("term:5");
+        await go("pin:comment");
+        await record("19-keyword", 212);
+        const search = $(".pg-query");
+        await search.fill("select text");
+        await go("pin:selectText");
+        await search.fill("zzzz-no-such-tool");
+        await record("20-no-match", 212);
+        await go("clear");
+        await go("favorites", "favorites");
+        await record("21-favorites", 170);
+        await go("back", "all");
+        await go("search", "search");
+        // Check the localized tile, home row and alternate term for every tool.
+        const vocabulary = Object.fromEntries(words.map(([key, ...values]) => [key, values[languages.indexOf(lang)]]));
+        const scan = await frame.evaluate(({ vocabulary, keys }) => {
+          const root = document.getElementById("piger-mini");
+          const field = root.querySelector(".pg-query");
+          const errors = [];
+          let searches = 0;
+          for (const group of ["tile_", "row_", "find_"]) for (const key of keys) {
+            const text = vocabulary[group + key];
+            if (!text) { errors.push([key, group, "missing"]); continue; }
+            field.value = text;
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+            const first = root.querySelector(".pg-tool-run");
+            const label = first?.querySelector(".pg-label");
+            if (first?.dataset.tool !== key || label.scrollWidth > label.clientWidth + 1)
+              errors.push([key, text, first?.dataset.tool, label?.scrollWidth, label?.clientWidth]);
+            searches++;
+          }
+          field.value = "";
+          field.dispatchEvent(new Event("input", { bubbles: true }));
+          return { errors, searches };
+        }, { vocabulary, keys });
+        assert.deepEqual(scan.errors, [], lang + "/" + theme);
+        searches += scan.searches;
+        const routes = await frame.evaluate(async () => {
+          const root = document.getElementById("piger-mini");
+          const all = () => [...root.querySelectorAll(".pg-tool-run")];
+          const expected = all().map(b => ({ command: b.dataset.command, text: b.querySelector(".pg-label").textContent }));
+          const seen = [], bad = [];
+          const tick = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          // Stop precisely at each native command boundary. The matrix verifies
+          // routing, not AI billing, destructive edits or third-party services.
+          window.__routeProbe = seen;
+          try {
+            for (const item of expected) {
+              const field = root.querySelector(".pg-query");
+              field.value = item.text;
+              field.dispatchEvent(new Event("input", { bubbles: true }));
+              const first = all()[0];
+              if (!first || first.dataset.command !== item.command || first.disabled) {
+                bad.push(item);
+                continue;
+              }
+              first.click();
+              await tick();
+              if (root.dataset.page === "guard") {
+                root.querySelector('[data-mini-action="confirm"]').click();
+                await tick();
+              }
+            }
+          } finally { delete window.__routeProbe; }
+          return { seen, bad };
+        });
+        assert.deepEqual(routes.bad, [], lang + "/" + theme);
+        assert.deepEqual(routes.seen, userTools);
+        assert.ok(!b.requests.some(n => n.startsWith("run-")));
+        actions += routes.seen.length;
+        await go("clear");
+        await go("back", "all");
+        await go("back", "edit");
+        await go("back", "home");
+        await env.choose([]);
+        await record("22-no-selection");
+        await env.choose([b.poster]);
+        const psd = await download(env, "psd");
+        await wait(100);
+        await record("23-result");
+        await go("back", "home");
+        await go("import", "import");
+        await fileInput(env, { name: "Poster.psd", mimeType: "image/vnd.adobe.photoshop", buffer: psd }, "ready");
+        await record("24-place");
+      });
+    }
+    if (outputPath) fs.writeFileSync(path.join(outputPath, "checks.json"),
+      JSON.stringify({ screens, actions, searches, issues, captures }, null, 2));
+    assert.equal(screens, 240);
+    assert.equal(actions, 320);
+    assert.equal(searches, 960);
+    assert.deepEqual(issues.slice(0, 8), [], JSON.stringify(issues.slice(0, 5)));
+  });
+};

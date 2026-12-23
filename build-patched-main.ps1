@@ -34,6 +34,7 @@ $originalImageDownloadPatch = Join-Path $root "original-image-download.js"
 $psdOriginalImageSmartObjectPatch = Join-Path $root "psd-original-image-smart-object.js"
 $aiImageSharedBridgePatch = Join-Path $root "ai-image-shared-bridge.js"
 $pigerPreviewPatch = Join-Path $root "piger-selection-preview.js"
+$pigerCustomerPatch = Join-Path $root "piger-customer.js"
 $pigerUiSync = Join-Path $root "sync-piger-ui.js"
 $destination = Join-Path $root "code.patched.js"
 $uiSource = Join-Path $root "ui.html"
@@ -329,6 +330,7 @@ if ($LASTEXITCODE -ne 0) {
 
 $runtimeSyntaxSourceFiles = @(
   $pigerPreviewPatch
+  $pigerCustomerPatch
   $patch,
   $exportPatch,
   $shapeLayerExportPatch,
@@ -3907,6 +3909,19 @@ $originalImageDownloadPatchContent = ""
 if ($hasOriginalImageDownloadPatch) {
   $originalImageDownloadPatchContent = [System.IO.File]::ReadAllText($originalImageDownloadPatch, [System.Text.Encoding]::UTF8)
 }
+# Use the exporter's resolved roots, even when selection changes during a long export.
+$bundle = Replace-Exact `
+  -Text $bundle `
+  -Find 'N({type:"export-bundle-started",fileName:s,rootCount:a})' `
+  -Replace 'N({type:"export-bundle-started",fileName:s,rootCount:a,pigerTicket:pigerCustomerBridge.begin(be)})' `
+  -ExpectedCount 1 `
+  -Label 'PIGER capture exported frames'
+$bundle = Replace-Exact `
+  -Text $bundle `
+  -Find 'N({type:"export-finished",fileName:e.bundleFileName,rootCount:e.rootCount})' `
+  -Replace 'pigerCustomerBridge.built(e),N({type:"export-finished",fileName:e.bundleFileName,rootCount:e.rootCount})' `
+  -ExpectedCount 1 `
+  -Label 'PIGER mark completed root export'
 $patchedRuntimeParts = @(
   $bundle,
   $importPatch,
@@ -3948,6 +3963,7 @@ if ($hasOriginalImageDownloadPatch -and $originalImageDownloadPatchContent.Trim(
 $patchedRuntimeParts += $psdOriginalImageSmartObjectPatchContent
 $patchedRuntimeParts += $aiDesignChatPatchContent
 $patchedRuntimeParts += [System.IO.File]::ReadAllText($pigerPreviewPatch, [System.Text.Encoding]::UTF8)
+$patchedRuntimeParts += [System.IO.File]::ReadAllText($pigerCustomerPatch, [System.Text.Encoding]::UTF8)
 
 [System.IO.File]::WriteAllText($destination, [string]::Join("`r`n", $patchedRuntimeParts), $utf8NoBom)
 

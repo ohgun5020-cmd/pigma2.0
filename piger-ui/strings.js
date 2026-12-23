@@ -1,7 +1,125 @@
 // Short labels for 270px. Longer, contextual messages still use the product's translator.
 // Each row is key | Korean | English | Spanish | Japanese | Simplified Chinese.
 const pbLocales = ["ko", "en", "es", "ja", "zh-CN"];
-const pbLines = `fileReady|{n} 파일이 준비됐어요|{n} ready|{n} listo|{n} の準備ができました|{n} 已就绪
+const pbLines = `pgToolSearch|도구 검색|Search tools|Buscar|ツール検索|搜索工具
+pgAllHeading|모든 편집 도구|All tools|Herramientas|すべてのツール|全部工具
+pgPick|고정|Pin|Fijar|固定|固定
+pgPaid|유료|Paid|De pago|有料|付费
+pgPinnedTip|고정한 도구는 첫 화면에서 바로 실행|Use pinned tools from the home screen|Usa tus herramientas fijadas en Inicio|固定したツールはホームから実行できます|可在首页直接使用已固定的工具
+pgFindName|도구 이름으로 찾기|Search by name|Buscar por nombre|名前で検索|按名称搜索
+pgAll|모든 도구|All tools|Ver todo|全ツール|全部工具
+pgSavePSD|PSD 저장|Save PSD|Guardar PSD|PSD保存|保存 PSD
+pgResults|검색 결과|Results|Resultados|検索結果|搜索结果
+pgSeeAll|전체 보기|View all|Ver todo|すべて表示|查看全部
+pgEnter|Enter로 실행|Press Enter|Pulsa Intro|Enterで実行|按 Enter 执行
+pgChoosePins|고정할 도구 선택|Pin tools|Elige para fijar|固定するツール|选择固定工具
+pgPinHelp|한 번 더 누르면 고정이 풀립니다|Press again to unpin|Pulsa de nuevo para soltar|もう一度押すと固定を解除します|再次点击可取消固定
+pgFinish|완료|Done|Listo|完了|完成
+pgGroups|기능별 보기|Categories|Categorías|カテゴリー|按类别查看
+pgFile|선택 없음|No selection|Sin selección|未選択|未选择
+pgSaveZIP|ZIP 저장|Save ZIP|Guardar ZIP|ZIP保存|保存 ZIP
+pgHotkey|실행|Run|Ejecutar|実行|执行
+pgTry|검색 결과가 없어요|No results|Sin resultados|結果なし|没有结果
+pgAgain|다시 저장|Re-export|Repetir|再出力|重新导出
+pgSelectTools|고정할 도구 선택|Edit pins|Editar fijados|固定を編集|编辑固定项
+pgPanelHint|선택한 도구 미리보기|Tool preview|Vista previa|ツールプレビュー|工具预览
+tile_unlock|잠금 해제|Unlock|Desbloq.|ロック解除|解锁
+row_unlock|잠금 해제|Unlock layers|Desbloquear|ロック解除|解锁图层
+find_unlock|잠금 풀기|Unfreeze|Quitar bloqueo|ロックを外す|解除锁定
+tile_detach|연결 해제|Detach|Desvinc.|切り離す|分离实例
+row_detach|연결 해제|Detach|Desvincular|接続を解除|分离实例
+find_detach|분리|Unlink|Separar|デタッチ|解除关联
+tile_autolayout|오토 해제|Layout off|Sin layout|配置解除|移除布局
+row_autolayout|오토 해제|Layout off|Quitar layout|自動配置解除|移除自动布局
+find_autolayout|오토레이아웃|Auto layout|Autodiseño|オートレイアウト|自动布局
+tile_deleteHidden|숨김 삭제|Del. hidden|Borr. ocult.|非表示削除|删除隐藏层
+row_deleteHidden|숨김 삭제|Del. hidden|Borrar ocultas|非表示を削除|删除隐藏图层
+find_deleteHidden|숨김 레이어|Hidden|Eliminar ocultas|隠しレイヤー|清理隐藏层
+tile_guide|가이드 삭제|Del. guides|Borr. guías|ガイド削除|删除参考线
+row_guide|가이드 삭제|Clear guides|Borrar guías|ガイドを削除|删除参考线
+find_guide|가이드 제거|Remove guides|Eliminar guías|ガイド消去|清除辅助线
+tile_rename|이름 변경|Rename|Renombrar|名前変更|重命名
+row_rename|이름 변경|Rename|Renombrar|名前を変更|重命名图层
+find_rename|레이어명|Find and replace|Reemplazar|リネーム|重命名
+tile_comment|댓글 복사|Comments|Coment.|コメント|复制评论
+row_comment|댓글 복사|Comments|Comentarios|コメント複製|复制评论
+find_comment|코멘트|Copy comments|Copiar comentarios|コメントコピー|拷贝评论
+tile_split|프레임 분할|Split frame|Dividir|枠を分割|拆分画框
+row_split|프레임 분할|Split frame|Dividir marco|枠を分割|拆分画框
+find_split|프레임 나누기|Slice|Cortar marcos|フレーム分割|分割画框
+tile_pixel|픽셀 정렬|Snap pixels|Píxeles|画素揃え|对齐像素
+row_pixel|픽셀 정렬|Align pixels|Alinear píxel|画素揃え|对齐像素
+find_pixel|픽셀 맞춤|Pixel snap|Alinear a la cuadrícula|ピクセル整列|像素对齐
+tile_buttonSize|버튼 맞춤|Fit button|Aj. botón|ボタン調整|调整按钮
+row_buttonSize|버튼 맞춤|Fit button|Ajustar botón|ボタン調整|调整按钮尺寸
+find_buttonSize|버튼 크기|Resize button|Tamaño del botón|ボタンサイズ|按钮大小
+tile_skew|기울기|Fix skew|Inclinación|傾き|倾斜
+row_skew|기울기|Fix skew|Inclinación|傾きを補正|校正倾斜
+find_skew|수평 보정|Straighten|Enderezar|斜め補正|拉直
+tile_radius|둥글기|Radius|Redondear|角丸|圆角
+row_radius|둥글기|Corner radius|Redondear|角丸を調整|调整圆角
+find_radius|라운드|Round corners|Radio|角の丸み|半径
+tile_colors|색 묶기|Group hues|Unir tonos|色を統合|合并颜色
+row_colors|색 묶기|Group colors|Unir colores|色をまとめる|合并相似颜色
+find_colors|색상 통합|Merge colors|Combinar colores|色統合|合并色彩
+tile_textStyle|글자 스타일|Text styles|Estilos|文字書式|文本样式
+row_textStyle|글자 스타일|Text styles|Estilo de texto|文字書式|整理文本样式
+find_textStyle|서체 정리|Typography|Tipografía|書体整理|整理字体
+tile_selectText|글자 선택|Select text|Selec. texto|文字選択|选择文本
+row_selectText|글자 선택|Select text|Elegir texto|文字を選択|选择文本
+find_selectText|텍스트 선택|Select type|Elegir todo el texto|テキスト選択|全选文字
+tile_typo|오타 검수|Spellcheck|Ortografía|誤字確認|检查错字
+row_typo|오타 검수|Spellcheck|Ortografía|誤字チェック|检查错字
+find_typo|맞춤법|Spelling|Revisar texto|校正|拼写检查
+tile_fix|오타 수정|Fix typos|Corregir|誤字修正|修正错字
+row_fix|오타 수정|Fix typos|Corregir|誤字を修正|修正错字
+find_fix|교정|Autocorrect|Autocorrección|自動修正|纠错
+tile_translate|번역|Translate|Traducir|翻訳|翻译
+row_translate|번역|Translate|Traducir|翻訳|翻译文本
+find_translate|번역하기|Translation|Traducción|言語変換|翻译文字
+tile_ocr|문자 추출|OCR|OCR|文字抽出|提取文字
+row_ocr|문자 추출|Extract text|Extraer texto|文字を抽出|提取图片文字
+find_ocr|글자 인식|Recognize text|Reconocer texto|文字認識|文字识别
+tile_highlight|강조|Highlight|Resaltar|強調|高亮
+row_highlight|강조|Highlight|Resaltar|文字を強調|高亮文本
+find_highlight|형광펜|Marker|Marcador|ハイライト|荧光笔
+tile_lineHeight|행간|Line height|Interlínea|行間|行高
+row_lineHeight|행간|Line height|Interlineado|行間を調整|调整行高
+find_lineHeight|줄 간격|Line spacing|Espaciado|行送り|行距
+tile_clearTypo|주석 삭제|Clear notes|Borr. notas|注釈削除|删除标注
+row_clearTypo|주석 삭제|Clear notes|Borrar notas|注釈を削除|删除错字标注
+find_clearTypo|메모 삭제|Remove notes|Eliminar notas|メモ削除|清理批注
+tile_crop|영역 맞춤|Fit bounds|Área visible|範囲調整|适配区域
+row_crop|영역 맞춤|Fit bounds|Área visible|範囲を調整|适配可见区域
+find_crop|자르기|Crop to view|Recortar|切り抜き|裁切
+tile_originalSize|원본 크기|Orig. size|Tam. orig.|原寸に戻す|原图尺寸
+row_originalSize|원본 크기|Original size|Tamaño orig.|原寸に戻す|恢复原始大小
+find_originalSize|원래 크기|Reset size|Tamaño original|原寸|原始尺寸
+tile_original|원본 저장|Save orig.|Guardar|元画像保存|保存原图
+row_original|원본 저장|Save original|Guardar orig.|元画像を保存|保存原图
+find_original|원본 내보내기|Export originals|Exportar original|原画像保存|导出原图
+tile_sharpen|선명도|Sharpen|Enfocar|シャープ|锐化
+row_sharpen|선명도|Sharpen|Enfocar|シャープ補正|锐化图片
+find_sharpen|선명하게|Enhance|Nitidez|鮮明化|清晰度
+tile_tone|색감 보정|Auto color|Color auto.|色補正|自动调色
+row_tone|색감 보정|Auto color|Color auto.|色を自動補正|自动调色
+find_tone|화이트 밸런스|White balance|Balance de blancos|ホワイトバランス|白平衡
+tile_palette|색상 추출|Pick colors|Paleta|色を抽出|提取颜色
+row_palette|색상 추출|Pick colors|Extraer color|色を抽出|提取颜色
+find_palette|팔레트|Palette|Paleta|スポイト|取色器
+tile_reference|참고 검색|Find refs|Ver refs.|画像検索|查找参考图
+row_reference|참고 검색|Find refs|Buscar refs.|参考画像検索|查找参考图
+find_reference|레퍼런스|Image search|Imágenes similares|類似画像|以图搜图
+tile_merge|합치기|Merge|Combinar|画像統合|合并图片
+row_merge|합치기|Merge images|Unir fotos|画像を統合|合并图片
+find_merge|병합|Stitch|Unir imágenes|画像結合|拼接图片
+tile_gif|GIF 변환|To GIF|Crear GIF|GIF変換|转为 GIF
+row_gif|GIF 변환|Video to GIF|Crear GIF|GIFに変換|转为 GIF
+find_gif|동영상 GIF|Animated GIF|GIF animado|GIF化|GIF动图
+tile_apng|APNG 변환|To APNG|Crear APNG|APNG変換|转为 APNG
+row_apng|APNG 변환|To APNG|Crear APNG|APNGに変換|转为 APNG
+find_apng|동영상 APNG|Animated PNG|PNG animado|APNG化|APNG动图
+fileReady|{n} 파일이 준비됐어요|{n} ready|{n} listo|{n} の準備ができました|{n} 已就绪
 saveFile|{n} 저장|Save {n}|Guardar {n}|{n} を保存|保存 {n}
 presets|작업별 설정|Export presets|Ajustes rápidos|プリセット|导出预设
 photoshop|포토샵|Photoshop|Photoshop|Photoshop|Photoshop
@@ -296,6 +414,76 @@ maximum|최대 기준|Limit|Límite|上限|上限
 nodes|노드|Nodes|Nodos|ノード|节点
 texts|텍스트|Text|Texto|テキスト|文本
 images|이미지|Images|Imágenes|画像|图片
+miniFavorite|즐겨찾기|Favorites|Favoritos|お気に入り|收藏夹
+miniType|이름이나 키워드로 검색|Search by name or keyword|Buscar por nombre o tema|名前・キーワードで検索|按名称或关键词搜索
+miniGroups|카테고리|Categories|Categorías|カテゴリー|分类
+miniDone|작업 결과|Result|Resultado|実行結果|处理结果
+miniEmpty|즐겨찾기가 비어 있어요|No favorites yet|Aún no hay favoritos|お気に入りはまだありません|暂无收藏
+miniPinTip|도구 옆 핀을 눌러 추가하세요.|Tap the pin next to a tool to save it.|Pulsa el pin para guardar.|ツールの横のピンで追加できます。|点击工具旁的图钉即可收藏。
+miniNoQuery|일치하는 도구가 없어요|No tools found|Sin resultados|該当するツールがありません|未找到匹配的工具
+miniClear|검색 지우기|Clear search|Borrar búsqueda|検索をクリア|清除搜索
+miniTryAgain|다른 검색어를 선택해 보세요.|Try a different keyword.|Prueba con otro término.|別のキーワードで検索してください。|请尝试其他关键词。
+miniEdit|편집 도구|Edit tools|Editar|編集ツール|编辑工具
+miniTools|모든 도구|All tools|Todas las herramientas|すべてのツール|全部工具
+miniTerm0|레이어|Layers|Capas|レイヤー|图层
+miniTerm1|텍스트|Text|Texto|テキスト|文本
+miniTerm2|이미지|Images|Imagen|画像|图片
+miniTerm3|영상|Video|Vídeo|動画|视频
+miniTerm4|정렬|Align|Alinear|整列|对齐
+miniTerm5|댓글|Comments|Comentarios|コメント|评论
+miniTerm6|오타|Typos|Errores|誤字|错字
+miniTerm7|색상|Color|Color|色|颜色
+miniPreview|고객 모드로 보기|Preview customer mode|Ver como cliente|顧客モードで表示|预览客户模式
+miniReturn|관리자 모드로 돌아가기|Return to admin|Volver a admin|管理者モードへ戻る|返回管理员模式
+miniSelect|프레임을 선택하세요|Select a frame|Elige un marco|フレームを選択|请选择画框
+miniSelectHint|캔버스에서 고른 항목을 PSD로 만들어요.|Export a canvas selection to PSD.|Exporta la selección a PSD.|選択した項目を PSD に変換します。|将画布中的所选项目导出为 PSD。
+miniExpand|미리보기 확대|Expand preview|Ampliar vista|プレビューを拡大|展开预览
+miniShrink|미리보기 접기|Collapse preview|Reducir vista|プレビューを閉じる|收起预览
+miniExport|내보내기 옵션|Export options|Opciones de exportación|書き出し設定|导出选项
+miniFormat|저장 형식|File format|Formato|保存形式|文件格式
+miniLayers|레이어 옵션|Layer options|Opciones de capas|レイヤー設定|图层选项
+miniSummary|선택 정보|Selection info|Selección|選択情報|所选内容
+miniTotal|전체 레이어|Layers|Capas|レイヤー数|图层总数
+miniText|텍스트 레이어|Text layers|Capas de texto|テキストレイヤー|文本图层
+miniHidden|숨김 레이어|Hidden layers|Capas ocultas|非表示レイヤー|隐藏图层
+miniHiddenCount|숨김 레이어 {n}개 포함|Hidden layers included · {n}|Capas ocultas incluidas · {n}|非表示レイヤー {n} 件を含む|含 {n} 个隐藏图层
+miniIncludes|숨김 레이어 포함|Hidden layers included|Incluye capas ocultas|非表示レイヤーを含む|包含隐藏图层
+miniRaster|텍스트 이미지화|Rasterized text|Texto rasterizado|テキストを画像化|文本已栅格化
+miniCount|{n}개|{n}|{n}|{n} 件|{n} 个
+miniOK|확인|Done|Aceptar|完了|完成
+miniAgain|다시 선택할 프레임|Select again|Volver a elegir|再選択フレーム|重新选择画框
+miniBack|캔버스로 돌아가기|Back to canvas|Volver al lienzo|キャンバスに戻る|返回画布
+miniReady|{n} 준비 완료|{n} ready|{n} listo|{n} の準備完了|{n} 已就绪
+miniSave|다시 저장|Save again|Guardar de nuevo|再度保存|再次保存
+miniSavedFail|일부 프레임에 재실행을 저장하지 못했어요.|Some frames could not save relaunch options.|No se guardaron todos los accesos.|一部のフレームに設定を保存できません。|部分画框无法保存重新运行选项。
+miniRepeat|PSD 다시 만들기|Recreate PSD|Volver a crear PSD|PSD を再作成|重新创建 PSD
+miniRepeatZip|ZIP 다시 만들기|Recreate ZIP|Volver a crear ZIP|ZIP を再作成|重新创建 ZIP
+miniSelected|선택한 프레임|Selection|Selección|選択中のフレーム|所选画框
+miniQuickText|텍스트 레이어 선택|Select text layers|Elegir capas de texto|テキストを選択|选择文本图层
+miniCheckHidden|숨김 레이어 확인|Review hidden layers|Revisar capas ocultas|非表示を確認|查看隐藏图层
+miniSearchHint|키워드를 고르거나 직접 입력하세요|Choose a term or type to search|Elige o escribe una palabra|候補を選ぶか入力して検索|点选关键词或输入搜索
+miniPin|즐겨찾기 추가|Add to favorites|Añadir a favoritos|お気に入りに追加|加入收藏
+miniUnpin|즐겨찾기 해제|Remove from favorites|Quitar de favoritos|お気に入りから削除|取消收藏
+miniLocked|Pro 플랜에서 사용할 수 있어요.|Available with a Pro plan.|Disponible con el plan Pro.|Pro プランでご利用いただけます。|需要专业版套餐。
+miniUnavailable|현재 사용할 수 없어요.|Currently unavailable.|No disponible ahora.|現在利用できません。|暂时无法使用。
+miniGuard|선택한 항목에 적용할까요?|Apply to the selection?|¿Aplicar a la selección?|選択項目に適用しますか？|应用于所选项目？
+miniGuardHint|선택한 레이어와 하위 항목이 변경됩니다.|This changes selected layers and their contents.|Cambiarán las capas y su contenido.|選択したレイヤーと内容が変わります。|所选图层及其内容将被修改。
+miniTheme|화면 테마|Theme|Tema|テーマ|界面主题
+miniThemeChoose|테마 선택|Choose a theme|Elegir tema|テーマを選択|选择主题
+miniPrefs|환경 설정|Preferences|Preferencias|環境設定|偏好设置
+miniAccount|내 계정|My account|Mi cuenta|アカウント|我的账户
+miniAccountMore|계정 및 도움말|Account & help|Cuenta y ayuda|アカウントとヘルプ|账户和帮助
+miniImportOptions|가져오기 옵션|Import options|Opciones de importación|読み込み設定|导入选项
+miniPlace|배치 방식|Import as|Importar como|配置方法|放置方式
+miniChoose|가져올 파일 선택|Choose a file|Elegir archivo|ファイルを選択|选择文件
+miniDrop|파일을 여기에 놓거나 직접 선택하세요.|Drop a file here or choose a file.|Suelta o elige un archivo.|ファイルをドロップまたは選択。|拖放或选择文件。
+miniAdvanced|세부 설정|Details|Detalles|詳細設定|详细设置
+miniHelp|도움말|Help|Ayuda|ヘルプ|帮助
+miniReview|변환 내역|Export details|Ver detalles|書き出しの詳細|导出详情
+miniCancel|취소|Cancel|Cancelar|キャンセル|取消
+miniBusy|처리 중|Working…|Procesando…|処理中|处理中
+miniChanged|선택이 변경됐어요. 다시 확인해 주세요.|Selection changed. Check it again.|La selección cambió. Revísala.|選択が変わりました。再確認してください。|所选内容已更改，请重新确认。
+miniBasic|Basic 이상에서 사용할 수 있어요.|Available with Basic or higher.|Disponible con Basic o superior.|Basic 以上で利用できます。|需要 Basic 或更高套餐。
 effects|효과|Effects|Efectos|効果|效果`;
 const pbCopy = new Map(
   pbLines.split("\n").map((row) => {

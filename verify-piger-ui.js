@@ -4,14 +4,13 @@
 const assert = require("node:assert/strict");
 const { test, before, after } = require("node:test");
 const fs = require("node:fs");
-const path = require("node:path");
 const { inflateRawSync, crc32 } = require("node:zlib");
 const { host, uiSource } = require("./verify-piger-runtime.js");
 
 const pw = require(process.env.PW_CORE || "playwright-core");
 
-async function connect(browser, { lang = "ko", role = "pro", dark = false, quotaLeft } = {}) {
-  const b = host();
+async function connect(browser, { lang = "ko", role = "pro", dark = false, quotaLeft, hostOptions, legacy = false } = {}) {
+  const b = host(hostOptions);
   const [width, height] = b.sizes[0];
   assert.deepEqual([width, height], [270, 560]);
   const page = await browser.newPage({
@@ -45,6 +44,9 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
   let first = true,
     queue = Promise.resolve();
   const deliver = (m) => {
+    // The original B regression suite also covers opening a newer UI with an
+    // older host. Only the new layout handshake is absent in that fixture.
+    if (legacy && m.type === "piger-customer-state") return queue;
     queue = queue
       .then(async () => {
         if (active && !page.isClosed())
@@ -64,7 +66,12 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
     if (!active) return;
     sent.push(m);
     try {
+      const sizes = b.sizes.length;
       await b.send(m);
+      if (active && !page.isClosed() && b.sizes.length > sizes && !legacy) {
+        const [width, height] = b.sizes.at(-1);
+        await page.setViewportSize({ width, height });
+      }
     } catch (e) {
       errors.push(m.type + " " + e.message);
     }
@@ -73,6 +80,16 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
     ({ role, adminAddress, dark, quotaLeft }) => {
       if (window === parent) return;
       window.__localRequests = [];
+      // Test-only route probe, before any document capture handlers. When not
+      // measuring the 320 routes every native click runs normally.
+      window.addEventListener("click", event => {
+        if (!window.__routeProbe) return;
+        const target = event.target.closest("button.ai-correction-action[id]");
+        if (!target) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        window.__routeProbe.push(target.id);
+      }, true);
       window.__role = role;
       window.fetch = async (url) => {
         const route = String(url)
@@ -134,11 +151,8 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
         return route.fulfill({ contentType: "text/html; charset=utf-8", body: parentDoc });
       if (url.pathname === "/ui.html")
         return route.fulfill({ contentType: "text/html; charset=utf-8", body: uiSource });
-      if (["/ai-design-chat-ui.js", "/ai-color-extract-ui.js"].includes(url.pathname))
-        return route.fulfill({
-          contentType: "text/javascript",
-          body: fs.readFileSync(path.join(__dirname, url.pathname.slice(1)), "utf8"),
-        });
+      // The published iframe receives only manifest.ui. A request for a sibling
+      // script must fail the offline suite, even if the source checkout has it.
     }
     calls.push(url.origin + url.pathname);
     return route.abort();
@@ -190,12 +204,15 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
 
 let browser;
 before(async () => {
-  browser = await pw.chromium.launch({ headless: true });
+  browser = await pw.chromium.launch({ headless: true, executablePath: process.env.PIGER_BROWSER || undefined });
 });
 after(async () => {
   await browser?.close();
 });
-async function check(config, work) {
+function check(config, work) {
+  return checkLayout({ legacy: !["admin", "guest"].includes(config.role), ...config }, work);
+}
+async function checkLayout(config, work) {
   const env = await connect(browser, config);
   try {
     await work(env);
@@ -1135,3 +1152,8 @@ test("150 admin and dialog layouts including the automatic corner radius flow", 
     await dialogMatrix(env, screens);
     audit(screens, true);
   }));
+
+require("./verify-piger-customer-ui.js")({
+  check: checkLayout, activate, languages, modes, userTools, adminOnly, paidTools, switchAccount,
+  readArchive, readPsd, fileInput,
+});

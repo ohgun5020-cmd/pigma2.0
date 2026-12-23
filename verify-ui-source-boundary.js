@@ -7,7 +7,7 @@ const root = __dirname;
 const uiFile = "ui.html";
 const mirrorFile = "ui-ai-correction.js";
 const manifestFile = "manifest.json";
-const allowedUiScriptSrcs = new Set([
+const bundledUiModules = new Set([
   "ai-design-chat-ui.js",
   "ai-color-extract-ui.js",
 ]);
@@ -37,10 +37,20 @@ for (const tag of scriptTags) {
   const src = getAttribute(attrs, "src");
   if (src) {
     externalScriptCount += 1;
-    verifyExternalScript(src, tag.startLine);
+    fail(`${uiFile}:${tag.startLine} must embed script "${src}" in the Community HTML file.`);
     continue;
   }
 
+  const moduleName = getAttribute(attrs, "data-piger-module");
+  if (moduleName) {
+    if (!bundledUiModules.delete(moduleName)) {
+      fail(`${uiFile}:${tag.startLine} contains an unknown or duplicate UI module: ${moduleName}`);
+    } else {
+      const normalize = source => source.replace(/\r\n/g, "\n").trim();
+      if (normalize(tag.body) !== normalize(readRequired(moduleName)))
+        fail(`Out-of-date ${moduleName} in ${uiFile}. Run node sync-piger-ui.js.`);
+    }
+  }
   const type = getScriptType(attrs);
   if (!isJavaScriptType(type)) {
     continue;
@@ -55,6 +65,7 @@ for (const tag of scriptTags) {
   verifyClassicScript(tag.body, `${uiFile}:${tag.startLine}`);
 }
 
+for (const name of bundledUiModules) fail(`Missing inline module ${name} from ${uiFile}.`);
 verifyClassicScript(mirrorSource, mirrorFile);
 verifyTabWatcherBoundary(scriptTags);
 verifyRemovedImageUpscaleBoundary();
@@ -131,36 +142,6 @@ function isJavaScriptType(type) {
     type === "text/ecmascript" ||
     type === "module"
   );
-}
-
-function verifyExternalScript(src, line) {
-  const normalized = normalizeScriptSrc(src);
-  if (/^[a-z][a-z0-9+.-]*:/i.test(normalized)) {
-    fail(`${uiFile}:${line} must not load remote or protocol script src "${src}".`);
-    return;
-  }
-
-  if (normalized === mirrorFile) {
-    fail(`${uiFile}:${line} must not load ${mirrorFile}; it is a reference mirror, not a live controller.`);
-    return;
-  }
-
-  if (!allowedUiScriptSrcs.has(normalized)) {
-    fail(`${uiFile}:${line} has unexpected script src "${src}". Add it to the verifier only after confirming the UI source boundary.`);
-    return;
-  }
-
-  const source = readRequired(normalized);
-  if (source) {
-    verifyClassicScript(source, normalized);
-  }
-}
-
-function normalizeScriptSrc(src) {
-  return String(src || "")
-    .replace(/\\/g, "/")
-    .replace(/^\.\//, "")
-    .trim();
 }
 
 function verifyClassicScript(source, label) {

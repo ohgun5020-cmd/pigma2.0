@@ -4,7 +4,7 @@
   "api": "1.0.0",
   "main": "code.patched.js",
   "capabilities": [],
-  "enablePrivatePluginApi": true,
+  "enablePrivatePluginApi": false,
   "permissions": ["currentuser"],
   "enableProposedApi": false,
   "documentAccess": "dynamic-page",
@@ -12,6 +12,23 @@
     "figma"
   ],
   "ui": "ui.html",
+  "relaunchButtons": [
+    { "command": "piger-repeat-psd", "name": "PSD 다시 만들기" },
+    { "command": "piger-repeat-zip", "name": "ZIP 다시 만들기" },
+    { "command": "piger-export-options", "name": "내보내기 옵션 변경" },
+    { "command": "piger-repeat-psd-en", "name": "Recreate PSD" },
+    { "command": "piger-repeat-zip-en", "name": "Recreate ZIP" },
+    { "command": "piger-export-options-en", "name": "Change export options" },
+    { "command": "piger-repeat-psd-es", "name": "Volver a crear PSD" },
+    { "command": "piger-repeat-zip-es", "name": "Volver a crear ZIP" },
+    { "command": "piger-export-options-es", "name": "Opciones de exportación" },
+    { "command": "piger-repeat-psd-ja", "name": "PSD を再作成" },
+    { "command": "piger-repeat-zip-ja", "name": "ZIP を再作成" },
+    { "command": "piger-export-options-ja", "name": "書き出し設定を変更" },
+    { "command": "piger-repeat-psd-zh-cn", "name": "重新创建 PSD" },
+    { "command": "piger-repeat-zip-zh-cn", "name": "重新创建 ZIP" },
+    { "command": "piger-export-options-zh-cn", "name": "更改导出选项" }
+  ],
   "networkAccess": {
     "allowedDomains": [
       "https://api.openai.com",

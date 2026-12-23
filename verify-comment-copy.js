@@ -682,7 +682,10 @@ function commentPanel() {
 
 test("the two primary actions never use the OS clipboard, recover, or require a separate identify click", () => {
   const panel = commentPanel();
-  assert.equal(require("./manifest.json").enablePrivatePluginApi, true);
+  // The Community package must handle missing file keys without requesting private APIs.
+  const manifest = require("./manifest.json");
+  assert.equal(manifest.enablePrivatePluginApi, false);
+  assert.deepEqual(manifest.permissions, ["currentuser"]);
   assert.doesNotMatch(panel, /navigator\.clipboard|ccConfirmPaste|ccRecover|execCommand|figmeta|locate\("identify"\)/);
   assert.match(panel, /get\("ccCopyKey"\)\.textContent = modifier \+ "L"/);
   assert.match(panel, /selectionLinkField\.placeholder = .*modifier \+ "V"/);

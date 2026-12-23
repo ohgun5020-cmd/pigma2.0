@@ -921,9 +921,13 @@ const toolEntries = Object.entries(editNames).flatMap(([id, [key, pic, gi]]) => 
 });
 if (shortcuts) shortcuts.after(resultLabel, nothing);
 else if (nativeGroups.length) nativeGroups[0].before(resultLabel, nothing);
-function available(entry) {
-  if (!entry || !entry.btn.isConnected || entry.btn.closest("[hidden],[inert],[aria-hidden='true']"))
-    return false;
+function available(entry, fromMiniHome = false) {
+  if (!entry || !entry.btn.isConnected) return false;
+  const blocked = entry.btn.closest("[hidden],[inert],[aria-hidden='true']");
+  // The home shortcuts can target a command on the inactive Edit tab.
+  // Keep all individual command and group visibility checks intact.
+  if (blocked && !(fromMiniHome && blocked === editor && editor.hidden &&
+      !editor.matches("[inert],[aria-hidden='true']"))) return false;
   if (entry.btn.hidden || entry.btn.closest("[data-pb-group]") !== entry.group) return false;
   for (const n of [entry.btn, entry.shell, entry.group]) {
     if (n.classList.contains("pb-filtered")) continue;
@@ -1173,6 +1177,7 @@ function refreshPanel() {
     }
     renderTools();
   }
+  customerPanel.update(state);
 }
 function mountPanel() {
   const observer = new MutationObserver(schedule);
@@ -1230,6 +1235,7 @@ function mountPanel() {
     if (!message) return;
     rememberSelection(message);
     importEvent(message);
+    customerPanel.receive(message);
     if (message.type === "piger-selection-preview") {
       acceptPreview(message);
       return;
@@ -1240,5 +1246,6 @@ function mountPanel() {
   });
   app.dataset.pbReady = "true";
   attr(doc, "data-piger-ui", "b");
+  customerPanel.start();
   refreshPanel();
 }

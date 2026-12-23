@@ -4,6 +4,10 @@ const pigerHandoff = (() => {
   const sources = new WeakMap();
   const limit = 30;
   let completed = null;
+  let ticket = 0;
+  function begin(message) {
+    ticket = message.pigerTicket || 0;
+  }
 
   function shortName(value) {
     const name = typeof value === "string" ? value.trim() : "";
@@ -63,14 +67,45 @@ const pigerHandoff = (() => {
       if (file.usedFallback) details.fallback++;
       details.paths.push(...file.handoff.paths.slice(0, limit - details.paths.length));
     }
-    completed = { url, details };
+    completed = { url, details, ticket };
+    if (ticket) qn({ type: "piger-export-assembled", ticket, count: files.length, locale: D.locale });
+    ticket = 0;
   }
   function current(url) {
     if (!url) completed = null;
     return completed && url === completed.url ? completed.details : null;
   }
-  return { trace, inspect, finish, current };
+  return { trace, inspect, begin, finish, current };
 })();
+
+// The first preferences reply can arrive before DOMContentLoaded. Observe it
+// here, where the exporter itself subscribes, before the customer UI mounts.
+let pigerPreferencesReceived = false;
+window.addEventListener("message", event => {
+  if (event.data?.pluginMessage?.type === "preferences") pigerPreferencesReceived = true;
+});
+
+// Share the native controls' validation and persistence. No file name or
+// developer flags can be supplied from a saved frame or the small window.
+document.addEventListener("piger:b-read", ({ detail }) => {
+  if (!detail || typeof detail !== "object") return;
+  const { exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode } = D.exportSettings;
+  detail.output = { exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode };
+  detail.status = D.statusMessage;
+  detail.preferencesReceived = pigerPreferencesReceived;
+});
+document.addEventListener("piger:restore-output", ({ detail }) => {
+  if (!detail || D.busy || D.activeTab !== "main") return;
+  const { exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode } = Qp(detail);
+  // Loading a frame should not save a new default just by opening the plugin.
+  D.exportSettings = { ...D.exportSettings, exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode };
+  Le();
+});
+document.addEventListener("piger:apply-output", ({ detail }) => {
+  if (!detail || D.busy || D.activeTab !== "main") return;
+  const { exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode } = Qp(detail);
+  rn({ exportPackageMode, textExportMode, imageExportMode, hiddenLayerMode }, false);
+});
 
 // Apply just the three ordinary output controls in one preference update.
 // Hidden layers, file names, PSD version and experiment flags stay untouched.

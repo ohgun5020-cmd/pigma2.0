@@ -8,6 +8,7 @@ const uiFiles = ["ui.html", "ui-ai-correction.js", "ai-design-chat-ui.js", "ai-c
 const runtimeFiles = [
   "code.js",
   "piger-selection-preview.js",
+  "piger-customer.js",
   "psd-import-text-fix.js",
   "psd-export-boundary.js",
   "psd-shape-layer-export.js",
@@ -95,6 +96,8 @@ for (const file of uiFiles) {
     continue;
   }
   collectSentTypesFromCalls(source, file);
+  // The compact panel passes a local send function to its preview module.
+  collectWithRegex(source, file, /\bsend\(\{\s*type\s*:\s*["']([^"']+)["']/g, sentTypes);
   collectSentTypesFromMessageProperties(source, file);
 }
 
