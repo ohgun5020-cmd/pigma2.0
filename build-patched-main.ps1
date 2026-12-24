@@ -1211,6 +1211,10 @@ if ($uiBundle.Contains($uiPsdVectorStrokeBuilderFind)) {
 
 $uiSvgShapeLayerBuilderFind = 'function sw(e,t,n,r){if(!e.fill)throw new Error("Shape vector export requires a supported fill.");let i=Aw(bw(e.svgString,e.width,e.height),e.x,e.y,n,r);if(i.length===0)throw new Error("The SVG did not contain any shape paths.");let a={name:e.name,left:e.x,top:e.y,right:e.x+e.width,bottom:e.y+e.height,opacity:e.opacity,hidden:!e.visible,blendMode:wr(e.blendMode),fillOpacity:Em(e.fill),vectorFill:Dm(e.fill,e.width,e.height,e.nodeTransform),vectorMask:{paths:i}};return t&&(a.canvas=t),Wn(a,e.effects,e.strokeEffect),a}'
 $uiSvgShapeLayerBuilderReplace = 'function sw(e,t,n,r){if(!e.fill&&!e.stroke)throw new Error("Shape vector export requires a supported fill or stroke.");let i=Aw(bw(e.svgString,e.width,e.height),e.x,e.y,n,r);if(i.length===0)throw new Error("The SVG did not contain any shape paths.");let a={name:e.name,left:e.x,top:e.y,right:e.x+e.width,bottom:e.y+e.height,opacity:pigerShapeLayerOpacity(e),hidden:!e.visible,blendMode:wr(e.blendMode),vectorMask:{paths:i}};return t&&(a.canvas=t),e.fill?(a.fillOpacity=pigerShapeLayerFillOpacity(e),a.vectorFill=Dm(e.fill,e.width,e.height,e.nodeTransform)):e.stroke&&(a.fillOpacity=0,a.vectorFill=pigerTransparentVectorFill()),e.stroke&&(a.vectorStroke=pigerBuildPsdVectorStroke(e.fill,e.stroke)),Wn(a,e.effects,null),a}'
+$uiSvgRoundedShapeLayerBuilder = $uiSvgShapeLayerBuilderReplace
+$uiSvgShapeLayerBuilderReplace = $uiSvgShapeLayerBuilderReplace.Replace(
+  'let i=Aw(bw(e.svgString,e.width,e.height),e.x,e.y,n,r)',
+  'let b=e.svgViewport||e,i=Aw(bw(e.svgString,b.width,b.height),b.x,b.y,n,r)')
 if ($uiBundle.Contains($uiSvgShapeLayerBuilderFind)) {
   $uiBundle = Replace-Exact `
     -Text $uiBundle `
@@ -1218,10 +1222,28 @@ if ($uiBundle.Contains($uiSvgShapeLayerBuilderFind)) {
     -Replace $uiSvgShapeLayerBuilderReplace `
     -ExpectedCount 1 `
     -Label 'UI SVG native vectorStroke shape builder'
+} elseif ($uiBundle.Contains($uiSvgRoundedShapeLayerBuilder)) {
+  $uiBundle = Replace-Exact -Text $uiBundle -Find $uiSvgRoundedShapeLayerBuilder `
+    -Replace $uiSvgShapeLayerBuilderReplace -ExpectedCount 1 -Label 'fractional SVG mask geometry'
 } elseif ($uiBundle.Contains($uiSvgShapeLayerBuilderReplace)) {
   # Already patched in this UI variant.
 } else {
   throw "Could not find UI SVG native vectorStroke shape builder."
+}
+
+# Keep PSD bitmap preview dimensions integral. Use the original SVG viewport
+# and fractional placement when a vector smart object is edited or rendered.
+$uiRoundedVectorWrapper = 's=vw(e.svgString,e.width,e.height,n,r,e.previewOffsetX,e.previewOffsetY)'
+$uiExactVectorWrapper = 'b=e.svgViewport||e,s=e.svgViewport?vw(e.svgString,b.width,b.height,b.width,b.height,0,0):vw(e.svgString,e.width,e.height,n,r,e.previewOffsetX,e.previewOffsetY)'
+$uiRoundedVectorBox = 'transform:[e.x,e.y,e.x+e.width,e.y,e.x+e.width,e.y+e.height,e.x,e.y+e.height],width:e.width,height:e.height,resolution:'
+$uiExactVectorBox = $uiRoundedVectorBox.Replace('e.', 'b.')
+if ($uiBundle.Contains($uiRoundedVectorWrapper)) {
+  $uiBundle = Replace-Exact -Text $uiBundle -Find $uiRoundedVectorWrapper `
+    -Replace $uiExactVectorWrapper -ExpectedCount 1 -Label 'original SVG smart object viewport'
+  $uiBundle = Replace-Exact -Text $uiBundle -Find $uiRoundedVectorBox `
+    -Replace $uiExactVectorBox -ExpectedCount 1 -Label 'fractional SVG smart object transform'
+} elseif (!$uiBundle.Contains($uiExactVectorWrapper) -or !$uiBundle.Contains($uiExactVectorBox)) {
+  throw 'Could not find the SVG smart object viewport.'
 }
 
 # Release large PSD/ZIP buffers before the prepared download click. The Figma
@@ -1556,7 +1578,7 @@ $uiEditableTextFontNameReplace = 'function pigerNormalizePhotoshopFontToken(e){r
 $pigerPhotoshopFontResolverBody = @'
 function pigerNormalizePhotoshopFontToken(e){let t=String(e||"").trim().toLowerCase();try{t=t.normalize("NFKD").replace(/[\u0300-\u036f]/g,"")}catch(r){}return t.replace(/[^a-z0-9]+/g,"")}
 function pigerPhotoshopStyleName(e){let t=pigerNormalizePhotoshopFontToken(e),r={regular:"Regular",roman:"Regular",normal:"Regular",book:"Regular",thin:"Thin",hairline:"Thin",extralight:"ExtraLight",ultralight:"ExtraLight",light:"Light",demilight:"DemiLight",semilight:"SemiLight",medium:"Medium",semibold:"SemiBold",demibold:"DemiBold",demi:"DemiBold",bold:"Bold",extrabold:"ExtraBold",ultrabold:"ExtraBold",black:"Black",heavy:"Heavy"}[t];if(r)return r;let o=String(e||"Regular").replace(/[^A-Za-z0-9]+/g,"");return o||"Regular"}
-function pigerPhotoshopFontWeight(e){let t=pigerNormalizePhotoshopFontToken(e);return/black|heavy/.test(t)?900:/extrabold|ultrabold/.test(t)?800:/bold/.test(t)?700:/semibold|demibold|demi/.test(t)?600:/medium/.test(t)?500:/light|demilight|semilight/.test(t)?300:/thin|hairline/.test(t)?100:400}
+function pigerPhotoshopFontWeight(e){let t=pigerNormalizePhotoshopFontToken(e);return/black|heavy/.test(t)?900:/extrabold|ultrabold/.test(t)?800:/semibold|demibold/.test(t)?600:/bold/.test(t)?700:/medium/.test(t)?500:/extralight|ultralight/.test(t)?200:/light/.test(t)?300:/thin|hairline/.test(t)?100:/demi/.test(t)?600:400}
 function pigerPhotoshopStyleTokens(e){let t=pigerNormalizePhotoshopFontToken(e||"Regular"),r=pigerNormalizePhotoshopFontToken(pigerPhotoshopStyleName(e)),o=[t,r],n={regular:["regular","roman","normal","book"],roman:["regular","roman","normal","book"],normal:["regular","roman","normal","book"],book:["regular","roman","normal","book"],semibold:["semibold","demibold","demi"],demibold:["demibold","semibold","demi"],demi:["demibold","semibold","demi"],extralight:["extralight","ultralight"],ultralight:["ultralight","extralight"],black:["black","heavy"],heavy:["heavy","black"]}[t];return n&&o.push(...n),Array.from(new Set(o.filter(Boolean)))}
 function pigerPhotoshopFamilyTokens(e,t){let r=pigerNormalizePhotoshopFontToken(e),o=[r];for(let n of pigerPhotoshopStyleTokens(t)){n&&r.endsWith(n)&&r.length>n.length+2&&o.push(r.slice(0,-n.length))}return Array.from(new Set(o.filter(Boolean)))}
 function pigerMappedPhotoshopFontName(e,t){let r=pigerPhotoshopFamilyTokens(e,t),o=pigerPhotoshopStyleTokens(t||"Regular");for(let n of r)for(let i of o){let a=pigerPhotoshopFontMap[n+"|"+i];if(a)return a}return null}
@@ -1565,11 +1587,11 @@ function pigerKnownPhotoshopFontName(e,t){let r=typeof e=="object"&&e?String(e.f
 $pigerPhotoshopFontResolver = ("var pigerPhotoshopFontMap=" + $fontPostScriptMapJson + ";" + $pigerPhotoshopFontResolverBody).Replace("`r", "").Replace("`n", "")
 $runtimePhotoshopFontNameReplace = $pigerPhotoshopFontResolver + 'function sa(e){let t=la(e);if(t)return t;let r=pigerKnownPhotoshopFontName(e);if(r)return r;let o=e.family.replace(/[^A-Za-z0-9]/g,""),n=e.style.replace(/[^A-Za-z0-9]/g,"");return o==="Arial"?n==="Bold"?"Arial-BoldMT":n==="Italic"?"Arial-ItalicMT":n==="BoldItalic"?"Arial-BoldItalicMT":"ArialMT":o?!n||n==="Regular"?"".concat(o,"-Regular"):"".concat(o,"-").concat(n):"ArialMT"}function la(e){let t=e.family.trim().toLowerCase(),r=e.style.trim().toLowerCase();return t==="italianno"&&r==="regular"?"Italianno Regular":null}'
 $runtimeTextStyleFontWeightFind = 'function si(e){let t=di(e.fills);return t?{photoshopFontName:sa(e.fontName),fontFamily:e.fontName.family,fontStyle:e.fontName.style,fontSize:Math.max(1,e.fontSize),fillColor:t,lineHeightPx:aa(e.lineHeight,e.fontSize),tracking:ci(e.letterSpacing,e.fontSize),fontCaps:ui(e.textCase),underline:e.textDecoration==="UNDERLINE",strikethrough:e.textDecoration==="STRIKETHROUGH"}:null}'
-$runtimeTextStyleFontWeightReplace = 'function si(e){let t=di(e.fills);return t?{photoshopFontName:sa(e.fontName),fontFamily:e.fontName.family,fontStyle:e.fontName.style,fontWeight:pigerPhotoshopFontWeight(e.fontName.style),fontSize:Math.max(1,e.fontSize),fillColor:t,lineHeightPx:aa(e.lineHeight,e.fontSize),tracking:ci(e.letterSpacing,e.fontSize),fontCaps:ui(e.textCase),underline:e.textDecoration==="UNDERLINE",strikethrough:e.textDecoration==="STRIKETHROUGH"}:null}'
+$runtimeTextStyleFontWeightReplace = 'function si(e){let t=di(e.fills);return t?{photoshopFontName:sa(e.fontName),fontFamily:e.fontName.family,fontStyle:e.fontName.style,fontWeight:pigerPhotoshopFontWeight(e.fontName.style),fontSize:Math.max(.01,e.fontSize),fillColor:t,lineHeightPx:aa(e.lineHeight,e.fontSize),tracking:ci(e.letterSpacing,e.fontSize),fontCaps:ui(e.textCase),underline:e.textDecoration==="UNDERLINE",strikethrough:e.textDecoration==="STRIKETHROUGH"}:null}'
 $runtimeTextVerticalJustificationHelperFind = 'function ia(e){switch(e){case"CENTER":return"center";case"RIGHT":return"right";case"JUSTIFIED":return"justify-left";default:return"left"}}'
 $runtimeTextVerticalJustificationHelperReplace = $runtimeTextVerticalJustificationHelperFind + 'function pigerEditableTextVerticalJustification(e){switch(e){case"CENTER":return"center";case"BOTTOM":return"bottom";default:return"top"}}'
 $runtimeTextVerticalJustificationFieldFind = 'textTruncation:o.textTruncation,maxLines:o.maxLines,justification:ia(e.textAlignHorizontal),baseStyle'
-$runtimeTextVerticalJustificationFieldReplace = 'textTruncation:o.textTruncation,maxLines:o.maxLines,verticalJustification:pigerEditableTextVerticalJustification(e.textAlignVertical),justification:ia(e.textAlignHorizontal),baseStyle'
+$runtimeTextVerticalJustificationFieldReplace = 'textTruncation:o.textTruncation,maxLines:o.maxLines,pigerInkCenter:globalThis.pigerSingleLineInkCenter(e,t,r),verticalJustification:pigerEditableTextVerticalJustification(e.textAlignVertical),justification:ia(e.textAlignHorizontal),baseStyle'
 $uiEditableTextFontNameBody = @'
 function resolveEditableTextFontName(e){let t=typeof(e==null?void 0:e.photoshopFontName)=="string"?e.photoshopFontName.trim():"",n=typeof(e==null?void 0:e.fontFamily)=="string"?e.fontFamily.trim():"",r=typeof(e==null?void 0:e.fontStyle)=="string"?e.fontStyle.trim():"",i=pigerKnownPhotoshopFontName(n,r);if(i)return i;let a=n.replace(/[^A-Za-z0-9]/g,""),o=r.replace(/[^A-Za-z0-9]/g,""),s=!r||/^regular$/i.test(r),u=a?s?"".concat(a,"-Regular"):"".concat(a,"-").concat(o):"",l=n?s?n:"".concat(n," ").concat(r):"";return t||u||l||"ArialMT"}
 function pigerEditableTextHasMappedFontFace(e){let t=typeof(e==null?void 0:e.fontFamily)=="string"?e.fontFamily.trim():"",n=typeof(e==null?void 0:e.fontStyle)=="string"?e.fontStyle.trim():"";return!!pigerMappedPhotoshopFontName(t,n)}
@@ -1837,6 +1859,12 @@ $runtimeFontMapEnd = if ($runtimeFontMapStart -ge 0) { $bundle.IndexOf(';functio
 if ($runtimeFontMapStart -ge 0 -and $runtimeFontMapEnd -gt $runtimeFontMapStart) {
   $bundle = $bundle.Substring(0, $runtimeFontMapStart) + 'var pigerPhotoshopFontMap=' + $fontPostScriptMapJson + $bundle.Substring($runtimeFontMapEnd)
 }
+
+# Photoshop tracks in thousandths of an em, regardless of Figma's spacing unit.
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'function ci(e,t){return t<=0?0:e.unit==="PIXELS"?Math.round(e.value/t*1e3):Math.round(e.value/100*500)}' `
+  -Replace 'function ci(e,t){return t<=0?0:e.unit==="PIXELS"?Math.round(e.value/t*1e3):Math.round(e.value*10)}' `
+  -ExpectedCount 1 -Label 'match percentage and pixel tracking in editable PSD text'
 
 if ($bundle.Contains($runtimeTextStyleFontWeightFind)) {
   $bundle = Replace-Exact `
@@ -2945,6 +2973,14 @@ if ($uiFontMapStart -ge 0 -and $uiFontMapEnd -gt $uiFontMapStart) {
   $uiBundle = $uiBundle.Substring(0, $uiFontMapStart) + 'var pigerPhotoshopFontMap=' + $fontPostScriptMapJson + $uiBundle.Substring($uiFontMapEnd)
 }
 
+# Existing UI bundles retain the resolver across builds. Keep its weight
+# classification in sync with the runtime, including semi-bold and extra-light.
+$pigerWeightFunction = [regex]::Match($pigerPhotoshopFontResolverBody, '(?m)^function pigerPhotoshopFontWeight\(e\)[^\r\n]+').Value
+if (!$pigerWeightFunction) { throw 'Missing Photoshop font weight resolver.' }
+$uiBundle = Replace-Section -Text $uiBundle `
+  -StartMarker 'function pigerPhotoshopFontWeight(e)' -EndMarker 'function pigerPhotoshopStyleTokens(e)' `
+  -Replacement $pigerWeightFunction -Label 'UI Photoshop font weight resolver'
+
 if ($uiBundle.Contains($uiEditableTextBaselineShiftFind)) {
   $uiBundle = Replace-Exact `
     -Text $uiBundle `
@@ -3862,6 +3898,19 @@ $bundle = Replace-Exact `
   -Replace 'else{if(pigerHasVisibleImageFill(e)&&t.settings.imageExportMode==="smart-object-if-possible"){let c=await pigerExportImageFillSmartObjectBitmap(e,t,r);if(c)return c}let c=await Jn(e,t);if(c)return c;t.warnings.add(' `
   -ExpectedCount 1 `
   -Label 'image fill smart object preempts vector export'
+
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'strategy:a.strategy,svgString:E,fill:a.fill' `
+  -Replace 'strategy:a.strategy,svgString:E,svgViewport:!o&&!n?globalThis.pigerVectorViewport(E,r,t.documentBounds):null,fill:a.fill' `
+  -ExpectedCount 1 -Label 'pass original vector coordinates to the PSD writer'
+
+# The six export-only wrappers are removed in their own finally blocks.
+# Register each new frame for targeted recovery, without traversing the canvas.
+$exportTempPattern = [regex]'([a-zA-Z_$][a-zA-Z0-9_$]*)\.name="__piger-(?:mask-preview|background-blur-crop|render-preview|text-preview-padding|text-visual-probe|long-frame-tile)__",'
+if ($exportTempPattern.Matches($bundle).Count -ne 6) {
+  throw 'Recheck PSD temporary frame ownership after a change to the runtime.'
+}
+$bundle = $exportTempPattern.Replace($bundle, '$&globalThis.pigerTrackExportTemp($1),')
 
 $importPatch = [System.IO.File]::ReadAllText($patch, [System.Text.Encoding]::UTF8)
 $exportPatchContent = [System.IO.File]::ReadAllText($exportPatch, [System.Text.Encoding]::UTF8)

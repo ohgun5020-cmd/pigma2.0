@@ -32,7 +32,10 @@ function createCustomerViews(ui, media) {
     const zip = mode > 0 || s.count > 1;
     const rerun = state.repeat === s.id && s.count === 1;
     const quota = s.quota || {};
-    const pending = !s.busy && (quota.state === "pending" || mainAction.getAttribute("aria-busy") === "true");
+    // The native selection refresh can reset aria-busy before the server
+    // responds. Keep the visual and keyboard lock tied to the reservation.
+    const checking = !s.busy && quota.checking;
+    const pending = !s.busy && (checking || quota.state === "pending" || mainAction.getAttribute("aria-busy") === "true");
     const locked = quota.state === "empty" || quota.state === "insufficient";
     const problem = ({
       auth: "pgNoAccess", server: "pgQuotaError", missing: "pgQuotaError",
@@ -41,7 +44,7 @@ function createCustomerViews(ui, media) {
     const name = s.count ? selectedName() || s.name || copy("checking") : copy("miniSelect");
     const serial = !s.count ? copy("pgPickCanvas") : zip ? outputSummary(mode, s.count) + " · ZIP" :
       s.width && s.height ? Math.round(s.width) + " × " + Math.round(s.height) + " px" : copy("checking");
-    ui.workspace(false, s.busy || pending && mainAction.getAttribute("aria-busy") === "true");
+    ui.workspace(false, s.busy || checking);
     body.classList.add("pg-main", "pg-convert");
     if (expanded) {
       body.classList.add("pg-expanded");
@@ -65,16 +68,19 @@ function createCustomerViews(ui, media) {
     const bar = el("div", "pg-export-info", body);
     attr(bar, "role", "status");
     const left = copy("pgLeft", quota.remaining);
-    if (s.busy) {
+    if (s.busy || checking) {
+      const status = copy(checking ? "pgQuotaCheck" : s.cancelRequested ? "stopping" : "building");
       bar.classList.add("pg-progress");
-      label(bar, "pg-small", copy(s.cancelRequested ? "stopping" : "building"));
-      if (job?.total) label(bar, "pg-small", progressFraction.textContent);
-      const meter = el("progress", "", bar);
-      attr(meter, "aria-label", copy("building"));
-      if (job?.total) {
-        meter.max = job.total;
-        meter.value = Math.min(job.total, Math.max(0, job.current || 0));
+      const caption = label(bar, "pg-small pg-progress-label", status);
+      if (!checking) {
+        const spinner = el("span", "pg-spinner", caption);
+        attr(spinner, "aria-hidden", "true");
+        caption.prepend(spinner);
       }
+      const counted = s.busy && job?.total > 0;
+      if (counted) label(bar, "pg-small pg-progress-count", progressFraction.textContent);
+      const meter = el("progress", "", bar);
+      attr(meter, "aria-label", status);
     } else if (pending || locked || problem) {
       const msg = pending ? copy("pgQuotaCheck") : problem ? copy(problem) :
         quota.state === "insufficient" ? copy("pgNeed", s.count) + " · " + left : copy("pgNoCredit");
@@ -107,7 +113,12 @@ function createCustomerViews(ui, media) {
     else if (locked) title = copy(quota.state === "empty" ? "pgLimit" : "pgShort");
     else if (problem && s.ready) title = copy("pgRetry");
     const run = button(action, "pg-primary pg-save-file", "export", title,
-      s.busy ? "MiniX" : zip ? "MiniFileArchive" : "MiniDownload");
+      s.busy ? "MiniX" : pending ? "" : zip ? "MiniFileArchive" : "MiniDownload");
+    if (pending) {
+      const spinner = el("span", "pg-spinner", run);
+      attr(spinner, "aria-hidden", "true");
+      run.prepend(spinner);
+    }
     run.disabled = mainAction.disabled || !!s.cancelRequested || !s.busy && (!s.ready || !s.count || pending || locked);
     attr(run, "aria-busy", pending);
     attr(run, "title", !s.count ? copy("miniSelect") : title);

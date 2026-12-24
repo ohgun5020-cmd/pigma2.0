@@ -424,6 +424,21 @@ module.exports = function register({
       });
       await frame.waitForFunction(() => !!window.__resumePsd, null, { timeout: 3500 });
       assert.equal((await meter()).charges.length, 1);
+      const spinner = $("#piger-mini .pg-save-file .pg-spinner");
+      await spinner.waitFor({ state: "visible" });
+      const progress = $("#piger-mini progress");
+      assert.equal(await progress.isVisible(), true);
+      assert.equal(await progress.getAttribute("value"), null, "no invented progress before approval");
+      assert.equal(await $(selector("export")).isDisabled(), true);
+      assert.ok(!b.requests.includes("request-export"));
+      const clock = await spinner.evaluate(async node => {
+        const anim = node.getAnimations()[0];
+        await anim.ready;
+        const now = anim.currentTime;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return [anim.playState, anim.currentTime > now];
+      });
+      assert.deepEqual(clock, ["running", true]);
       await env.choose([other]);
       await frame.evaluate(() => { window.__psdMeter.mode = "normal"; window.__resumePsd(); });
       await frame.waitForFunction(() => window.__psdMeter.releases.length === 1, null, { timeout: 4000 });
@@ -623,15 +638,26 @@ module.exports = function register({
       await tabs.last().press("ArrowLeft");
       await ready(env, "home");
       await go("edit", "edit");
-      assert.deepEqual(await quick(), ["rename", "unlock", "split"]);
+      assert.deepEqual(await quick(), []);
+      for (const id of ["palette", "originalSize", "clearTypo"]) {
+        assert.equal(await $(selector("tool:" + id)).isVisible(), true);
+      }
+      for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+      assert.equal(await $("#piger-mini").getAttribute("data-page"), "edit");
+      assert.ok(!b.requests.some(n => n.startsWith("run-")));
       assert.deepEqual(pinChanges(), []);
       await go("pickPins");
       await go("pin:split");
       await go("pickPins");
       assert.deepEqual(pinChanges(), [["aiSplitLongFrameButton"]]);
-      assert.deepEqual(await quick(), ["split", "rename", "unlock"]);
+      assert.deepEqual(await quick(), ["split"]);
+      await go("pickPins");
+      await go("pin:unlock");
+      await go("pin:rename");
+      await go("pickPins");
+      assert.deepEqual(await quick(), ["rename", "unlock", "split"]);
       await $(".pg-run").focus();
-      await page.keyboard.press("3");
+      await page.keyboard.press("2");
       await ready(env, "guard");
       assert.deepEqual(b.sizes.at(-1), [270, 212]);
       assert.equal(await $(".pg-confirmation .pg-reminder").textContent(), "01 / Poster");
@@ -640,7 +666,7 @@ module.exports = function register({
       await go("pickPins");
       await go("pin:split");
       await go("pickPins");
-      assert.deepEqual(pinChanges().at(-1), []);
+      assert.deepEqual(pinChanges().at(-1), ["aiUnlockLockedLayersButton", "aiFindReplaceLayerNamesButton"]);
       assert.deepEqual(await quick(), ["rename", "unlock"]);
       await page.keyboard.press("/");
       await ready(env, "search");
@@ -670,13 +696,74 @@ module.exports = function register({
       assert.ok(!b.requests.some(n => n.startsWith("run-")));
     }));
 
+  test("mini motion: favorites, grouped tools, search and pinned keys support real mouse hovers", () =>
+    check({ role: "pro", lang: "ko" }, async env => {
+      const { $, page, frame, b } = env;
+      const go = navigate(env);
+      const hover = async (action, key) => {
+        await $(selector(action)).hover();
+        const card = $(".pg-hover-card[data-clip=" + key + "]");
+        await card.waitFor({ state: "visible" });
+        const box = await card.boundingBox(), rect = await $(selector(action)).boundingBox();
+        assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height);
+        assert.ok(box.y + box.height <= rect.y || rect.y + rect.height <= box.y);
+        assert.equal(await frame.locator(".pg-hover-card").count(), 1);
+        await page.mouse.move(1, 1);
+        await card.waitFor({ state: "detached" });
+      };
+      await go("edit", "edit");
+      await go("pickPins");
+      for (const k of ["unlock", "rename", "comment", "split"]) await go("pin:" + k);
+      await go("pickPins");
+      assert.equal(await frame.locator(".pg-run").count(), 3);
+      await hover("quick:comment", "comment");
+      await go("favorites", "favorites");
+      assert.equal(await frame.locator(".pg-saved .pg-tool-run").count(), 4);
+      await hover("tool:unlock", "unlock");
+      await go("search", "search");
+      await hover("tool:unlock", "unlock");
+      await go("edit", "edit");
+      await go("all", "all");
+      await go("category-0", "category-0");
+      await hover("tool:comment", "comment");
+      assert.ok(!b.requests.some(n => n.startsWith("run-")));
+    }));
+
+  test("mini motion: the admin's native command and its shortcut preview without executing", () =>
+    check({ role: "admin", lang: "ko" }, async env => {
+      const { $, tab, click, page, frame, b } = env;
+      await tab("Ai");
+      await click('[data-pb-group="0"] summary');
+      const preview = $(".pg-native-clip[data-clip=unlock]");
+      await $("#aiUnlockLockedLayersButton").hover();
+      await preview.waitFor({ state: "visible" });
+      await frame.waitForFunction(() => !!document.querySelector(".pg-native-clip .pg-stage[data-step='1']"));
+      await page.mouse.move(1, 1);
+      await preview.waitFor({ state: "detached" });
+      await click('[data-pb-group="0"] .ai-correction-action-pin');
+      await $("button[data-shortcut-for=aiUnlockLockedLayersButton]").hover();
+      await preview.waitFor({ state: "visible" });
+      await tab("Settings");
+      await preview.waitFor({ state: "detached" });
+      assert.ok(!b.requests.some(n => n.startsWith("run-")));
+    }));
+
   test("mini motion: 32 language-neutral four-step clips in both themes, rapid exit and reduced motion", async () => {
     for (const dark of [false, true]) {
       await check({ role: "pro", lang: "ko", dark }, async env => {
         const { frame, $, page, b } = env;
         await ready(env, "home");
         await navigate(env)("edit", "edit");
-        await frame.evaluate(() => { window.__routeProbe = []; });
+        await frame.evaluate(() => {
+          window.__routeProbe = [];
+          // Reproduce the Figma Desktop iframe mismatch. Real pointer events
+          // arrive, but JS :hover checks on the button are unreliable.
+          const match = Element.prototype.matches;
+          Element.prototype.matches = function (selector) {
+            if (selector.includes(":hover") && this.dataset.tool) return false;
+            return match.call(this, selector);
+          };
+        });
         const tiles = await frame.locator("#piger-mini .pg-tile").evaluateAll(nodes => nodes.map(b => {
           const r = b.getBoundingClientRect();
           return { key: b.dataset.tool, x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -708,7 +795,7 @@ module.exports = function register({
         for (const { key, x, y } of tiles) {
           await page.mouse.move(x, y);
           let accent = 0;
-          for (const [phase, elapsed] of [370, 260, 420, 420].entries()) {
+          for (const [phase, elapsed] of [170, 260, 420, 420].entries()) {
             await page.clock.fastForward(elapsed);
             const view = await state();
             assert.ok(view, key + " preview missing");
@@ -723,6 +810,8 @@ module.exports = function register({
             accent += view.green + view.rings;
           }
           assert.ok(accent > 0, key + " has a neon action");
+          await page.clock.fastForward(795);
+          assert.equal((await state()).phase, 0, key + " replays while the pointer stays");
         }
         await page.mouse.move(1, 1);
         await page.clock.fastForward(450);
@@ -878,7 +967,7 @@ module.exports = function register({
         await go("edit", "edit");
         const keys = await frame.locator("#piger-mini .pg-tile").evaluateAll(ns => ns.map(n => n.dataset.tool));
         assert.equal(keys.length, 32);
-        assert.equal(await frame.locator("#piger-mini .pg-run").count(), 3);
+        assert.equal(await frame.locator("#piger-mini .pg-run").count(), 0);
         await record("10-edit", 560);
         await go("all", "all");
         await record("11-tools", 347);

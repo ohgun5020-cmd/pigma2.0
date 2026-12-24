@@ -20,8 +20,11 @@ function createCustomerMedia(send, update) {
     const selected = s.count === 1 && s.id ? [s.id] : roots.map(r => r.id);
     // Package changes refresh the exporter's stats. They don't change the
     // selection, so keep its count and thumbnails across those refreshes.
-    const key = JSON.stringify([s.name, s.count, s.ready, s.width, s.height,
-      rootInfo?.selectionSignature, selected.slice(0, 100)]);
+    // The multi-frame summary alternates between a label and the first
+    // frame's dimensions. The root signature already includes names and bounds.
+    const batch = s.count > 1 && selected.length === s.count && rootInfo?.selectionSignature;
+    const key = JSON.stringify([s.count, s.ready, rootInfo?.selectionSignature, selected.slice(0, 100),
+      batch ? null : [s.name, s.width, s.height]]);
     const expanded = page === "expanded";
     const nextMode = expanded ? "large" : "small";
     if (key === selection && mode === nextMode) return;

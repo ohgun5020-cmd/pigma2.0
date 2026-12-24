@@ -90,7 +90,10 @@
     const selection = Array.from(figma.currentPage.selection || []);
     const hiddenLayerMode =
       message && message.hiddenLayerMode === "preserve-hidden" ? "preserve-hidden" : "ignore-hidden";
-    const stack = selection.slice().reverse();
+    // Only selection roots can have ancestors outside this walk. A hidden
+    // descendant never enters the stack in ignore-hidden mode.
+    const ignoreHidden = hiddenLayerMode === "ignore-hidden";
+    const stack = (ignoreHidden ? selection.filter(isNodeVisibleInTree) : selection).reverse();
     let scannedCount = 0;
     let readCount = 0;
 
@@ -105,7 +108,15 @@
         await waitForNextTick();
       }
 
-      if (hiddenLayerMode === "ignore-hidden" && !isNodeVisibleInTree(node)) {
+      if (ignoreHidden && node.visible === false) {
+        continue;
+      }
+
+      // Figma returns a fresh list from the children getter. Reading it for
+      // every index made one wide frame quadratic in the number of layers.
+      const children = "children" in node ? node.children : null;
+      if (children && children.length) {
+        for (let index = children.length - 1; index >= 0; index -= 1) stack.push(children[index]);
         continue;
       }
 
@@ -121,30 +132,17 @@
           cache.set(node.id, source);
         }
       }
-
-      if (hasChildren(node)) {
-        for (let index = node.children.length - 1; index >= 0; index -= 1) {
-          stack.push(node.children[index]);
-        }
-      }
     }
 
     return cache;
   }
 
   function getOriginalImageCandidate(node) {
-    if (!node || node.removed || node.isMask === true || hasChildren(node) || !isAxisAlignedNode(node)) {
-      return null;
-    }
-
-    if (!("fills" in node) || !Array.isArray(node.fills)) {
-      return null;
-    }
-
-    const fills = getVisiblePaints(node.fills);
-    if (fills.length !== 1 || fills[0].type !== "IMAGE" || typeof fills[0].imageHash !== "string") {
-      return null;
-    }
+    const paints = "fills" in node ? node.fills : null;
+    if (!Array.isArray(paints)) return null;
+    const fills = getVisiblePaints(paints);
+    if (fills.length !== 1 || fills[0].type !== "IMAGE" || typeof fills[0].imageHash !== "string" ||
+        node.isMask === true || !isAxisAlignedNode(node)) return null;
 
     const paint = fills[0];
     if (!paint.imageHash) {
@@ -329,16 +327,9 @@
     return paints.filter(paint => paint && paint.visible !== false);
   }
 
-  function hasChildren(node) {
-    return !!node && "children" in node && Array.isArray(node.children) && node.children.length > 0;
-  }
-
   function isAxisAlignedNode(node) {
-    const transform = Array.isArray(node.absoluteTransform)
-      ? node.absoluteTransform
-      : Array.isArray(node.relativeTransform)
-        ? node.relativeTransform
-        : null;
+    const absolute = node.absoluteTransform;
+    const transform = Array.isArray(absolute) ? absolute : node.relativeTransform;
 
     if (
       !Array.isArray(transform) ||
@@ -363,7 +354,7 @@
   }
 
   function getNodeBounds(node) {
-    const bounds = node && node.absoluteBoundingBox ? node.absoluteBoundingBox : null;
+    const bounds = node && node.absoluteBoundingBox;
     if (bounds && bounds.width > 0 && bounds.height > 0) {
       return { width: bounds.width, height: bounds.height };
     }

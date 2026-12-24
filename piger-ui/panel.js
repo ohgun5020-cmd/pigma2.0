@@ -607,8 +607,16 @@ function renderMain(s) {
   runPanel.classList.toggle("pb-running", !!s.busy);
   runPanel.classList.toggle("pb-failed", s.tone === "error");
   mainStack.classList.toggle("pb-running", !!s.busy);
-  progress.hidden = !s.busy || !job;
-  if (s.busy && job) {
+  const checkingQuota = !s.busy && !!s.quota?.checking;
+  progress.hidden = !s.busy && !checkingQuota;
+  if (checkingQuota || (s.busy && !job)) {
+    const caption = copy(checkingQuota ? "pgQuotaCheck" : s.cancelRequested ? "stopping" : "building");
+    put(progressTitle, caption);
+    put(progressName, title);
+    put(progressFraction, "");
+    attr(progressMeter, "aria-label", caption);
+    progressMeter.removeAttribute("value");
+  } else if (s.busy && job) {
     const done = Math.max(0, Math.min(Number(job.current) || 0, Number(job.total) || 0));
     put(progressTitle, copy(s.cancelRequested ? "stopping" : "building"));
     attr(progressMeter, "aria-label", copy("building"));
@@ -994,6 +1002,7 @@ function localizePin(pin, key, pinned) {
   attr(pin, "data-tooltip", label);
   glyph(pin, pinned ? "PinOff" : "Pin");
 }
+const adminMotion = createToolMotion(editor, true);
 function renderTools() {
   attr(search, "placeholder", copy("search"));
   attr(search, "aria-label", copy("search"));
@@ -1001,6 +1010,7 @@ function renderTools() {
   for (const [, state] of groups) labelControl(state.heading, state.key);
   for (const item of toolEntries) {
     const { btn, key, shell } = item;
+    adminMotion.attach(btn, item);
     const title = btn.querySelector(".ai-correction-action-title");
     const pin = shell.querySelector(".ai-correction-action-pin");
     if (title) {
@@ -1021,6 +1031,7 @@ function renderTools() {
       shell.classList.toggle("pb-suppressed", !available(item));
       const unpin = shell.querySelector(".ai-correction-action-pin");
       if (!item) continue;
+      adminMotion.attach(b, item);
       if (unpin) localizePin(unpin, item.key, true);
       glyph(b, item.key === "deleteHidden" ? "LayerFast" : item.pic);
       const title = b.querySelector(".ai-correction-action-title");
@@ -1186,6 +1197,7 @@ function refreshPanel() {
     renderTools();
   }
   customerPanel.update(state);
+  if (state.tab !== "ai" || doc.hasAttribute("data-piger-customer")) adminMotion.reset();
 }
 function mountPanel() {
   const observer = new MutationObserver(schedule);

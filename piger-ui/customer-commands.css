@@ -62,6 +62,21 @@
 #piger-mini button.pg-quota-message:hover {text-decoration:underline}
 #piger-mini .pg-export-info.pg-progress {height:44px;padding:5px 1px 9px;gap:1px 6px}
 #piger-mini .pg-export-info progress {height:4px;accent-color:light-dark(#34383f,var(--pg-focus))}
+#piger-mini .pg-progress-label {display:inline-flex;align-items:center;gap:6px}
+#piger-mini .pg-spinner {
+  display:inline-block;flex:none;width:13px;height:13px;box-sizing:border-box;
+  border:1.75px solid currentColor;border-right-color:transparent;border-radius:50%;
+  animation:piger-turn .72s linear infinite;
+}
+#piger-mini .pg-convert .pg-action:has(.pg-primary.pg-save-file[aria-busy=true]) {
+  background:var(--pg-hover);color:#f8f9fa;
+}
+#piger-mini .pg-save-file[aria-busy=true]:disabled {color:inherit;background:transparent}
+#piger-mini .pg-save-file .pg-spinner {width:15px;height:15px;color:var(--pg-focus)}
+@keyframes piger-turn {to {transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce) {
+  #piger-mini .pg-spinner {animation:none}
+}
 #piger-mini .pg-convert .pg-action {min-height:36px;border-radius:6px;background:var(--pg-hover);overflow:hidden}
 #piger-mini .pg-convert .pg-action .pg-primary {
   height:36px;min-height:36px;font-size:12px;line-height:17px;font-weight:525;gap:7px;border-radius:6px;
@@ -152,12 +167,13 @@
 /* Show just one wordless film, clear of the focused cell, controls and tabs. */
 #piger-mini .pg-hover-card {
   position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:108px;height:62px;box-shadow:0 2px 9px #08090b20;
   z-index:4;pointer-events:none;border-radius:10px;background:var(--pg-pale);
 }
 #piger-mini .pg-film {position:relative;display:block;width:93px;height:52px;overflow:hidden;border-radius:7px}
 #piger-mini[data-page="edit"] .pg-hover-card {
   top:68px;left:11px;width:248px;height:66px;flex-direction:row-reverse;justify-content:space-between;
-  padding:2px 4px 2px 9px;gap:5px;border-radius:6px;
+  padding:2px 4px 2px 9px;gap:5px;border-radius:6px;box-shadow:none;
 }
 #piger-mini[data-page="edit"] .pg-quick-preview {top:156px;box-shadow:0 3px 9px #08090b28}
 #piger-mini[data-page="edit"] .pg-film {width:111px;height:62px;border-radius:6px;flex:none}
@@ -167,12 +183,19 @@
 }
 #piger-mini .pg-film-tool>.pb-icon {width:16px;height:16px}
 #piger-mini .pg-film-tool>span:last-child {max-height:45px;overflow:hidden}
-#piger-mini .pg-stage {
+.pg-native-clip {
+  --pg-window:var(--pb-bg);pointer-events:none;display:grid;place-items:center;
+  position:fixed;width:152px;height:88px;border-radius:10px;background:var(--pb-card);
+  z-index:400;box-shadow:0 3px 15px #08090b38;
+}
+.pg-native-clip .pg-film {position:relative;display:block;width:144px;height:80px;overflow:hidden;border-radius:7px}
+body:has(>.pg-native-clip) #aiCorrectionHoverTooltip {visibility:hidden}
+:is(#piger-mini,.pg-native-clip) .pg-stage {
   position:absolute;display:block;top:0;left:0;transform-origin:0 0;overflow:hidden;
   width:144px;height:80px;border-radius:11px;background:var(--pg-window);isolation:isolate;
 }
-#piger-mini .pg-stage span {position:absolute;display:block;margin:0;padding:0;min-width:0;min-height:0;transition:none}
-#piger-mini .pg-stage .pb-icon {background-color:currentColor}
+:is(#piger-mini,.pg-native-clip) .pg-stage span {position:absolute;display:block;margin:0;padding:0;min-width:0;min-height:0;transition:none}
+:is(#piger-mini,.pg-native-clip) .pg-stage .pb-icon {background-color:currentColor;mask-size:contain;-webkit-mask-size:contain}
 #piger-mini .pg-full-name {
   position:absolute;display:block;max-width:248px;pointer-events:none;z-index:6;
   padding:7px 10px;white-space:normal;overflow-wrap:anywhere;line-height:17px;border-radius:7px;
@@ -220,8 +243,7 @@
 #piger-mini .pg-search-page .pg-tool-line {height:35px;border-radius:9px;position:relative}
 #piger-mini .pg-search-page:not(.has-query) .pg-tally {height:16px;line-height:16px}
 #piger-mini .pg-search-page:not(.has-query) .pg-tool-line {height:34px}
-#piger-mini[data-page="search"] .pg-hover-card {width:108px;height:62px;top:170px;left:81px}
-#piger-mini[data-page="search"] .pg-film {width:100px;height:56px}
+#piger-mini:not([data-page="edit"]) .pg-film {width:100px;height:56px}
 #piger-mini .pg-search-page .pg-tool-run {
   height:34px;min-width:0;padding:0 4px 0 9px;gap:7px;justify-content:flex-start;
   font-size:11.5px;line-height:17px;font-weight:500;letter-spacing:-.02em;border-radius:9px;

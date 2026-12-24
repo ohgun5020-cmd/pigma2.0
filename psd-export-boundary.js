@@ -27,15 +27,13 @@
   const LONG_EDITABLE_WHITESPACE_CAPTURE_MIN = 8;
   const LONG_EDITABLE_WHITESPACE_CAPTURE_MAX = 160;
   const LONG_EDITABLE_WHITESPACE_EDGE_TOLERANCE = 4;
-  const PIGER_EXPORT_TEMP_NODE_NAMES = Object.freeze([
-    "__piger-mask-preview__",
-    "__piger-background-blur-crop__",
-    "__piger-vector-preview__",
-    "__piger-text-preview-padding__",
-    "__piger-text-visual-probe__",
-    "__piger-long-frame-tile__"
-  ]);
-  const PIGER_EXPORT_TEMP_NODE_NAME_SET = new Set(PIGER_EXPORT_TEMP_NODE_NAMES);
+  // Keep references to our own temporary frames. Walking the whole page here
+  // used to block the very first progress message on large designs.
+  const exportTemps = new Set();
+  globalScope.pigerTrackExportTemp = node => {
+    exportTemps.add(node);
+    return node;
+  };
   let activeEditableSegmentSession = null;
   let activeArtboardExports = new Map();
 
@@ -59,7 +57,7 @@
     figma.ui.postMessage = message => {
       const result = originalPostMessage(message);
       if (message && (message.type === "export-finished" || message.type === "export-error")) {
-        cleanupExportMemory("after-export");
+        cleanupExportMemory();
       }
       return result;
     };
@@ -79,7 +77,7 @@
     const normalizedMessage = normalizeExportMessage(message);
 
     if (normalizedMessage.type === "request-export") {
-      cleanupExportMemory("before-export");
+      cleanupExportMemory();
       activeArtboardExports.clear();
       try {
         activeArtboardExports = planArtboardExports(figma.currentPage.selection || []);
@@ -570,7 +568,7 @@
   }
 
   async function runLongEditableSegmentExport(message, plan) {
-    cleanupExportMemory("before-long-editable");
+    cleanupExportMemory();
 
     const previousSelection = figma.currentPage.selection ? figma.currentPage.selection.slice() : [];
     const frames = [];
@@ -1081,65 +1079,37 @@
     }
   }
 
-  function cleanupExportMemory(reason) {
+  // Only the ink bounds give a stable center. The PNG has additional bleed.
+  // Avoid host reads for any other face, effects, or multi-line layout.
+  globalScope.pigerSingleLineInkCenter = function (node, page, text) {
+    const style = text.baseStyle;
+    if (!style || !text.styleRuns || text.styleRuns.length !== 1) return null;
+    const caps = style.fontFamily === "Inter" && style.fontSize >= 24 &&
+      /^[A-PR-Z0-9 ]+$/.test(text.value);
+    const label = style.fontFamily === "Noto Sans KR" && style.fontSize >= 9 &&
+      style.fontSize <= 24 && /[\uac00-\ud7a3]/.test(text.value) && !/[\r\n]/.test(text.value);
+    if (!caps && !label) return null;
+    try {
+      if (node.rotation || node.effects.length || node.strokes.length) return null;
+      const ink = node.absoluteRenderBounds;
+      if (!ink || ink.height < style.fontSize * .65 ||
+          ink.height > style.fontSize * (caps ? .82 : 1.05)) return null;
+      return ink.y + ink.height / 2 - page.y;
+    } catch (_) {
+      return null;
+    }
+  };
+
+  function cleanupExportMemory() {
     cleanupEditableSegmentSession();
-    cleanupOrphanPigerExportNodes(reason);
-  }
-
-  function cleanupOrphanPigerExportNodes(reason) {
-    let removedCount = 0;
-    try {
-      const pages = figma.currentPage ? [figma.currentPage] : [];
-      for (let index = 0; index < pages.length; index += 1) {
-        removedCount += cleanupPigerExportTempDescendants(pages[index]);
-      }
-    } catch (error) {
-    }
-
-    if (removedCount > 0) {
+    // The normal finally handlers remove these frames. Retry only the ones
+    // created by this exporter, never an unrelated user layer with the same name.
+    for (const node of exportTemps) {
       try {
-        console.info("[piger][export-memory-cleanup]", reason || "export", "removed", removedCount);
+        if (node.removed || removeNodeSafely(node)) exportTemps.delete(node);
       } catch (error) {
+        exportTemps.delete(node);
       }
-    }
-  }
-
-  function cleanupPigerExportTempDescendants(parent) {
-    try {
-      if (!parent || !("children" in parent) || !Array.isArray(parent.children)) {
-        return 0;
-      }
-
-      let removedCount = 0;
-      const children = Array.from(parent.children);
-      for (let index = 0; index < children.length; index += 1) {
-        const child = children[index];
-        if (!child || child.removed) {
-          continue;
-        }
-
-        if (isPigerExportTempNode(child)) {
-          if (removeNodeSafely(child)) {
-            removedCount += 1;
-          }
-          continue;
-        }
-
-        removedCount += cleanupPigerExportTempDescendants(child);
-      }
-
-      return removedCount;
-    } catch (error) {
-      return 0;
-    }
-  }
-
-  function isPigerExportTempNode(node) {
-    try {
-      const name = node && typeof node.name === "string" ? node.name : "";
-      return PIGER_EXPORT_TEMP_NODE_NAME_SET.has(name);
-    } catch (error) {
-      return false;
     }
   }
 

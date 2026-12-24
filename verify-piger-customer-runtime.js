@@ -3,7 +3,7 @@
 // Exercise the actual packaged main on a local in-memory Figma scene.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { host, manifest } = require("./verify-piger-runtime.js");
+const { host, manifest, fixturePNG } = require("./verify-piger-runtime.js");
 const key = "piger-export-v1";
 const prefs = {
   exportPackageMode: "psd-only",
@@ -28,6 +28,93 @@ function scene(t, opts) {
   });
   return b;
 }
+
+test("export skips unselected trees and never removes user layers with temporary names", async t => {
+  const b = scene(t);
+  const unrelated = b.node("FRAME", "Other project");
+  b.page.appendChild(unrelated);
+  const keep = b.node("FRAME", "__piger-mask-preview__");
+  unrelated.appendChild(keep);
+  let reads = 0;
+  const children = unrelated.children;
+  Object.defineProperty(unrelated, "children", {
+    configurable: true,
+    get() { reads++; return children; },
+  });
+  await request(b);
+  assert.equal(reads, 0);
+  assert.equal(keep.removed, false);
+  assert.equal(keep.parent, unrelated);
+});
+
+function typeSample(b, label, style, size, value, unit = "PERCENT") {
+  const node = b.node("TEXT", label, 63, 18);
+  const fontName = { family: "Pretendard", style };
+  const seg = {
+    fontName, fontSize: size, letterSpacing: { unit, value },
+    lineHeight: { unit: "PIXELS", value: 18 }, textDecoration: "NONE", textCase: "ORIGINAL",
+  };
+  return Object.assign(node, seg, {
+    characters: label, hasMissingFont: false, textAutoResize: "WIDTH_AND_HEIGHT",
+    textAlignHorizontal: "LEFT", textAlignVertical: "TOP", textTruncation: "DISABLED",
+    maxLines: null, paragraphIndent: 0, paragraphSpacing: 0,
+    getStyledTextSegments() {
+      return [{ ...seg, start: 0, end: label.length, characters: label, fills: this.fills }];
+    },
+    getRangeAllFontNames: () => [fontName],
+    getRangeFontName: () => fontName,
+    getRangeFontSize: () => size,
+    clone: () => typeSample(b, label, style, size, value, unit),
+  });
+}
+
+test("PSD keeps fractional SVG geometry and exact type weight, size and tracking", async t => {
+  const b = scene(t);
+  const samples = [
+    typeSample(b, "제목", "SemiBold", 100, -4),
+    typeSample(b, "영문", "Bold", 100, -4, "PIXELS"),
+    typeSample(b, "작은 글씨", "ExtraLight", 0.95625, -1),
+    typeSample(b, "설명", "Medium", 12.5, 0.25, "PIXELS"),
+  ];
+  b.api.listAvailableFontsAsync = async () => samples.map(({ fontName }) => ({ fontName }));
+  for (const sample of samples) b.poster.appendChild(sample);
+  const layer = b.node("ELLIPSE", "Subpixel", 15.25, 13.375);
+  layer.absoluteTransform = [[1, 0, 11.375], [0, 1, 22.75]];
+  layer.x = 11.375;
+  layer.y = 22.75;
+  layer.exportAsync = async options => options.format === "SVG_STRING"
+    ? '<svg viewBox="0 0 16 14"><ellipse cx="7.625" cy="6.6875" rx="7.625" ry="6.6875"/></svg>'
+    : fixturePNG(16, 14);
+  b.poster.appendChild(layer);
+  const done = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Export did not finish")), 6000);
+    b.flags.deliver = m => {
+      if (m.type === "export-root-ready" || m.type === "export-error") {
+        clearTimeout(timer);
+        if (m.type === "export-error") reject(new Error(m.message));
+        else resolve(m.payload);
+      }
+    };
+  });
+  await request(b);
+  const payload = await done;
+  const children = payload.nodes[0].children;
+  const child = node => children.find(n => n.id === node.id);
+  assert.equal(payload.editableTextCount, samples.length);
+  const weights = [600, 700, 200, 500];
+  const tracking = [-40, -40, -10, 20];
+  for (const [i, sample] of samples.entries()) {
+    const text = child(sample).text;
+    for (const s of [text.baseStyle, text.styleRuns[0].style]) {
+      assert.equal(s.photoshopFontName, "Pretendard-" + sample.fontName.style);
+      assert.equal(s.fontWeight, weights[i]);
+      assert.equal(s.fontSize, sample.fontSize);
+      assert.equal(s.tracking, tracking[i]);
+    }
+  }
+  assert.deepEqual(child(layer).svgViewport, { x: 11.375, y: 22.75, width: 16, height: 14 });
+  assert.deepEqual([child(layer).x, child(layer).y, child(layer).width, child(layer).height], [11, 23, 15, 13]);
+});
 
 test("a ticket names the actual exported roots, is single-use and only persists whitelisted preferences", async t => {
   const b = scene(t);

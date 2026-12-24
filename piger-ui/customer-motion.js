@@ -2,9 +2,11 @@
 // the row at the same index in pose 0. Color pairs are [dark, light].
 // Row format: track, parent, x, y, width, height, radius, fill, opacity,
 // icon resource, inset stroke, clip, rotation, blur. Parent -1 is the stage.
-function createToolMotion(wrap) {
+function createToolMotion(wrap, native = false) {
+  const commands = new WeakMap();
+  let point;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let owner, card, timers = [], animations = [], showTimer, tipTimer, tip, lastLeave = -Infinity;
+  let owner, pending, card, animations = [], showTimer, frameTimer, tipTimer, tip, lastLeave = -Infinity;
   function clearTip() {
     clearTimeout(tipTimer);
     tip?.remove();
@@ -12,8 +14,8 @@ function createToolMotion(wrap) {
   }
   function stop() {
     clearTimeout(showTimer);
-    timers.forEach(clearTimeout);
-    timers = [];
+    clearTimeout(frameTimer);
+    pending = null;
     animations.forEach(a => a.cancel());
     animations = [];
     owner?.removeAttribute("data-previewing");
@@ -32,7 +34,7 @@ function createToolMotion(wrap) {
     // The visible string can be an abbreviated form. Always describe the command in full.
     const full = copy(b.dataset.tool);
     tipTimer = setTimeout(() => {
-      if (!b.isConnected || !b.matches(":hover,:focus-visible")) return;
+      if (!b.isConnected || (owner !== b && pending !== b)) return;
       tip = el("span", "pg-full-name", wrap);
       attr(tip, "role", "tooltip");
       put(tip, full);
@@ -97,58 +99,97 @@ function createToolMotion(wrap) {
       previous = next;
     }
     if (reduced.matches) return paint(3, false);
-    paint(0, false);
-    // Figma's automatic variants wait 240ms, then 190ms after each 230ms transition.
-    for (let i = 1; i <= 3; i++) timers.push(setTimeout(() => paint(i, true), 240 + (i - 1) * 420));
+    // Keep just one scheduled frame and one set of transitions while hovered.
+    // A held pointer can see the action again without leaving the button.
+    function step(index) {
+      if (!stage.isConnected || !owner?.isConnected || !owner.getClientRects().length) return stop();
+      animations.forEach(a => a.cancel());
+      animations = [];
+      paint(index, index !== 0);
+      const dwell = [240, 420, 420, 790][index];
+      frameTimer = setTimeout(() => step((index + 1) % 4), dwell);
+    }
+    step(0);
   }
+
+  function position(b, grid) {
+    if (grid) {
+      card.classList.toggle("pg-quick-preview", b.classList.contains("pg-run"));
+      return;
+    }
+    const bounds = b.getBoundingClientRect();
+    const area = native ? { top: 0, left: 0, width: innerWidth, height: innerHeight } : wrap.getBoundingClientRect();
+    const y = bounds.bottom - area.top + 5;
+    const above = bounds.top - area.top - card.offsetHeight - 5;
+    const x = (bounds.left + bounds.right - card.offsetWidth) / 2 - area.left;
+    card.style.left = Math.max(5, Math.min(area.width - card.offsetWidth - 5, x)) + "px";
+    card.style.top = Math.max(3, y + card.offsetHeight + 3 <= area.height ? y : above) + "px";
+  }
+
   function show(b, instant) {
-    const key = b.dataset.tool;
-    if (!pgToolMotion[key]) return;
-    clearTimeout(showTimer);
-    fallback(b);
-    if (owner === b) return;
-    const grid = wrap.dataset.page === "edit";
-    const quick = grid && b.classList.contains("pg-run");
-    if (!grid && !b.closest(".pg-search-page.one-hit")) return;
-    // Reuse the shorter delay when the pointer crosses a gutter, but never
-    // leave a second highlighted tile or an abandoned animation on screen.
-    const delay = instant ? 0 : owner || performance.now() - lastLeave < 180 ? 80 : 350;
+    const tool = commands.get(b);
+    if (!tool || owner === b || (pending === b && !instant)) return;
+    const grid = !native && wrap.dataset.page === "edit";
+    const delay = instant ? 0 : owner || performance.now() - lastLeave < 180 ? 65 : 150;
+    clearTip();
     stop();
+    pending = b;
+    if (!native) fallback(b);
     const display = () => {
-      if (!b.isConnected || (!instant && !b.matches(":hover"))) return;
-      stop();
+      // Figma Desktop can deliver pointerenter while JS matches(':hover')
+      // stays false. The enter/leave pair owns this timer, even over an icon.
+      if (pending !== b || !b.isConnected || !b.getClientRects().length) return;
+      pending = null;
       owner = b;
+      const key = tool.key;
       b.dataset.previewing = "true";
-      card = el("span", "pg-hover-card", wrap);
+      card = el("span", native ? "pg-hover-card pg-native-clip" : "pg-hover-card",
+        native ? document.body : wrap);
       card.dataset.clip = key;
       attr(card, "aria-hidden", "true");
-      render(el("span", "pg-film", card), key);
+      const film = el("span", "pg-film", card);
       if (grid) {
-        if (quick) card.classList.add("pg-quick-preview");
         const info = el("span", "pg-film-tool", card);
-        icon(key === "tone" ? "Sun" : editNames[b.dataset.command][1], info);
+        icon(key === "tone" ? "Sun" : tool.pic, info);
         put(el("span", "", info), copy("row_" + key));
       }
+      position(b, grid);
+      render(film, key);
     };
     if (delay) showTimer = setTimeout(display, delay);
     else display();
   }
   function leave(b) {
+    if (owner !== b && pending !== b) return;
+    if (owner === b) lastLeave = performance.now();
     clearTip();
-    clearTimeout(showTimer);
-    if (owner === b) {
-      lastLeave = performance.now();
-      stop();
-    }
+    stop();
   }
-  function attach(b, tool, pinOnly = false) {
-    b.dataset.tool = tool.key;
-    b.dataset.command = tool.id;
-    const enter = instant => pinOnly ? fallback(b) : show(b, instant);
-    b.addEventListener("pointerenter", e => { if (e.pointerType !== "touch") enter(false); });
-    b.addEventListener("pointerleave", () => leave(b));
-    b.addEventListener("focus", () => { if (b.matches(":focus-visible")) enter(true); });
-    b.addEventListener("blur", () => leave(b));
+  function attach(b, tool) {
+    if (!native) {
+      b.dataset.tool = tool.key;
+      b.dataset.command = tool.id;
+    }
+    if (!pgToolMotion[tool.key] || commands.has(b)) return;
+    commands.set(b, tool);
+    const rememberPoint = e => { point = [e.clientX, e.clientY]; };
+    const enter = e => {
+      if (e.pointerType === "touch") return;
+      rememberPoint(e);
+      show(b, false);
+    };
+    const exit = () => leave(b);
+    b.addEventListener("pointerenter", enter);
+    b.addEventListener("pointermove", rememberPoint);
+    b.addEventListener("pointerleave", exit);
+    b.addEventListener("pointercancel", exit);
+    b.addEventListener("mouseenter", e => {
+      if (!e.sourceCapabilities?.firesTouchEvents) enter(e);
+    });
+    b.addEventListener("mouseleave", exit);
+    b.addEventListener("focus", () => { if (b.matches(":focus-visible")) show(b, true); });
+    b.addEventListener("blur", exit);
+    b.addEventListener("click", exit);
   }
   reduced.addEventListener("change", () => {
     const active = owner;
@@ -156,7 +197,13 @@ function createToolMotion(wrap) {
     if (active?.isConnected) show(active, true);
   });
   window.addEventListener("blur", reset);
-  wrap.addEventListener("scroll", reset, true);
+  document.addEventListener("visibilitychange", reset);
+  wrap.addEventListener("scroll", () => {
+    const target = owner || pending;
+    if (target && point && target.contains(document.elementFromPoint(...point))) {
+      if (card) position(target, !native && wrap.dataset.page === "edit");
+    } else reset();
+  }, true);
   return { attach, reset, dismiss() {
     const hadTip = !!tip;
     reset();

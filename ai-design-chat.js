@@ -233,7 +233,7 @@
       selectionCount: count,
       selectionTypeLabel: count > 1 ? `${formatNodeType(firstType)} x ${count}` : formatNodeType(firstType),
       captureMode: count > 1 ? "combined" : firstType === "TEXT" ? "text" : "single",
-      captureModeLabel: count > 1 ? "?듯빀 ?붾㈃" : firstType === "TEXT" ? "?띿뒪???⑥씪" : "?⑥씪 ?좏깮",
+      captureModeLabel: count > 1 ? "통합 화면" : firstType === "TEXT" ? "텍스트 한 개" : "단일 선택",
       width: 0,
       height: 0,
       textPreview: "",

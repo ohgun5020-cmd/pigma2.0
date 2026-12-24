@@ -24,7 +24,7 @@ pgTimeout|응답이 늦어요. 다시 시도하세요.|Request timed out. Try ag
 pgChanged|선택이 바뀌었어요. 다시 확인하세요.|Selection changed. Check it first.|Cambió la selección. Revísala.|選択が変わりました。ご確認ください。|选择已更改，请确认。
 pgRetry|다시 시도|Try again|Reintentar|再試行|重试
 pgTabGroup|작업 선택|Workspace|Área de trabajo|作業の選択|选择操作
-pgChoosePinsHint|고정할 도구를 눌러 주세요.|Choose tools to pin.|Elige qué fijar.|固定するツールを選択|点击要固定的工具
+pgChoosePinsHint|고정한 도구는 1 · 2 · 3 키로 바로 실행해요|Pin tools to use keys 1 · 2 · 3|Fija herramientas para usar 1 · 2 · 3|固定したツールは 1・2・3 で実行|按 1、2、3 快速使用已固定的工具
 pgFindName|도구 이름으로 찾기|Search by name|Buscar por nombre|名前で検索|按名称搜索
 pgAll|모든 도구|All tools|Ver todo|全ツール|全部工具
 pgSavePSD|PSD 저장|Save PSD|Guardar PSD|PSD保存|保存 PSD

@@ -441,7 +441,7 @@
           nodeId: target.nodeId,
           nodeName: target.nodeName,
           nodeType: target.nodeType,
-          reason: "?덉씠?닿? ???댁긽 議댁옱?섏? ?딆뒿?덈떎.",
+          reason: "레이어가 더 이상 존재하지 않습니다.",
         });
         continue;
       }
@@ -459,7 +459,7 @@
           nodeId: target.nodeId,
           nodeName: target.nodeName,
           nodeType: target.nodeType,
-          reason: normalizeSkewError(error, "?ㅽ걧 ?뺣━瑜??곸슜?섏? 紐삵뻽?듬땲??"),
+          reason: normalizeSkewError(error, "이 레이어의 기울기를 초기화하지 못했습니다."),
         });
       }
     }
@@ -583,7 +583,7 @@
     const yScale = Math.hypot(c, d);
     const epsilon = 0.000001;
     if (xScale <= epsilon && yScale <= epsilon) {
-      throw new Error("?ㅽ걧 ?뺣━???꾪븳 蹂??異뺤쓣 怨꾩궛?섏? 紐삵뻽?듬땲??");
+      throw new Error("기울기를 초기화할 변환 축을 계산하지 못했습니다.");
     }
 
     const determinant = a * d - b * c;

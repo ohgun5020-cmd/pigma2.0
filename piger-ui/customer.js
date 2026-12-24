@@ -490,7 +490,13 @@ function createCustomerPanel() {
     // Typing in an IME requires the same input element until composition ends.
     // Canvas and quota updates do not change the search or category screens.
     const browsing = /^(edit|all|search|favorites|category-[0-4])$/.test(state.page);
-    const revision = browsing
+    // Preserve the running CSS animation across selection-stat refreshes and
+    // progress ticks. Read the latest selection again at the approval gate.
+    const exporting = (state.page === "home" || state.page === "expanded") && (s.quota?.checking || s.busy);
+    const revision = exporting
+      ? JSON.stringify(["exporting", state.page, localeIndex, s.theme, state.preview, s.id, s.count,
+        s.busy, s.cancelRequested, s.busy && mainAction.disabled, !!(s.busy && job?.total > 0)])
+      : browsing
       ? JSON.stringify([state.page, localeIndex, s.theme, s.busy, tools.stateKey()])
       : JSON.stringify([
       state.page, localeIndex, s.theme, s.tab, s.busy, s.cancelRequested, s.output, state.preview,
@@ -532,6 +538,15 @@ function createCustomerPanel() {
         const list = wrap.querySelector(".pg-found,.pg-shortcuts");
         if (list) list.scrollTop = oldScroll;
       }
+    }
+    if (exporting && s.busy && job?.total > 0) {
+      const meter = wrap.querySelector(".pg-progress progress");
+      const count = wrap.querySelector(".pg-progress-count");
+      if (meter) {
+        meter.max = job.total;
+        meter.value = Math.min(job.total, Math.max(0, job.current || 0));
+      }
+      if (count) put(count, progressFraction.textContent);
     }
     resize();
   }

@@ -76,19 +76,23 @@ The connected account authors the new comments. The original author and thread n
 - Main bundle: `code.patched.js`
 - UI entry: `ui.html`
 
-### PIGER 2.9.9 customer window and B admin panel
+### PIGER 2.9.10 customer window and B admin panel
 
 PSD export serializes each editable layer's text into the `TySh` engine data. Keep `Txt2` at document level. Copying the layer engine data into that second tag on individual layers triggered an unreadable-data warning in Photoshop 2027. The UI regression test reads the actual layer records in both standalone and zipped PSDs.
 
+The top-level writer can add variable font axes for a document of single-style horizontal Inter or Noto Sans KR text boxes. `piger-ui/variable-type.js` checks every story and its index before attaching the document resource. Other layouts, including point text, multiline runs and unsupported fonts, still use editable layer data. Font files must be available in Photoshop. Compare tracking in thousandths of an em and check the baseline again after editing. For vector layers, the original SVG viewport and fractional origin determine path scale when a matching zero-origin viewport is available.
+
 The plugin opens a 270 × 212 **PSD Export** tab for signed-in non-admin users. Preview, options, results and native dialogs grow to fit the task. Admins keep the 270 × 560 B panel and can open **Settings → Plan status → Preview customer mode**. Open Settings in the customer view and choose **Return to admin** to return. The preview changes the layout and leaves the account's permissions intact. The original login gate remains in charge while signed out. Both layouts support system, light and dark themes in Korean, English, Spanish, Japanese and Simplified Chinese.
 
-The first tab shows the selected roots, usage and a direct export button. Select the preview to expand it. **Edit** opens the second tab at 270 × 560 with the three quick actions, search, favorites and all 32 tools. Empty quick slots show suggestions. Press 1, 2 or 3 in Edit to run a quick action. Press `/` or Ctrl/Cmd + F from either tab to search. **Pin** switches the grid to selection mode.
+The first tab shows the selected roots, usage and a direct export button. Select the preview to expand it. **Edit** opens the second tab at 270 × 560 with search, favorites and all 32 tools. Press 1, 2 or 3 in Edit to run one of your three most recent pins. Empty keys stay unassigned. Press `/` or Ctrl/Cmd + F from either tab to search. **Pin** switches the grid to selection mode.
+
+While the single approval request runs, the customer and admin panels show a spinner and an indeterminate progress bar. The exporter yields for the first paint and waits for approval before starting. Export cleanup tracks its own temporary frames so unrelated parts of a large page are left alone.
 
 The PSD usage gate in `ui.html` reads the native root count and checks the selection, account and output settings at approval. A successful consume authorizes that request even if the returned remaining balance is zero. Only the next request is blocked. Cancelled or failed exports and lost approval responses use the same request key for release. These checks apply in both customer and administrator layouts. Use the local meter in `verify-piger-customer-ui.js` to exercise finite balances, retry and cancellation without spending a customer's credits.
 
 Edit `piger-ui/customer.js` for routing, `customer-views.js` for screens, `customer-media.js` for preview state, `customer-tools.js` for the five groups and 32 public tools, and `customer.css` for their layout. Labels and stable tool IDs live in `piger-ui/strings.js`. The original edit buttons handle requests, plan checks and dialogs. Favorites use the existing shortcut buttons and storage. Keep the customer list restricted to the five public groups even during admin preview. The design source's Lucide assets are covered by [the bundled license](piger-ui/LICENSE-lucide.txt).
 
-`piger-ui/customer-commands.css` controls the compact rows, grid and search. `customer-motion.js` renders the four poses for each of the 32 tools from `customer-motion.json`, with a shared geometry and separate dark and light colors. Previewing a tool never runs it. Reduced motion displays the last pose. The `tile_`, `row_` and `find_` strings supply short grid names, quick action labels and alternate search terms. Keep the full name accessible even if a label overflows.
+`piger-ui/customer-commands.css` controls the compact rows, grid and search. `customer-motion.js` renders the four poses for each of the 32 tools from `customer-motion.json`, with a shared geometry and separate dark and light colors. Hover with a mouse or focus a tool with the keyboard to preview the action without running it. Keep pointer-enter and leave events paired because a delayed CSS hover query can be false in Figma Desktop. Reduced motion displays the last pose. The `tile_`, `row_` and `find_` strings supply short grid names, quick action labels and alternate search terms. Keep the full name accessible even if a label overflows.
 
 The Community manifest uses the existing plugin ID with private APIs disabled. Comment transfer uses the public file-link flow when no editor file key is available. A Community update does not grant approval to the separate Figma OAuth application.
 
@@ -102,8 +106,8 @@ Run the following checks with Node.js 24. The UI check uses Playwright Core 1.60
 
 ```powershell
 node sync-piger-ui.js --check
-node --test verify-piger-runtime.js verify-piger-customer-runtime.js
-node verify-figma-runtime-syntax.js
+node --test verify-piger-runtime.js verify-piger-customer-runtime.js verify-psd-variable-type.js
+node verify-figma-runtime-syntax.js code.patched.js
 $testDir = Join-Path $env:TEMP 'piger-browser-tests'
 npm install --prefix $testDir --no-save playwright-core@1.60.0
 $env:PW_CORE = Join-Path $testDir 'node_modules/playwright-core'

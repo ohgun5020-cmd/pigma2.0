@@ -63,7 +63,10 @@ function createCustomerTools(ui) {
   const byKey = new Map(catalog.map(t => [t.key, t]));
   // The shortcut controller can wrap (or replace) the pin after DOMContentLoaded.
   const pin = t => t.btn.closest(".ai-correction-action-shell")?.querySelector(".ai-correction-action-pin");
-  const pinned = (t) => pin(t)?.getAttribute("aria-pressed") === "true";
+  function pinned(t) {
+    const control = pin(t);
+    return control?.dataset.pinActionId === t.id && control.getAttribute("aria-pressed") === "true";
+  }
   const locked = (t) => t.btn.dataset.planLocked === "true";
   const tier = (t) => t.btn.dataset.planRequiredTier === "1" ? "Basic" : "Pro";
   const disabled = (t) => t.btn.disabled || t.btn.getAttribute("aria-busy") === "true";
@@ -81,7 +84,7 @@ function createCustomerTools(ui) {
   }
   function toggle(key) {
     const t = entry(key);
-    if (t && pin(t)) { updatePin(t); pin(t).click(); }
+    if (t && pin(t)) pin(t).click();
   }
 
   let query = "";
@@ -120,9 +123,7 @@ function createCustomerTools(ui) {
   }
   // Match the prototype's fixed spatial order independently of search rank and pin order.
   const lead = ["unlock", "split", "rename"];
-  const defaults = ["rename", "unlock", "split"];
   const motion = createToolMotion(wrap);
-  const dismissed = new Set();
   let editingPins = false, highlighted = -1, composing = false;
   const picture = t => t.key === "tone" ? "Sun" : t.pic;
   function describe(b, t, saving = false) {
@@ -133,25 +134,16 @@ function createCustomerTools(ui) {
     b.disabled = saving ? !pin(t) : disabled(t) && !locked(t);
     if (locked(t)) b.dataset.locked = "true";
     if (saving) attr(b, "aria-pressed", pinned(t));
-    motion.attach(b, t, saving);
+    motion.attach(b, t);
   }
   function launchOrder(list) {
     const keys = new Map(list.map(t => [t.id, t]));
-    // The native controller appends new pins. Show most recent first, without
-    // ever changing the user's stored order or adding suggestions to storage.
-    const recent = shortcuts ? all("button[data-shortcut-for]", shortcuts)
-      .map(b => keys.get(b.dataset.shortcutFor)).filter(t => t && pinned(t)).reverse() : [];
-    const saved = Array.from(new Set([...recent, ...list.filter(pinned)]));
-    for (const key of defaults) {
-      if (saved.length >= 3) break;
-      const t = list.find(v => v.key === key);
-      if (t && !saved.includes(t) && !dismissed.has(key)) saved.push(t);
-    }
-    return saved;
-  }
-  function updatePin(t) {
-    if (pinned(t)) dismissed.add(t.key);
-    else dismissed.delete(t.key);
+    // Native pins are appended in order. An unassigned key must never run a
+    // suggestion or a command from an obsolete local shortcut list.
+    if (!shortcuts) return [];
+    const recent = all("button[data-shortcut-for]", shortcuts)
+      .map(b => keys.get(b.dataset.shortcutFor)).filter(t => t && pinned(t)).reverse();
+    return Array.from(new Set(recent));
   }
   function finder(body, view) {
     ui.workspace(true);
@@ -173,7 +165,6 @@ function createCustomerTools(ui) {
     const entries = launchOrder(list).slice(0, 3);
     if (editingPins || !entries.length) {
       const help = label(row, "pg-pin-help", copy(editingPins ? "pgPinHelp" : "pgChoosePinsHint"));
-      if (!editingPins) button(row, "pg-edit-pins", "pickPins", copy("pgPick"), "Pin");
       attr(help, "role", "status");
       return;
     }
@@ -254,7 +245,7 @@ function createCustomerTools(ui) {
       label(intro, "pg-number", tools.length);
     }
     const list = el("div", "pg-found pg-saved", body);
-    if (tools.length) for (const t of launchOrder(visible()).filter(pinned)) toolRow(list, t);
+    if (tools.length) for (const t of new Set([...launchOrder(tools), ...tools])) toolRow(list, t);
     else {
       const blank = empty(list, copy("miniEmpty"), copy("miniPinTip"), "Pin");
       button(blank, "pg-find-more", "edit", copy("pgSeeAll"));
@@ -408,7 +399,9 @@ function createCustomerTools(ui) {
         target.closest?.("input,textarea,select,[contenteditable]")) return false;
     if (page !== "edit") return false;
     if (!editingPins && /^[123]$/.test(key)) {
-      if (!event.repeat) all(".pg-run", wrap)[Number(key) - 1]?.click();
+      const launch = all(".pg-run", wrap)[Number(key) - 1];
+      if (!launch) return false;
+      if (!event.repeat) launch.click();
       return true;
     }
     const buttons = all(".pg-tile", wrap);
@@ -435,6 +428,6 @@ function createCustomerTools(ui) {
   return {
     show, toggle, stateKey, entry, setTerm, clear, locked, tier, disabled, keyboard, leave,
     toggleEdit, reset: motion.reset, inComposition: () => composing,
-    resetAccount() { clear(); dismissed.clear(); leave("home"); },
+    resetAccount() { clear(); leave("home"); },
   };
 }

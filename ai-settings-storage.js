@@ -66,18 +66,14 @@
   }
 
   async function postAiCorrectionShortcuts() {
-    figma.ui.postMessage({
-      type: "ai-correction-shortcuts-state",
-      pinnedIds: await readAiCorrectionShortcuts()
-    });
-  }
-
-  async function readAiCorrectionShortcuts() {
+    const state = { type: "ai-correction-shortcuts-state", pinnedIds: [] };
     try {
-      return normalizeShortcutIds(await figma.clientStorage.getAsync(AI_CORRECTION_SHORTCUTS_KEY));
+      state.pinnedIds = normalizeShortcutIds(await figma.clientStorage.getAsync(AI_CORRECTION_SHORTCUTS_KEY));
     } catch (error) {
-      return [];
+      // Only a storage failure should let the UI fall back to its local pins.
+      state.unavailable = true;
     }
+    figma.ui.postMessage(state);
   }
 
   async function writeAiCorrectionShortcuts(pinnedIds) {

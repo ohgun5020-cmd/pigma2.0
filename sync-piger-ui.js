@@ -12,7 +12,7 @@ const iconLicense = read("LICENSE-lucide.txt");
 if (iconLicense.includes("*/")) throw new Error("Invalid icon license comment");
 const css = "/*\n" + iconLicense + "\n*/\n" +
   ["panel.css", "dialogs.css", "customer.css", "customer-commands.css"].map(read).join("\n");
-const handoff = read("handoff.js");
+const handoff = ["variable-type.js", "handoff.js"].map(read).join("\n");
 const scenes = JSON.parse(read("customer-motion.json"));
 const js = "const pgToolMotion = " + JSON.stringify(scenes) + ";\n" + [
   "strings.js", "panel.js", "customer-media.js", "customer-motion.js", "customer-tools.js", "customer-views.js",
@@ -119,6 +119,16 @@ const homePin = "if (hiddenAncestor?.id === \"viewAi\" && hiddenAncestor.hidden 
   "!hiddenAncestor.matches(\"[inert],[aria-hidden='true']\") && document.documentElement.hasAttribute(\"data-piger-customer\")) return false;";
 if (result.split(hiddenPin).length !== 2) throw new Error("Missing native shortcut visibility check");
 if (!result.includes(homePin)) result = result.replace(hiddenPin, homePin + "\n                  " + hiddenPin);
+
+// Only the top-level writer owns document text resources. Smart-object
+// documents are independent and retain the per-layer representation.
+for (const [hook, patched] of [
+  ["T.text=pigerAssignEditableTextIndex(g1(v)),", "T.text=pigerAssignEditableTextIndex(g1(v)),T.text.pigerInkCenter=v.text.pigerInkCenter,"],
+  ["let u=(0,Lh.writePsdUint8Array)(i,{", "pigerAttachVariableType(i);let u=(0,Lh.writePsdUint8Array)(i,{"],
+]) {
+  if (result.split(hook).length !== 2) throw new Error("Unexpected PSD text hook " + hook);
+  if (!result.includes(patched)) result = result.replace(hook, patched);
+}
 
 insert("HANDOFF", "/* The B layout reads the live selection", handoff, true);
 insert(

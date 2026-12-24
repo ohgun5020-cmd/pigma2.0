@@ -29,6 +29,23 @@
   }
   globalScope[PATCH_FLAG] = true;
 
+  // Figma pads the SVG viewport to whole pixels. Its paths already use the
+  // original scale. Scaling that padded box down to the rounded PNG size
+  // shrinks fine strokes and displaces rotated shapes when Photoshop redraws.
+  globalScope.pigerVectorViewport = (svg, bounds, root) => {
+    if (!bounds || !root || !(bounds.width > 0 && bounds.height > 0)) return null;
+    const header = /^\s*<svg\b[^>]*>/i.exec(svg.slice(0, 2048));
+    const box = header && /\bviewBox\s*=\s*["']\s*0\s+0\s+(\d+)\s+(\d+)\s*["']/.exec(header[0]);
+    if (!box) return null;
+    const width = Number(box[1]), height = Number(box[2]);
+    const x = bounds.x - root.x, y = bounds.y - root.y;
+    // Keep the old alignment for custom viewBoxes, effects and padded crops.
+    if (![x, y, width, height, bounds.width, bounds.height].every(Number.isFinite) ||
+        width < 1 || height < 1 || width < bounds.width - 0.001 || height < bounds.height - 0.001 ||
+        width - bounds.width >= 1.001 || height - bounds.height >= 1.001) return null;
+    return { x, y, width, height };
+  };
+
   const originalOnMessage = figma.ui.onmessage;
 
   if (typeof originalOnMessage !== "function") {
