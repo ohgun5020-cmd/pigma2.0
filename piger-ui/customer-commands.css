@@ -63,6 +63,12 @@
 #piger-mini .pg-export-info.pg-progress {height:44px;padding:5px 1px 9px;gap:1px 6px}
 #piger-mini .pg-export-info progress {height:4px;accent-color:light-dark(#34383f,var(--pg-focus))}
 #piger-mini .pg-progress-label {display:inline-flex;align-items:center;gap:6px}
+#piger-mini .pg-restore {
+  height:212px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  color:var(--pg-dim);font-size:11px;
+}
+#piger-mini .pg-restore > .pb-icon {width:53px;height:12px;color:var(--pg-ink)}
+#piger-mini .pg-restore .pg-spinner {color:light-dark(var(--pg-dim),var(--pg-focus))}
 #piger-mini .pg-spinner {
   display:inline-block;flex:none;width:13px;height:13px;box-sizing:border-box;
   border:1.75px solid currentColor;border-right-color:transparent;border-radius:50%;

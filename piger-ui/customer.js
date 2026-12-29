@@ -9,6 +9,7 @@ function createCustomerPanel() {
   const history = [];
   let active = false, ready = false, launch = null, signature = "", currentAccount = "";
   let scopedOutput = null;
+  let checkingSession = false, restoring = false;
   let lastSize = 560, lastResult = "", lastImport = "";
   let titlebar, body;
   const viewport = el("div", "pg-viewport");
@@ -19,12 +20,30 @@ function createCustomerPanel() {
   const send = pluginMessage => parent.postMessage({ pluginMessage }, "*");
   const admin = () => doc.dataset.pigerWebAdmin === "true" && window.__PIGER_WEB_PLAN__?.isAdmin === true;
   const account = () => window.__PIGER_WEB_ACCOUNT__?.user;
+  // The live login and session payloads supply email + createdAt, but no user ID.
+  // This local lookup key never grants access. Only admin() can enable preview.
+  const customerViews = new Set();
+  function viewScope(user) {
+    const identity = String(user?.email || user?.id || "").trim().toLowerCase();
+    if (!identity) return "";
+    const value = identity + "|" + (user.createdAt || user.id || "");
+    let hash = 2166136261;
+    for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+    return (hash >>> 0).toString(16).padStart(8, "0");
+  }
+  function chooseView(customer) {
+    const scope = viewScope(account());
+    if (!admin() || !ready || !scope) return false;
+    if (customer) customerViews.add(scope);
+    else customerViews.delete(scope);
+    send({ type: "piger-admin-view", scope, customer, locale: pbLocales[localeIndex] });
+    return true;
+  }
   const inNative = () => nativePages.has(state.page);
   const shownDialog = () => all(".modal-backdrop:not([hidden])").some(node =>
     node.getAttribute("aria-hidden") !== "true" && getComputedStyle(node).display !== "none");
   const preview = control(null, "pg-preview-entry", "", () => {
-    if (!admin() || !ready) return;
-    state.preview = true;
+    if (!chooseView(true)) return;
     routeSettings(null);
     switchTab("home");
     schedule();
@@ -267,8 +286,7 @@ function createCustomerPanel() {
       case "close": send({ type: "close-plugin" }); return;
       case "reselect": send({ type: "piger-customer-reselect", ticket: state.ticket }); return;
       case "return":
-        if (!admin()) return;
-        state.preview = false;
+        if (!chooseView(false)) return;
         switchTab("settings");
         $("settingsPlanStatusPanel").open = true;
         routeSettings($("settingsPlanStatusPanel"));
@@ -431,12 +449,32 @@ function createCustomerPanel() {
 
   function update(s) {
     const user = account();
+    // While the saved session resolves, show a neutral mini window. Do not
+    // populate the tools, quota or admin controls until the account is known.
+    if (checkingSession && (user || !window.__PIGER_WEB_SESSION_PENDING__?.())) checkingSession = false;
+    if (ready && checkingSession && customerViews.size) {
+      if (!restoring) {
+        restoring = true;
+        viewport.hidden = false;
+        attr(doc, "data-piger-customer", "true");
+        const status = el("div", "pg-restore", wrap);
+        attr(status, "role", "status");
+        icon("MiniLogo", status);
+        const caption = el("div", "pg-progress-label", status);
+        attr(el("span", "pg-spinner", caption), "aria-hidden", "true");
+        line(caption, "", "pgWait");
+        lastSize = 212;
+        send({ type: "piger-customer-resize", height: lastSize });
+      }
+      return;
+    }
     const userId = user ? String(user.id || user.email || "signed-in") : "";
-    if (!admin() || (currentAccount && userId !== currentAccount)) state.preview = false;
+    state.preview = ready && admin() && customerViews.has(viewScope(user));
     const show = ready && !!user && (!admin() || state.preview);
     const hideEntry = !(ready && admin() && !state.preview);
     if (preview.hidden !== hideEntry) preview.hidden = hideEntry;
-    if (active !== show || currentAccount !== userId) {
+    if (restoring || active !== show || currentAccount !== userId) {
+      restoring = false;
       changeMode(show, userId);
       s = readPanel();
     }
@@ -558,7 +596,11 @@ function createCustomerPanel() {
   }
 
   function receive(message) {
-    if (message.type === "piger-customer-state") {
+    if (message.type === "piger-web-auth-state") checkingSession = !active && !account() && !!message.state?.accessToken;
+    if (message.type === "piger-customer-state" && !ready) {
+      if (Array.isArray(message.customerViews)) {
+        for (const scope of message.customerViews) customerViews.add(scope);
+      }
       ready = true;
       launch = message.launch;
     }
@@ -595,6 +637,7 @@ function createCustomerPanel() {
   });
   additions.observe(app, { childList: true });
   additions.observe(document.body, { childList: true });
+  new MutationObserver(schedule).observe($("pigerWebRefreshButton"), { attributeFilter: ["disabled"] });
   new ResizeObserver(resize).observe(wrap);
   for (const d of [exportOptions, ...panelList]) d.addEventListener("toggle", schedule);
   return { update, receive, paintPreview, start: () => send({ type: "piger-customer-ready" }) };

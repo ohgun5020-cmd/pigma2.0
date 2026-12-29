@@ -56674,6 +56674,50 @@ var pigerCustomerBridge = (function () {
   let serial = 0, pending = null, recent = null;
   let launch = null;
 
+  // Preferences live on this device, never on a design node or in the auth record.
+  const viewKey = "piger:admin-customer-view:v1";
+  const validScope = value => typeof value === "string" && /^[0-9a-f]{8}$/.test(value);
+  let viewWrites = Promise.resolve();
+  async function readViews() {
+    try {
+      const saved = await figma.clientStorage.getAsync(viewKey);
+      return Array.isArray(saved) ? Array.from(new Set(saved.filter(validScope))) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+  // Start the single local read alongside the login and selection handshakes.
+  const initialViews = readViews();
+  async function sendInitialState() {
+    const customerViews = await initialViews;
+    const selection = figma.currentPage.selection;
+    const valid = launch && selection.length === 1 && selection[0].id === launch.id;
+    figma.ui.postMessage({ type: "piger-customer-state", launch: valid ? launch : null, customerViews: customerViews.slice() });
+    launch = null;
+  }
+
+  function saveView(message) {
+    if (!validScope(message.scope) || typeof message.customer !== "boolean") return;
+    const write = async function () {
+      const scopes = await initialViews;
+      const index = scopes.indexOf(message.scope);
+      if (message.customer && index < 0) scopes.push(message.scope);
+      if (!message.customer && index >= 0) scopes.splice(index, 1);
+      try {
+        await figma.clientStorage.setAsync(viewKey, scopes.slice());
+      } catch (_) {
+        const warnings = [
+          "이 기기에 화면 선택을 저장하지 못했어요.", "Could not save this view on this device.",
+          "No se pudo guardar esta vista en el dispositivo.", "この端末に表示設定を保存できませんでした。",
+          "无法在此设备上保存视图设置。"
+        ];
+        figma.notify(warnings[Math.max(0, locales.indexOf(message.locale))], { error: true });
+      }
+    };
+    viewWrites = viewWrites.then(write, write);
+    return viewWrites;
+  }
+
   // Never persist file names, account information, credentials or experimental flags.
   function clean(value) {
     if (!value || !Object.prototype.hasOwnProperty.call(formats, value.exportPackageMode)) return null;
@@ -56822,13 +56866,10 @@ var pigerCustomerBridge = (function () {
 
   launch = initialLaunch();
   figma.ui.onmessage = function (message, properties) {
-    if (message && message.type === "piger-customer-ready") {
-      const selection = figma.currentPage.selection;
-      const valid = launch && selection.length === 1 && selection[0].id === launch.id;
-      figma.ui.postMessage({ type: "piger-customer-state", launch: valid ? launch : null });
-      launch = null;
-      return;
-    }
+    if (message && message.type === "piger-customer-ready") return sendInitialState();
+    if (message && message.type === "piger-admin-view") return saveView(message);
+    if (message && message.type === "close-plugin")
+      return viewWrites.then(() => originalOnMessage.call(this, message, properties));
     if (message && message.type === "piger-customer-resize") {
       const h = Number(message.height);
       if (Number.isFinite(h)) figma.ui.resize(270, Math.max(150, Math.min(760, Math.ceil(h))));

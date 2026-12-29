@@ -9,7 +9,7 @@ const { host, uiSource } = require("./verify-piger-runtime.js");
 
 const pw = require(process.env.PW_CORE || "playwright-core");
 
-async function connect(browser, { lang = "ko", role = "pro", dark = false, quotaLeft, hostOptions, legacy = false } = {}) {
+async function connect(browser, { lang = "ko", role = "pro", dark = false, quotaLeft, hostOptions, legacy = false, duringLogin } = {}) {
   const b = host(hostOptions);
   const [width, height] = b.sizes[0];
   assert.deepEqual([width, height], [270, 560]);
@@ -37,7 +37,8 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
   });
   b.storage.set("piger:web-auth:v1", {
     serverUrl: "https://pigerplugin.com",
-    accessToken: role === "guest" ? "" : "offline-test-no-real-credentials",
+    // A paused guest request exercises an expired session, not a fresh install.
+    accessToken: role === "guest" && !duringLogin ? "" : "offline-test-no-real-credentials",
   });
   const adminAddress = uiSource.match(/const OWNER_ADMIN_EMAIL = "([^"]+)"/)[1];
   const testDomain = "https://piger.test.invalid";
@@ -77,7 +78,7 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
     }
   });
   await page.addInitScript(
-    ({ role, adminAddress, dark, quotaLeft }) => {
+    ({ role, adminAddress, dark, quotaLeft, pauseLogin }) => {
       if (window === parent) return;
       window.__localRequests = [];
       // Test-only route probe, before any document capture handlers. When not
@@ -113,11 +114,17 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
         const user = {
           plan,
           email: plan === "admin" ? adminAddress : "tester@example.com",
-          id: "offline-user",
+          // Production sessions supply a creation date and email without an id.
+          createdAt: "2026-07-01T10:00:00.000Z",
           psdUsage: usage,
         };
         const isSession = route === "/api/plugin/session";
+        if (isSession && pauseLogin) {
+          pauseLogin = false;
+          await new Promise(resolve => { window.__continueLogin = resolve; });
+        }
         const isUsage = route.startsWith("/api/plugin/psd-usage");
+        if (isUsage && plan === "guest") return Response.json({ authenticated: false }, { status: 401 });
         const json = isSession
           ? {
               authenticated: plan !== "guest",
@@ -140,7 +147,7 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
           { once: true },
         );
     },
-    { role, adminAddress, dark, quotaLeft },
+    { role, adminAddress, dark, quotaLeft, pauseLogin: !!duringLogin },
   );
   const parentDoc =
     '<!doctype html><title>Offline PIGER</title><body style="margin:0"><script>window.addEventListener("message",event=>{if(event.data?.pluginMessage)window.__pigerSendTest(event.data.pluginMessage)})</script><iframe title="PIGER" name="plugin" style="border:0;display:block;width:100vw;height:100vh" src="/ui.html"></iframe></body>';
@@ -179,6 +186,14 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
     await wait(430);
   };
   await $("main.app[data-pb-ready]").waitFor({ state: "attached", timeout: 3400 });
+  if (duringLogin) {
+    await frame.waitForFunction(() => !!window.__continueLogin);
+    try {
+      await duringLogin({ frame, $, page });
+    } finally {
+      await frame.evaluate(() => window.__continueLogin());
+    }
+  }
   if (role !== "guest")
     await frame.waitForFunction((role) => document.documentElement.dataset.pigerWebPlan === role, role);
   await frame.waitForFunction((lang) => document.documentElement.lang === lang, lang);

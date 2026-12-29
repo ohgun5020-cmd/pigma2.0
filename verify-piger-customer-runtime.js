@@ -29,6 +29,63 @@ function scene(t, opts) {
   return b;
 }
 
+test("admin layout: queued changes survive an immediate close without touching credentials or the canvas", async t => {
+  const key = "piger:admin-customer-view:v1";
+  const b = scene(t, { initialize({ storage }) {
+    storage.set(key, ["73300baa", "invalid", 42, "73300baa"]);
+    storage.set("piger:web-auth:v1", { accessToken: "fixture" });
+  } });
+  const choose = (scope, customer) => b.send({ type: "piger-admin-view", scope, customer });
+  await b.send({ type: "piger-customer-ready" });
+  assert.deepEqual(b.posts.at(-1).customerViews, ["73300baa"]);
+  const writes = [];
+  const original = b.api.clientStorage.setAsync;
+  b.api.clientStorage.setAsync = async (k, v) => {
+    if (k === key) {
+      await new Promise(resolve => setTimeout(resolve, v.length === 2 ? 18 : 1));
+      assert.equal(b.flags.closed, undefined);
+      writes.push([...v]);
+    }
+    await original(k, v);
+  };
+  await choose("email@example.test", true);
+  await choose("23cd4567", "yes");
+  await Promise.all([choose("23cd4567", true), choose("23cd4567", false), choose("23cd4567", true),
+    b.send({ type: "close-plugin" })]);
+  assert.deepEqual(writes, [["73300baa", "23cd4567"], ["73300baa"], ["73300baa", "23cd4567"]]);
+  assert.equal(b.flags.closed, true);
+  assert.deepEqual(b.storage.get("piger:web-auth:v1"), { accessToken: "fixture" });
+  assert.equal(b.poster.getPluginData(key), "");
+  const next = scene(t, { initialize({ storage }) { storage.set(key, [...b.storage.get(key)]); } });
+  await next.send({ type: "piger-customer-ready" });
+  assert.deepEqual(next.posts.at(-1).customerViews, ["73300baa", "23cd4567"]);
+});
+
+test("admin layout: storage errors leave login and close available, failed writes can be retried", async t => {
+  const key = "piger:admin-customer-view:v1";
+  const b = scene(t, { initialize({ api }) {
+    const { getAsync, setAsync } = api.clientStorage;
+    api.clientStorage.getAsync = async k => {
+      if (k === key) throw new Error("unavailable");
+      return getAsync(k);
+    };
+    let first = true;
+    api.clientStorage.setAsync = async (k, v) => {
+      if (k === key && first) { first = false; throw new Error("unavailable"); }
+      return setAsync(k, v);
+    };
+  } });
+  await b.send({ type: "piger-customer-ready" });
+  assert.deepEqual(b.posts.at(-1).customerViews, []);
+  const save = { type: "piger-admin-view", scope: "12345678", customer: true, locale: "en" };
+  await b.send(save);
+  assert.match(b.notifies.at(-1), /could not save/i);
+  await b.send(save);
+  await b.send({ type: "close-plugin" });
+  assert.equal(b.flags.closed, true);
+  assert.deepEqual([...b.storage.get(key)], [save.scope]);
+});
+
 test("small shapes overlap safely, retry rejected SVG and keep their original order", async t => {
   const b = scene(t);
   const shapes = [];

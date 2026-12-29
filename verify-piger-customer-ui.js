@@ -290,6 +290,139 @@ module.exports = function register({
       assert.ok(!env.b.requests.includes("request-export"));
     }));
 
+  test("mini: admin view follows this account on reopen and both return controls reset it", async () => {
+    const key = "piger:admin-customer-view:v1";
+    let saved = [];
+    const hostOptions = { initialize({ storage }) { storage.set(key, [...saved]); } };
+    const admin = { role: "admin", hostOptions };
+    const choose = async env => {
+      assert.ok(await env.$(".topbar").isVisible());
+      await env.tab("Settings");
+      await env.click("#settingsPlanStatusPanel > summary");
+      await env.click("#pigerCustomerPreview");
+      await ready(env, "home");
+      saved = [...env.b.storage.get(key)];
+      assert.equal(saved.length, 1);
+      assert.match(saved[0], /^[0-9a-f]{8}$/);
+    };
+    await check(admin, async env => {
+      await choose(env);
+      await navigate(env)("edit", "edit");
+      await navigate(env)("close");
+      assert.equal(env.b.flags.closed, true);
+    });
+    const duringLogin = async ({ $, page, frame }) => {
+      await $(".pg-restore .pg-spinner").waitFor({ state: "visible" });
+      await frame.waitForFunction(() => innerHeight === 212);
+      assert.ok(!await $(".topbar").isVisible());
+      assert.ok(!await $(selector("return")).isVisible());
+      assert.ok(!await $(selector("export")).isVisible());
+      assert.deepEqual(page.viewportSize(), { width: 270, height: 212 });
+    };
+    await check({ ...admin, dark: true, lang: "en", duringLogin }, async env => {
+      const go = navigate(env);
+      await ready(env, "home");
+      assert.ok(!await env.$(".pg-restore").isVisible());
+      assert.deepEqual(env.b.sizes.at(-1), [270, 212]);
+      assert.equal(await env.$("#pg-tab-home").getAttribute("aria-selected"), "true");
+      assert.ok(await env.$(selector("return")).isVisible());
+      assert.equal(await env.frame.evaluate(() => window.__PIGER_WEB_PLAN__.isAdmin), true);
+      await env.deliver({ type: "piger-web-auth-state", state: { accessToken: "" } });
+      await env.$("#piger-mini").waitFor({ state: "hidden" });
+      assert.ok(!await env.$("#pigerCustomerPreview").isVisible());
+      await switchAccount(env, "free");
+      await ready(env, "home");
+      assert.ok(!await env.$(selector("return")).isVisible());
+      await go("settings", "settings");
+      assert.ok(!await env.$(selector("return")).isVisible());
+      await switchAccount(env, "admin");
+      await ready(env, "home");
+      assert.ok(await env.$(selector("return")).isVisible());
+      assert.ok(!env.sent.some(m => m.type === "piger-admin-view" || m.type === "request-export"));
+      await go("return");
+      await env.$(".topbar").waitFor({ state: "visible" });
+      await env.frame.waitForFunction(() => innerHeight === 560);
+      assert.equal(env.sent.filter(m => m.type === "piger-admin-view" && m.customer === false).length, 1);
+      saved = [...env.b.storage.get(key)];
+      assert.deepEqual(saved, []);
+      assert.ok(await env.$(".topbar").isVisible());
+    });
+    await check(admin, choose);
+    await check({ ...admin, lang: "ja" }, async env => {
+      const go = navigate(env);
+      await ready(env, "home");
+      await go("settings", "settings");
+      await go("return");
+      await env.$(".topbar").waitFor({ state: "visible" });
+      await env.frame.waitForFunction(() => innerHeight === 560);
+      assert.equal(env.sent.filter(m => m.type === "piger-admin-view" && m.customer === false).length, 1);
+      saved = [...env.b.storage.get(key)];
+      assert.deepEqual(saved, []);
+    });
+    await check(admin, async env => {
+      assert.ok(await env.$(".topbar").isVisible());
+      assert.ok(!await env.$("#piger-mini").isVisible());
+      assert.deepEqual(env.b.sizes.at(-1), [270, 560]);
+    });
+  });
+
+  test("mini: a saved layout never bypasses an expired login or applies to a different account", async () => {
+    const key = "piger:admin-customer-view:v1";
+    const hostOptions = { initialize({ storage }) { storage.set(key, ["0000000a"]); } };
+    const duringLogin = async ({ $, frame }) => {
+      await $(".pg-restore .pg-spinner").waitFor({ state: "visible" });
+      await frame.waitForFunction(() => innerHeight === 212);
+    };
+    for (const role of ["guest", "admin"]) {
+      await check({ role, hostOptions, duringLogin }, async env => {
+        if (role === "guest") {
+          await env.$("#pigerLoginFirstModal").waitFor();
+          assert.ok(await env.$("#exportButton").isDisabled());
+          assert.ok(!await env.$("#pigerCustomerPreview").isVisible());
+        }
+        await env.frame.waitForFunction(() => innerHeight === 560);
+        assert.ok(!await env.$("#piger-mini").isVisible());
+        assert.ok(await env.$(".topbar").isVisible());
+        assert.ok(!env.sent.some(m => m.type === "piger-admin-view" || m.type === "request-export"));
+        assert.deepEqual(env.b.storage.get(key), ["0000000a"]);
+        if (role === "guest") {
+          assert.deepEqual(await env.frame.evaluate(() => window.__localRequests.filter(p => p.includes("psd-usage"))), []);
+          await switchAccount(env, "admin");
+          await env.frame.waitForFunction(() => !document.getElementById("exportButton").disabled);
+          assert.ok(!await env.$("#piger-mini").isVisible());
+          assert.ok(!await env.$("#pigerLoginFirstModal").isVisible());
+        }
+      });
+    }
+  });
+
+  test("mini: restored admin preview honors a frame's Properties command without exporting", async () => {
+    const key = "piger:admin-customer-view:v1";
+    let saved;
+    await check({ role: "admin" }, async env => {
+      await env.tab("Settings");
+      await env.click("#settingsPlanStatusPanel > summary");
+      await env.click("#pigerCustomerPreview");
+      await ready(env, "home");
+      saved = [...env.b.storage.get(key)];
+    });
+    const options = {
+      exportPackageMode: "psd-with-jpg", textExportMode: "rasterize-text",
+      imageExportMode: "bitmap-only", hiddenLayerMode: "ignore-hidden"
+    };
+    const hostOptions = { command: "piger-export-options", initialize({ storage, poster }) {
+      storage.set(key, saved);
+      poster.setPluginData("piger-export-v1", JSON.stringify(options));
+      poster.setRelaunchData({ "piger-export-options": "" });
+    } };
+    await check({ role: "admin", hostOptions }, async env => {
+      await ready(env, "options");
+      assert.deepEqual(await env.frame.evaluate(currentOutput), options);
+      assert.ok(!env.sent.some(m => m.type === "request-export" || m.type === "piger-admin-view"));
+      assert.deepEqual([...env.b.storage.get(key)], saved);
+    });
+  });
+
   test("mini: admin B preview returns without losing privilege state, customers see no admin commands", () =>
     check({ role: "admin", lang: "ko", dark: true }, async env => {
       const { $, b, frame, tab, click } = env;
