@@ -40,7 +40,7 @@ async function useMeter(frame, { remaining, mode = "normal" }) {
   await frame.evaluate(({ remaining, mode }) => {
     const original = window.fetch;
     const reservations = new Map();
-    const meter = window.__psdMeter = { remaining, mode, charges: [], releases: [] };
+    const meter = window.__psdMeter = { remaining, mode, charges: [], releases: [], completed: [] };
     window.fetch = async (url, options = {}) => {
       const response = await original(url, options);
       const endpoint = String(url).split("?")[0];
@@ -48,6 +48,23 @@ async function useMeter(frame, { remaining, mode = "normal" }) {
       const data = await response.json();
       const { amount, idempotencyKey: key } = JSON.parse(options.body || "{}");
       let status = 200;
+      if (meter.mode.startsWith("unlimited-") && !endpoint.endsWith("/release")) {
+        const usage = { ...data.usage, used: 0, unlimited: true, freeBetaUnlimited: true, limit: null, remaining: null };
+        if (endpoint.endsWith("/consume")) {
+          meter.deferred = JSON.parse(options.body).deferUnlimited;
+          meter.charges.push([key, amount]);
+          if (meter.mode === "unlimited-pause") await new Promise(resolve => { window.__resumePsd = resolve; });
+          return Response.json({ ok: true, usage, recordOnSuccess: true });
+        }
+        if (endpoint.endsWith("/complete")) {
+          meter.keepalive = options.keepalive;
+          meter.completed.push([key, amount]);
+          usage.used = new Set(meter.completed.map(([id]) => id)).size;
+          if (meter.mode === "unlimited-hold") await new Promise(resolve => { window.__finishStats = resolve; });
+          if (meter.mode === "unlimited-retry" && meter.completed.length === 2) throw new TypeError("Lost response");
+        }
+        return Response.json({ ok: true, usage });
+      }
       if (endpoint.endsWith("/consume")) {
         meter.charges.push([key, amount]);
         if (meter.mode === "offline") return new Response('{"ok":false}', { status: 503 });
@@ -288,7 +305,8 @@ module.exports = function register({
       await go("search", "search");
       assert.equal(await frame.locator(".pg-tool-run").count(), 32);
       for (const id of adminOnly) assert.equal(await frame.locator('[data-command="' + id + '"]').count(), 0);
-      for (const dest of ["all", "edit"]) await go("back", dest);
+      await go("back", "all");
+      await go("groups", "edit");
       await go("home", "home");
       await go("settings", "settings");
       await go("return");
@@ -320,6 +338,55 @@ module.exports = function register({
       assert.deepEqual(b.sizes.at(-1), [270, 560]);
     }));
 
+  test("mini quota: login supplies the balance and unlimited statistics never block this or the next PSD", () =>
+    check({ role: "free", lang: "ko" }, async env => {
+      const { b, frame } = env;
+      await ready(env, "home");
+      const reads = await frame.evaluate(() => window.__localRequests.filter(p => p === "/api/plugin/psd-usage"));
+      assert.deepEqual(reads, [], "session already had a balance");
+      const meter = await useMeter(frame, { remaining: 5, mode: "unlimited-hold" });
+      readPsd(await download(env, "psd"), 96, 120);
+      await frame.waitForFunction(() => !!window.__finishStats, null, { timeout: 3500 });
+      const first = await meter();
+      assert.equal(first.charges.length, 1);
+      assert.deepEqual(first.completed, first.charges);
+      assert.equal(first.deferred, true);
+      assert.equal(first.keepalive, true);
+      await navigate(env)("back", "home");
+      await frame.evaluate(() => { window.__psdMeter.mode = "unlimited-retry"; });
+      readPsd(await download(env, "psd"), 96, 120);
+      await frame.waitForFunction(() => window.__psdMeter.completed.length === 3, null, { timeout: 3500 });
+      await frame.evaluate(() => window.__finishStats());
+      await env.wait(100);
+      const done = await meter();
+      assert.deepEqual(done.releases, []);
+      assert.equal(done.charges.length, 2);
+      assert.notEqual(done.charges[0][0], done.charges[1][0]);
+      assert.deepEqual(done.completed, [done.charges[0], done.charges[1], done.charges[1]]);
+      assert.equal(b.requests.filter(m => m === "request-export").length, 2);
+      assert.equal(await frame.evaluate(() => window.__PIGER_WEB_ACCOUNT__.user.psdUsage.used), 2);
+    }));
+
+  test("mini quota: changing the selection before an unlimited approval neither records nor refunds", () =>
+    check({ role: "free" }, async env => {
+      const { b, frame } = env;
+      await ready(env, "home");
+      const meter = await useMeter(frame, { remaining: 5, mode: "unlimited-pause" });
+      await navigate(env)("export");
+      await frame.waitForFunction(() => !!window.__resumePsd, null, { timeout: 3500 });
+      assert.ok(!b.requests.includes("request-export"));
+      const other = b.node("FRAME", "Different artboard", 85, 83);
+      b.page.appendChild(other);
+      await env.choose([other]);
+      await frame.evaluate(() => window.__resumePsd());
+      await env.wait(200);
+      const done = await meter();
+      assert.equal(done.charges.length, 1);
+      assert.deepEqual(done.releases, []);
+      assert.deepEqual(done.completed, []);
+      assert.ok(!b.requests.includes("request-export"));
+    }));
+
   test("mini quota: final credit produces a valid PSD in all five languages and blocks the next export", async () => {
     const names = ["2026 Frame", "12 PSD", "al exportar 25 elementos", "86 件を書き出し", "导出 32 个"];
     for (const [index, lang] of languages.entries()) {
@@ -346,6 +413,25 @@ module.exports = function register({
       });
     }
   });
+
+  test("mini quota: three available exports survive tab changes, the fourth stays blocked", () =>
+    check({ role: "free", lang: "ko", quotaLeft: 3 }, async env => {
+      const { $, frame, b } = env;
+      const go = navigate(env);
+      const meter = await useMeter(frame, { remaining: 3 });
+      for (let i = 1; i <= 3; i++) {
+        await go("edit", "edit");
+        await go("home", "home");
+        readPsd(await download(env, "psd"), 96, 120);
+        await go("back", "home");
+        assert.equal((await meter()).remaining, 3 - i);
+      }
+      assert.equal(await $(selector("export")).isDisabled(), true);
+      assert.equal(b.requests.filter(type => type === "request-export").length, 3);
+      const result = await meter();
+      assert.equal(new Set(result.charges.map(row => row[0])).size, 3);
+      assert.deepEqual(result.releases, []);
+    }));
 
   test("mini quota: a two-frame ZIP can spend exactly two remaining credits", () =>
     check({ role: "free", lang: "es", quotaLeft: 2 }, async env => {
@@ -564,7 +650,6 @@ module.exports = function register({
       const { frame, page, b, $, wait } = env;
       const go = navigate(env);
       await go("edit", "edit");
-      await go("all", "all");
       await go("category-3", "category-3");
       assert.equal(await $(selector("tool:palette") + " .pg-pro").textContent(), "Basic");
       await go("tool:palette", "locked");
@@ -576,7 +661,7 @@ module.exports = function register({
       await wait(500);
       const group = b.created.find(n => n.type === "GROUP");
       assert.ok(group && group.children.length > 0 && group.children.every(n => n.type === "RECTANGLE"));
-      await go("back", "all");
+      await go("back", "edit");
       await go("category-4", "category-4");
       // Locally generated test pattern. No camera, file system or network input.
       const bytes = await frame.evaluate(async () => {
@@ -638,12 +723,16 @@ module.exports = function register({
       await tabs.last().press("ArrowLeft");
       await ready(env, "home");
       await go("edit", "edit");
+      assert.equal(await $(selector("foldPins")).getAttribute("aria-expanded"), "true");
+      assert.equal(await frame.locator(".pg-directory .pg-row").count(), 5);
+      assert.ok(await $(selector("addPins")).isVisible());
+      await go("all", "all");
       assert.deepEqual(await quick(), []);
       for (const id of ["palette", "originalSize", "clearTypo"]) {
         assert.equal(await $(selector("tool:" + id)).isVisible(), true);
       }
       for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-      assert.equal(await $("#piger-mini").getAttribute("data-page"), "edit");
+      assert.equal(await $("#piger-mini").getAttribute("data-page"), "all");
       assert.ok(!b.requests.some(n => n.startsWith("run-")));
       assert.deepEqual(pinChanges(), []);
       await go("pickPins");
@@ -662,7 +751,7 @@ module.exports = function register({
       assert.deepEqual(b.sizes.at(-1), [270, 212]);
       assert.equal(await $(".pg-confirmation .pg-reminder").textContent(), "01 / Poster");
       await page.keyboard.press("Escape");
-      await ready(env, "edit");
+      await ready(env, "all");
       await go("pickPins");
       await go("pin:split");
       await go("pickPins");
@@ -685,7 +774,7 @@ module.exports = function register({
       assert.equal(await search.inputValue(), "");
       assert.equal(await $(".pg-hover-card").count(), 0);
       await search.press("Escape");
-      await ready(env, "edit");
+      await ready(env, "all");
       await page.mouse.move(0, 0);
       await $(".pg-run").focus();
       await page.keyboard.press("1");
@@ -712,9 +801,23 @@ module.exports = function register({
         await card.waitFor({ state: "detached" });
       };
       await go("edit", "edit");
-      await go("pickPins");
+      await go("addPins");
       for (const k of ["unlock", "rename", "comment", "split"]) await go("pin:" + k);
       await go("pickPins");
+      const pins = frame.locator(".pg-pin-shelf .pg-tile");
+      assert.deepEqual(await pins.evaluateAll(nodes => nodes.map(n => n.dataset.tool)), ["split", "comment", "rename", "unlock"]);
+      assert.equal(await frame.locator(".pg-fav-key").count(), 3);
+      await hover("quick:comment", "comment");
+      await go("foldPins");
+      assert.equal(await $(selector("foldPins")).getAttribute("aria-expanded"), "false");
+      assert.equal(await pins.count(), 0);
+      await env.choose([b.poster]);
+      assert.equal(await $(selector("foldPins")).getAttribute("aria-expanded"), "false");
+      await go("home", "home");
+      await go("edit", "edit");
+      assert.equal(await $(selector("foldPins")).getAttribute("aria-expanded"), "true");
+      assert.equal(await pins.count(), 4);
+      await go("all", "all");
       assert.equal(await frame.locator(".pg-run").count(), 3);
       await hover("quick:comment", "comment");
       await go("favorites", "favorites");
@@ -723,7 +826,6 @@ module.exports = function register({
       await go("search", "search");
       await hover("tool:unlock", "unlock");
       await go("edit", "edit");
-      await go("all", "all");
       await go("category-0", "category-0");
       await hover("tool:comment", "comment");
       assert.ok(!b.requests.some(n => n.startsWith("run-")));
@@ -754,6 +856,7 @@ module.exports = function register({
         const { frame, $, page, b } = env;
         await ready(env, "home");
         await navigate(env)("edit", "edit");
+        await navigate(env)("all", "all");
         await frame.evaluate(() => {
           window.__routeProbe = [];
           // Reproduce the Figma Desktop iframe mismatch. Real pointer events
@@ -842,7 +945,10 @@ module.exports = function register({
 
   test("mini matrix: five languages, two themes, all 32 tool routes and visible typography", async () => {
     const issues = [];
-    let screens = 0, actions = 0, searches = 0;
+    let screens = 0, actions = 0, searches = 0, hints = 0;
+    const descriptions = fs.readFileSync(path.join(__dirname, "piger-ui", "strings.js"), "utf8")
+      .split(/\r?\n/).filter(line => line.startsWith("hint_")).map(line => line.split("|"));
+    assert.equal(descriptions.length, 32);
     const words = fs.readFileSync(path.join(__dirname, "piger-ui", "strings.js"), "utf8")
       .split(/\r?\n/).filter(s => /^(tile|row|find)_/.test(s)).map(s => s.split("|"));
     assert.equal(words.length, 96);
@@ -965,12 +1071,50 @@ module.exports = function register({
         await go("back", "settings");
         await go("back", "home");
         await go("edit", "edit");
+        assert.equal(await $(selector("foldPins")).getAttribute("aria-expanded"), "true");
+        await record("10-edit", 387);
+        await go("all", "all");
         const keys = await frame.locator("#piger-mini .pg-tile").evaluateAll(ns => ns.map(n => n.dataset.tool));
         assert.equal(keys.length, 32);
         assert.equal(await frame.locator("#piger-mini .pg-run").count(), 0);
-        await record("10-edit", 560);
-        await go("all", "all");
-        await record("11-tools", 347);
+        await record("11-tools", 560);
+        await page.keyboard.press("Tab");
+        const phrases = Object.fromEntries(descriptions.map(([key, ...values]) =>
+          [key.slice(5), values[languages.indexOf(lang)]]));
+        const hintPass = await frame.evaluate(phrases => {
+          const root = document.getElementById("piger-mini");
+          let count = 0;
+          const errors = [];
+          for (const tile of root.querySelectorAll(".pg-tile")) {
+            const key = tile.dataset.tool;
+            tile.focus({ preventScroll: true });
+            const card = root.querySelector(".pg-hover-card");
+            const hint = card?.querySelector(".pg-film-hint");
+            if (!hint || !phrases[key] || card.dataset.clip !== key || hint.textContent !== phrases[key] ||
+                tile.getAttribute("aria-description") !== phrases[key]) {
+              errors.push([key, "missing or wrong hint"]);
+              continue;
+            }
+            const film = card.querySelector(".pg-film");
+            const bounds = card.getBoundingClientRect(), edge = film.getBoundingClientRect().left;
+            if (film.textContent || bounds.bottom > tile.getBoundingClientRect().top)
+              errors.push([key, "film or overlap"]);
+            for (const line of [hint, card.querySelector(".pg-film-name")]) {
+              const range = document.createRange();
+              range.selectNodeContents(line);
+              const r = range.getBoundingClientRect();
+              if (r.left < bounds.left || r.right > edge - 2 || r.top < bounds.top || r.bottom > bounds.bottom ||
+                  line.scrollWidth > line.clientWidth + 1 || range.getClientRects().length !== 1)
+                errors.push([key, line.textContent, line.clientWidth, line.scrollWidth, r.right, edge]);
+            }
+            count++;
+          }
+          document.activeElement?.blur();
+          return { errors, count };
+        }, phrases);
+        hints += hintPass.count;
+        if (hintPass.errors.length) issues.push({ lang, theme, label: "hints", errors: hintPass.errors });
+        await go("groups", "edit");
         const groups = [8, 6, 8, 8, 2];
         let total = 0;
         for (let i = 0; i < groups.length; i++) {
@@ -979,7 +1123,7 @@ module.exports = function register({
           assert.deepEqual(ids, userTools.slice(total, total + groups[i]));
           total += ids.length;
           await record("1" + (i + 2) + "-category-" + i, 86 + groups[i] * 38);
-          await go("back", "all");
+          await go("back", "edit");
         }
         await go("favorites", "favorites");
         await record("17-empty");
@@ -1005,7 +1149,9 @@ module.exports = function register({
         await go("clear");
         await go("favorites", "favorites");
         await record("21-favorites", 227);
-        await go("back", "all");
+        await go("back", "edit");
+        assert.equal(await frame.locator(".pg-pin-shelf .pg-tile").count(), 2);
+        await go("all", "all");
         await go("search", "search");
         // Check the localized tile, quick row and alternate term for every tool.
         const vocabulary = Object.fromEntries(words.map(([key, ...values]) => [key, values[languages.indexOf(lang)]]));
@@ -1066,7 +1212,7 @@ module.exports = function register({
         actions += routes.seen.length;
         await go("clear");
         await go("back", "all");
-        await go("back", "edit");
+        await go("groups", "edit");
         await go("home", "home");
         await env.choose([]);
         await record("22-no-selection");
@@ -1081,10 +1227,11 @@ module.exports = function register({
       });
     }
     if (outputPath) fs.writeFileSync(path.join(outputPath, "checks.json"),
-      JSON.stringify({ screens, actions, searches, issues, captures }, null, 2));
+      JSON.stringify({ screens, actions, searches, hints, issues, captures }, null, 2));
     assert.equal(screens, 240);
     assert.equal(actions, 320);
     assert.equal(searches, 960);
+    assert.equal(hints, 320, JSON.stringify(issues.slice(0, 3)));
     assert.deepEqual(issues.slice(0, 8), [], JSON.stringify(issues.slice(0, 5)));
   });
 };

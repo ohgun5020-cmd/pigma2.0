@@ -129,7 +129,7 @@ function createToolMotion(wrap, native = false) {
   function show(b, instant) {
     const tool = commands.get(b);
     if (!tool || owner === b || (pending === b && !instant)) return;
-    const grid = !native && wrap.dataset.page === "edit";
+    const grid = !native && ["edit", "all"].includes(wrap.dataset.page);
     const delay = instant ? 0 : owner || performance.now() - lastLeave < 180 ? 65 : 150;
     clearTip();
     stop();
@@ -148,10 +148,11 @@ function createToolMotion(wrap, native = false) {
       card.dataset.clip = key;
       attr(card, "aria-hidden", "true");
       const film = el("span", "pg-film", card);
-      if (grid) {
+      if (!native) {
         const info = el("span", "pg-film-tool", card);
         icon(key === "tone" ? "Sun" : tool.pic, info);
-        put(el("span", "", info), copy("row_" + key));
+        put(el("span", "pg-film-name", info), copy("row_" + key));
+        put(el("span", "pg-film-hint", info), copy("hint_" + key));
       }
       position(b, grid);
       render(film, key);
@@ -201,7 +202,7 @@ function createToolMotion(wrap, native = false) {
   wrap.addEventListener("scroll", () => {
     const target = owner || pending;
     if (target && point && target.contains(document.elementFromPoint(...point))) {
-      if (card) position(target, !native && wrap.dataset.page === "edit");
+      if (card) position(target, !native && ["edit", "all"].includes(wrap.dataset.page));
     } else reset();
   }, true);
   return { attach, reset, dismiss() {

@@ -35,6 +35,40 @@ pgChoosePins|고정할 도구 선택|Pin tools|Elige para fijar|固定するツ�
 pgPinHelp|한 번 더 누르면 고정이 풀립니다|Press again to unpin|Pulsa de nuevo para soltar|もう一度押すと固定を解除します|再次点击可取消固定
 pgFinish|완료|Done|Listo|完了|完成
 pgGroups|기능별 보기|Categories|Categorías|カテゴリー|按类别查看
+pgManagePins|관리|Manage|Gestionar|管理|管理
+pgAddFavorite|자주 쓰는 도구 추가|Add favorite tools|Añadir favoritos|よく使うツールを追加|添加常用工具
+hint_unlock|하위 레이어까지|Include nested layers|Incluye subcapas|子レイヤーもまとめて|包括嵌套图层
+hint_detach|일반 프레임으로|Turn into frames|Convertir en marcos|通常のフレームに|转为普通画框
+hint_autolayout|내부 자동 배치 해제|Remove nested layouts|Quitar autoajustes|内側の自動配置も解除|同时移除嵌套布局
+hint_deleteHidden|숨긴 레이어 정리|Remove hidden layers|Quitar capas ocultas|非表示レイヤーを削除|移除隐藏的图层
+hint_guide|선택한 프레임만|Selected frame only|Solo marco elegido|選択フレームのみ|仅清除所选画框
+hint_rename|찾아서 일괄 변경|Find and replace|Buscar y reemplazar|一括検索・置換|批量查找替换
+hint_comment|답글도 같은 위치에|Keep replies in place|Conservar respuestas|返信も同じ位置に|保留回复和位置
+hint_split|긴 프레임을 구간별로|Slice long frames|Cortar marcos largos|長いフレームを分割|分段切开长画框
+hint_pixel|좌표·크기를 정수로|Snap to whole pixels|Usar píxeles enteros|位置とサイズを整数に|坐标尺寸取整
+hint_buttonSize|글자에 맞춰 여백 조절|Fit padding to text|Ajustar márgenes|文字に合わせて余白調整|按文字调整内边距
+hint_skew|기울기·회전 조절|Tilt and rotate|Inclinar y girar|傾きと回転を調整|调整倾斜和旋转
+hint_radius|크기에 맞춰 자동 조절|Fit corners to size|Adaptar al tamaño|サイズに合わせて調整|按尺寸调整圆角
+hint_colors|유사색을 대표색으로|Unify similar colors|Unificar tonos|近い色を一色に|相近颜色归为一色
+hint_textStyle|크기·행간·색 통일|Unify type styles|Unificar estilos|文字サイズ・行間・色|统一字号行距和颜色
+hint_selectText|하위 텍스트만 선택|Text layers only|Solo capas de texto|文字レイヤーのみ|仅选中文字图层
+hint_typo|원문 유지·오타 표시|Flag without editing|Marcar sin cambiar|原文を残して指摘|只标记不改原文
+hint_fix|오타 찾아 바로 수정|Apply fixes directly|Corrección directa|誤字を検出し自動修正|自动查找并修改
+hint_translate|레이어에 번역 적용|Translate in place|Traducir en la capa|レイヤー内で翻訳|原位替换译文
+hint_ocr|이미지를 글자 레이어로|Image to text layer|Imagen a texto|画像から文字レイヤーへ|图片转文字图层
+hint_highlight|선택한 구절만 강조|Mark selected words|Resaltar selección|選択した部分だけ強調|只强调选中的文字
+hint_lineHeight|언어·크기별 자동 조절|Fit to script and size|Ajustar al texto|文字種とサイズで調整|按语种和字号调整
+hint_clearTypo|검수 표시만 제거|Only PIGER notes|Solo notas de PIGER|校正の注釈のみ削除|仅移除校对标注
+hint_crop|투명 여백 정리|Trim transparent areas|Recortar márgenes|透明な余白をカット|裁去透明边距
+hint_originalSize|잘린 부분까지 복원|Restore full image|Restaurar imagen|切り抜きも元に戻す|恢复完整原图
+hint_original|중복 없이 내려받기|Skip duplicate files|Omitir duplicados|重複を除いて保存|去重后下载
+hint_sharpen|윤곽·질감 강조|Bring out detail|Realzar detalles|輪郭と質感を強調|增强轮廓与纹理
+hint_tone|밝기·화이트 밸런스|Light and white balance|Luz y balance de color|明るさと白色を補正|亮度与白平衡
+hint_palette|이미지로 팔레트 만들기|Build a palette|Crear una paleta|画像からパレット作成|从图片生成色板
+hint_reference|이미지·문구로 검색|Search by image or text|Por imagen o texto|画像・文章から探す|以图或文字搜索
+hint_merge|원본 유지·PNG 한 장|New PNG, keep layers|PNG sin perder capas|元を残してPNGに統合|保留原层并生成PNG
+hint_gif|영상을 반복 GIF로|Make a looping GIF|Crear GIF en bucle|動画をループGIFに|视频转循环动图
+hint_apng|영상을 움직이는 PNG로|Video to animated PNG|Vídeo a PNG animado|動画をアニメPNGに|视频转动态PNG
 pgFile|선택 없음|No selection|Sin selección|未選択|未选择
 pgSaveZIP|ZIP 저장|Save ZIP|Guardar ZIP|ZIP保存|保存 ZIP
 pgHotkey|실행|Run|Ejecutar|実行|执行

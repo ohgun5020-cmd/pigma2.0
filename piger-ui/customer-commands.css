@@ -4,7 +4,7 @@
   --pg-cap: light-dark(#dfe2e7,#383b41);
   --pg-hover: light-dark(#34383f,#3c4046);
 }
-#piger-mini:is([data-page="home"],[data-page="expanded"],[data-page="edit"],[data-page="search"],[data-page="favorites"]) {
+#piger-mini:is([data-page="home"],[data-page="expanded"],[data-page="edit"],[data-page="all"],[data-page="search"],[data-page="favorites"]) {
   font-size:11.5px;font-weight:500;line-height:17px;letter-spacing:-.02em;
 }
 #piger-mini :is(.pg-tiles,.pg-shortcuts,.pg-found,.pg-strip,.pg-hover-card) .pg-label {
@@ -164,25 +164,58 @@
 #piger-mini .pg-tile:enabled:is(:hover,:focus-visible,[data-previewing]) .pg-paid-dot {background:white}
 #piger-mini .pg-tile[aria-pressed=false] .pg-flag {opacity:.52}
 
-/* Show just one wordless film, clear of the focused cell, controls and tabs. */
+/* Both directories use the same tool order and preview. Only saved tools
+   get number keys. The shelf scrolls independently for long pin lists. */
+#piger-mini .pg-heading .pg-next-view {color:var(--pg-dim);font-size:10.5px}
+#piger-mini .pg-strip button.pg-heading:hover .pg-next-view {color:var(--pg-ink)}
+#piger-mini .pg-directory .pg-edit-actions {grid-template-columns:1fr}
+#piger-mini .pg-directory .pg-strip {height:30px}
+#piger-mini .pg-fav-bar {display:flex;align-items:center;gap:6px;height:30px}
+#piger-mini .pg-fold-pins {
+  flex:1;justify-content:flex-start;gap:5px;padding:0 4px 0 1px;
+  height:26px;font-weight:550;border-radius:5px;
+}
+#piger-mini .pg-fold-pins .pb-icon {width:13px;height:13px}
+#piger-mini .pg-fold-pins .pb-icon:last-child {width:11px;height:11px;color:var(--pg-dim)}
+#piger-mini .pg-fold-pins[aria-expanded=false] .pb-icon:last-child {transform:rotate(-90deg)}
+#piger-mini .pg-manage-pins,#piger-mini .pg-fav-count {font-size:10.5px;color:var(--pg-dim);font-weight:475}
+#piger-mini .pg-manage-pins {padding:0 5px;height:24px;border-radius:5px}
+#piger-mini .pg-fav-bar button:hover {background:var(--pg-pale)}
+#piger-mini .pg-pin-shelf {max-height:196px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+#piger-mini .pg-add-favorite {
+  height:38px;width:100%;background:var(--pg-pale);color:var(--pg-dim);
+  border-radius:5px;font-size:11px;gap:5px;
+}
+#piger-mini .pg-add-favorite .pb-icon {width:13px;height:13px}
+#piger-mini .pg-add-favorite:hover {background:var(--pg-tint);color:var(--pg-ink)}
+#piger-mini .pg-directory .pg-section {padding:6px 0 1px}
+#piger-mini .pg-directory .pg-row:not(.pg-favorites) {
+  height:35px;min-height:35px;border-radius:6px;font-size:11.5px;font-weight:500;
+}
+#piger-mini .pg-directory .pg-row>.pb-icon {width:15px;height:15px}
+#piger-mini .pg-directory .pg-muted .pg-small {font-size:10.5px;font-weight:475}
+#piger-mini .pg-fav-key {
+  position:absolute;top:3px;right:5px;color:var(--pg-dim);font-size:9px;line-height:11px;
+  font-weight:500;font-variant-numeric:tabular-nums;
+}
+#piger-mini .pg-tile:enabled:is(:hover,:focus-visible,[data-previewing]) .pg-fav-key {color:var(--pg-focus)}
+
+/* Keep the animation wordless. A single short outcome sits below the name. */
 #piger-mini .pg-hover-card {
-  position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  width:108px;height:62px;box-shadow:0 2px 9px #08090b20;
-  z-index:4;pointer-events:none;border-radius:10px;background:var(--pg-pale);
-}
-#piger-mini .pg-film {position:relative;display:block;width:93px;height:52px;overflow:hidden;border-radius:7px}
-#piger-mini[data-page="edit"] .pg-hover-card {
+  position:absolute;display:flex;align-items:center;z-index:4;pointer-events:none;
   top:68px;left:11px;width:248px;height:66px;flex-direction:row-reverse;justify-content:space-between;
-  padding:2px 4px 2px 9px;gap:5px;border-radius:6px;box-shadow:none;
+  padding:2px 4px 2px 9px;gap:5px;border-radius:6px;background:var(--pg-pale);
 }
-#piger-mini[data-page="edit"] .pg-quick-preview {top:156px;box-shadow:0 3px 9px #08090b28}
-#piger-mini[data-page="edit"] .pg-film {width:111px;height:62px;border-radius:6px;flex:none}
+#piger-mini .pg-quick-preview {top:156px;box-shadow:0 3px 9px #08090b28}
+#piger-mini:not([data-page="edit"],[data-page="all"]) .pg-hover-card {box-shadow:0 2px 9px #08090b28}
+#piger-mini .pg-film {position:relative;display:block;width:111px;height:62px;border-radius:6px;flex:none;overflow:hidden}
 #piger-mini .pg-film-tool {
-  display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:3px;font-size:11px;
-  line-height:15px;font-weight:500;overflow-wrap:anywhere;color:var(--pg-ink);
+  display:flex;min-width:0;flex:1;flex-direction:column;align-items:flex-start;gap:1px;
+  font-size:11px;line-height:15px;font-weight:550;color:var(--pg-ink);
 }
-#piger-mini .pg-film-tool>.pb-icon {width:16px;height:16px}
-#piger-mini .pg-film-tool>span:last-child {max-height:45px;overflow:hidden}
+#piger-mini .pg-film-tool>.pb-icon {width:15px;height:15px;margin-bottom:2px}
+#piger-mini .pg-film-name,#piger-mini .pg-film-hint {max-width:100%;white-space:nowrap}
+#piger-mini .pg-film-hint {color:var(--pg-dim);font-size:10.5px;line-height:14px;font-weight:450;letter-spacing:-.015em}
 .pg-native-clip {
   --pg-window:var(--pb-bg);pointer-events:none;display:grid;place-items:center;
   position:fixed;width:152px;height:88px;border-radius:10px;background:var(--pb-card);
@@ -243,7 +276,6 @@ body:has(>.pg-native-clip) #aiCorrectionHoverTooltip {visibility:hidden}
 #piger-mini .pg-search-page .pg-tool-line {height:35px;border-radius:9px;position:relative}
 #piger-mini .pg-search-page:not(.has-query) .pg-tally {height:16px;line-height:16px}
 #piger-mini .pg-search-page:not(.has-query) .pg-tool-line {height:34px}
-#piger-mini:not([data-page="edit"]) .pg-film {width:100px;height:56px}
 #piger-mini .pg-search-page .pg-tool-run {
   height:34px;min-width:0;padding:0 4px 0 9px;gap:7px;justify-content:flex-start;
   font-size:11.5px;line-height:17px;font-weight:500;letter-spacing:-.02em;border-radius:9px;

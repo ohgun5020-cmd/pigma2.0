@@ -333,8 +333,14 @@ function createCustomerPanel() {
       case "quick":
       case "tool": runTool(arg); return;
       case "confirm": runTool(state.tool, true); return;
+      case "groups": navigate("edit"); return;
+      case "foldPins":
+        tools.foldPins();
+        signature = "";
+        break;
+      case "addPins":
       case "pickPins":
-        if (state.page !== "edit") return;
+        if (state.page !== "edit" && state.page !== "all") return;
         tools.toggleEdit();
         signature = "";
         break;
@@ -512,7 +518,7 @@ function createCustomerPanel() {
       tools.reset();
       const sameView = wrap.dataset.page === state.page;
       const focus = wrap.contains(document.activeElement) ? document.activeElement : null;
-      const oldScroll = sameView ? wrap.querySelector(".pg-found,.pg-shortcuts")?.scrollTop : 0;
+      const oldScroll = sameView ? wrap.querySelector(".pg-found,.pg-shortcuts,.pg-pin-shelf")?.scrollTop : 0;
       const cursor = focus?.selectionStart;
       signature = revision;
       attr(wrap, "data-page", state.page);
@@ -535,7 +541,7 @@ function createCustomerPanel() {
         all("button", wrap).find(b => b.dataset.miniAction === focus.dataset.miniAction)?.focus({ preventScroll: true });
       }
       if (oldScroll) {
-        const list = wrap.querySelector(".pg-found,.pg-shortcuts");
+        const list = wrap.querySelector(".pg-found,.pg-shortcuts,.pg-pin-shelf");
         if (list) list.scrollTop = oldScroll;
       }
     }

@@ -47,7 +47,7 @@ const miniTerms = [
 const miniPro = new Set(["typo", "fix", "translate", "ocr", "reference"]);
 
 function createCustomerTools(ui) {
-  const { button, label, row, section, divider, header, wrap } = ui;
+  const { button, label, row, section, header, wrap } = ui;
   const normalize = (v) => String(v || "")
     .normalize("NFKC").toLowerCase().normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "").normalize("NFC")
@@ -124,6 +124,7 @@ function createCustomerTools(ui) {
   // Match the prototype's fixed spatial order independently of search rank and pin order.
   const lead = ["unlock", "split", "rename"];
   const motion = createToolMotion(wrap);
+  let favoritesOpen = true;
   let editingPins = false, highlighted = -1, composing = false;
   const picture = t => t.key === "tone" ? "Sun" : t.pic;
   function describe(b, t, saving = false) {
@@ -131,6 +132,7 @@ function createCustomerTools(ui) {
     const text = saving ? copy(pinned(t) ? "miniUnpin" : "miniPin") + " · " + copy(t.key) :
       copy(t.key) + (locked(t) ? " · " + copy(level) : "");
     attr(b, "aria-label", text);
+    attr(b, "aria-description", copy("hint_" + t.key));
     b.disabled = saving ? !pin(t) : disabled(t) && !locked(t);
     if (locked(t)) b.dataset.locked = "true";
     if (saving) attr(b, "aria-pressed", pinned(t));
@@ -153,6 +155,7 @@ function createCustomerTools(ui) {
       attr(find, "aria-keyshortcuts", "/ Control+f Meta+f");
       label(find, "pg-key", "/");
     }
+    if (view === "groups") return bar;
     const saved = button(bar, "pg-edit-favorites", view === "favorites" ? "back" : "favorites",
       copy("miniFavorite"), "MiniPinFilled");
     attr(saved, "aria-pressed", view === "favorites");
@@ -175,19 +178,16 @@ function createCustomerTools(ui) {
       attr(launch, "aria-keyshortcuts", index + 1);
     });
   }
-  function directory(body) {
-    const list = visible();
-    const first = list.filter(t => lead.includes(t.key)).sort((a,b) => lead.indexOf(a.key) - lead.indexOf(b.key));
-    const sorted = [...first, ...list.filter(t => !lead.includes(t.key))];
-    body.classList.add("pg-toolboard");
-    finder(body, "edit");
-    shortcutsRow(body, sorted);
+  function viewStrip(body, grouped) {
     const strip = el("div", "pg-strip", body);
     if (editingPins) label(strip, "pg-heading", copy("pgChoosePins"));
     else {
-      const groups = button(strip, "pg-heading", "all", copy("pgAllHeading"));
-      icon("MiniChevronDown", groups);
-      attr(groups, "aria-label", copy("pgGroups"));
+      const here = copy(grouped ? "pgGroups" : "pgSeeAll");
+      const there = copy(grouped ? "pgSeeAll" : "pgGroups");
+      const change = button(strip, "pg-heading", grouped ? "all" : "groups", here);
+      icon("MiniChevronRight", change);
+      label(change, "pg-next-view", there);
+      attr(change, "aria-label", here + " → " + there);
     }
     const edit = button(strip, "pg-edit-pins", "pickPins", copy(editingPins ? "pgFinish" : "pgPick"),
       editingPins ? "MiniCheck" : "MiniPinFilled");
@@ -195,28 +195,61 @@ function createCustomerTools(ui) {
     attr(edit, "aria-pressed", editingPins);
     const plan = label(strip, "pg-plan-mark", copy("pgPaid"));
     plan.setAttribute("aria-label", copy("pgPaid"));
-    const grid = el("div", "pg-tiles", body);
-    for (const t of sorted) {
-      const b = button(grid, "pg-tile", (editingPins ? "pin:" : "tool:") + t.key,
-        copy("tile_" + t.key), picture(t));
-      describe(b, t, editingPins);
-      if (editingPins || pinned(t)) {
-        const flag = icon(pinned(t) ? "MiniPinFilled" : "Pin", b);
-        flag.classList.add("pg-flag");
-      }
-      if (miniPro.has(t.key) || locked(t)) el("span", "pg-paid-dot", b);
-    }
-    attr(wrap, "aria-label", "PIGER · " + copy("pgAllHeading"));
+    attr(wrap, "aria-label", "PIGER · " + copy(grouped ? "pgGroups" : "pgAllHeading"));
     attr(wrap, "data-pin-mode", editingPins);
+  }
+  function tile(grid, t, favorite = false, number = 0) {
+    const action = editingPins ? "pin:" : favorite ? "quick:" : "tool:";
+    const b = button(grid, "pg-tile", action + t.key, copy("tile_" + t.key), picture(t));
+    describe(b, t, editingPins);
+    if (favorite) {
+      if (number) {
+        label(b, "pg-fav-key", number);
+        attr(b, "aria-keyshortcuts", number);
+      }
+    } else if (editingPins || pinned(t)) {
+      const flag = icon(pinned(t) ? "MiniPinFilled" : "Pin", b);
+      flag.classList.add("pg-flag");
+    }
+    if (miniPro.has(t.key) || locked(t)) el("span", "pg-paid-dot", b);
+  }
+  function directory(body) {
+    const list = visible();
+    const first = list.filter(t => lead.includes(t.key)).sort((a,b) => lead.indexOf(a.key) - lead.indexOf(b.key));
+    const sorted = [...first, ...list.filter(t => !lead.includes(t.key))];
+    body.classList.add("pg-toolboard");
+    finder(body, "all");
+    shortcutsRow(body, sorted);
+    viewStrip(body, false);
+    const grid = el("div", "pg-tiles", body);
+    for (const t of sorted) tile(grid, t);
   }
   function home(body) {
     const tools = visible();
-    header("pgGroups");
-    body.classList.add("pg-directory");
-    button(body, "pg-find", "search", copy("miniType"), "Search");
-    row(body, "favorites", copy("miniFavorite"), tools.filter(pinned).length, "Pin").classList.add("pg-favorites");
-    divider(body);
-    const list = section(body, copy("miniGroups"));
+    const pins = tools.filter(pinned);
+    const recent = launchOrder(pins);
+    body.classList.add("pg-toolboard", "pg-directory");
+    finder(body, "groups");
+    viewStrip(body, true);
+    const bar = el("div", "pg-fav-bar", body);
+    const fold = button(bar, "pg-fold-pins", "foldPins", copy("miniFavorite"), "MiniPinFilled");
+    attr(fold, "aria-expanded", favoritesOpen);
+    attr(fold, "aria-controls", "pg-favorite-tools");
+    label(fold, "pg-fav-count", pins.length);
+    icon("MiniChevronDown", fold);
+    button(bar, "pg-manage-pins", "favorites", copy("pgManagePins"));
+    const shelf = el("div", "pg-pin-shelf", body);
+    shelf.id = "pg-favorite-tools";
+    shelf.hidden = !favoritesOpen;
+    if (favoritesOpen && pins.length) {
+      const grid = el("div", "pg-tiles", shelf);
+      for (const t of new Set([...recent, ...pins])) {
+        tile(grid, t, true, recent.slice(0, 3).indexOf(t) + 1);
+      }
+    } else if (favoritesOpen) {
+      button(shelf, "pg-add-favorite", "addPins", copy("pgAddFavorite"), "Pin");
+    }
+    const list = section(body);
     editGroups.slice(0, 5).forEach(([name, picture], i) => {
       const count = tools.filter(t => t.localGroup === i).length;
       if (count) row(list, "category-" + i, copy(name), count, picture);
@@ -248,7 +281,7 @@ function createCustomerTools(ui) {
     if (tools.length) for (const t of new Set([...launchOrder(tools), ...tools])) toolRow(list, t);
     else {
       const blank = empty(list, copy("miniEmpty"), copy("miniPinTip"), "Pin");
-      button(blank, "pg-find-more", "edit", copy("pgSeeAll"));
+      button(blank, "pg-find-more", "all", copy("pgSeeAll"));
     }
   }
   function focusHit(index, scroll = true) {
@@ -372,7 +405,7 @@ function createCustomerTools(ui) {
     attr(results, "aria-label", copy("pgResults"));
     const foot = el("div", "pg-search-footer", body);
     button(foot, "pg-search-back", "back", "", "MiniArrowLeft", copy("back"));
-    button(foot, "pg-view-grid", "edit", copy("pgSeeAll"));
+    button(foot, "pg-view-grid", "all", copy("pgSeeAll"));
     label(foot, "pg-enter-note", copy("pgEnter"));
     updateResults();
   }
@@ -381,7 +414,8 @@ function createCustomerTools(ui) {
     motion.reset();
   }
   function leave(page) {
-    if (page !== "edit") editingPins = false;
+    editingPins = false;
+    if (page === "home" || page === "all" || page === "edit") favoritesOpen = true;
     if (page !== "search") composing = false;
     motion.reset();
   }
@@ -397,9 +431,9 @@ function createCustomerTools(ui) {
     }
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
         target.closest?.("input,textarea,select,[contenteditable]")) return false;
-    if (page !== "edit") return false;
+    if (page !== "edit" && page !== "all") return false;
     if (!editingPins && /^[123]$/.test(key)) {
-      const launch = all(".pg-run", wrap)[Number(key) - 1];
+      const launch = wrap.querySelector('[aria-keyshortcuts="' + key + '"]');
       if (!launch) return false;
       if (!event.repeat) launch.click();
       return true;
@@ -419,14 +453,15 @@ function createCustomerTools(ui) {
     return false;
   }
   function show(page, body) {
-    if (page === "edit") directory(body);
-    else if (page === "all") home(body);
+    if (page === "edit" && !editingPins) home(body);
+    else if (page === "all" || page === "edit") directory(body);
     else if (page === "favorites") favorites(body);
     else if (page === "search") searchView(body);
     else if (/^category-[0-4]$/.test(page)) category(body, Number(page.slice(-1)));
   }
   return {
     show, toggle, stateKey, entry, setTerm, clear, locked, tier, disabled, keyboard, leave,
+    foldPins() { favoritesOpen = !favoritesOpen; },
     toggleEdit, reset: motion.reset, inComposition: () => composing,
     resetAccount() { clear(); leave("home"); },
   };
