@@ -359,6 +359,17 @@ const progressFraction = line(progressTop, "");
 const progressMeter = el("progress", "", progress);
 progressMeter.max = 100;
 let job = null;
+function exportCaption(state) {
+  if (state.cancelRequested) return copy("stopping");
+  if (!state.busy && state.quota?.checking) return copy("pgServer");
+  return copy(job?.phase || "pgAnalyzing");
+}
+// The producer's last message can precede the actual PSD write. Use
+// the consumer's ordered events, not arrival time on the message bus.
+document.addEventListener("piger:export-stage", event => {
+  job = event.detail?.phase ? event.detail : null;
+  schedule();
+});
 
 // The native download URL and click handler remain the only way to save a result.
 const downloadSection = $("downloadSection");
@@ -609,20 +620,18 @@ function renderMain(s) {
   mainStack.classList.toggle("pb-running", !!s.busy);
   const checkingQuota = !s.busy && !!s.quota?.checking;
   progress.hidden = !s.busy && !checkingQuota;
-  if (checkingQuota || (s.busy && !job)) {
-    const caption = copy(checkingQuota ? "pgQuotaCheck" : s.cancelRequested ? "stopping" : "building");
+  if (!s.busy) job = null;
+  if (checkingQuota || s.busy) {
+    const caption = exportCaption(s);
+    const total = Number(job?.total) || 0;
+    const done = Math.max(0, Math.min(Number(job?.current) || 0, total));
+    const frame = job?.rootCount > 1 && job.rootIndex ? job.rootIndex + "/" + job.rootCount : "";
+    const layers = total ? (frame ? done + "/" + total : done + " / " + total) : "";
     put(progressTitle, caption);
-    put(progressName, title);
-    put(progressFraction, "");
+    put(progressName, job?.layerName || job?.rootName || title);
+    put(progressFraction, [frame, layers].filter(Boolean).join(" · "));
     attr(progressMeter, "aria-label", caption);
-    progressMeter.removeAttribute("value");
-  } else if (s.busy && job) {
-    const done = Math.max(0, Math.min(Number(job.current) || 0, Number(job.total) || 0));
-    put(progressTitle, copy(s.cancelRequested ? "stopping" : "building"));
-    attr(progressMeter, "aria-label", copy("building"));
-    put(progressName, job.layerName || job.rootName || title);
-    put(progressFraction, job.total ? done + " / " + job.total : "");
-    if (job.total) progressMeter.value = (done / job.total) * 100;
+    if (total) progressMeter.value = (done / total) * 100;
     else progressMeter.removeAttribute("value");
   }
   const archive = !$("packagePsdOnly").checked || multi;
@@ -1260,8 +1269,6 @@ function mountPanel() {
       acceptPreview(message);
       return;
     }
-    if (message.type === "export-progress" || message.type === "export-started") job = message;
-    if (/^export-(finished|error|failed|cancelled|canceled|bundle-started)$/.test(message.type)) job = null;
     schedule();
   });
   app.dataset.pbReady = "true";

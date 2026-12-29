@@ -125,13 +125,9 @@
 #piger-mini .pg-shortcuts {display:flex;align-items:center;gap:4px;height:32px;padding:5px 0 0}
 #piger-mini .pg-shortcuts .pg-run {
   flex:1;position:relative;min-width:0;height:27px;gap:2px;font-size:10.5px;border-radius:5px;
-  padding:0 3px 0 2px;color:var(--pg-ink);background:var(--pg-field);
-}
-#piger-mini .pg-shortcuts .pg-run .pg-key {
-  order:-1;min-width:11px;margin:0;padding:0 1px;color:var(--pg-dim);background:none;
+  padding:0 3px;color:var(--pg-ink);background:var(--pg-field);
 }
 #piger-mini .pg-run:enabled:is(:hover,:focus-visible,[data-previewing]) {color:white;background:var(--pg-hover)}
-#piger-mini .pg-run:enabled:is(:hover,:focus-visible,[data-previewing]) .pg-key {color:var(--pg-focus)}
 #piger-mini .pg-pin-help {color:var(--pg-dim);font-size:10.5px;line-height:14px;margin:auto;text-align:center}
 #piger-mini .pg-strip {display:flex;align-items:center;height:25px;gap:3px;padding:0 1px}
 #piger-mini .pg-strip .pg-heading {margin-right:auto;font-size:11px;font-weight:500;gap:4px;height:24px;display:flex;align-items:center}
@@ -164,8 +160,7 @@
 #piger-mini .pg-tile:enabled:is(:hover,:focus-visible,[data-previewing]) .pg-paid-dot {background:white}
 #piger-mini .pg-tile[aria-pressed=false] .pg-flag {opacity:.52}
 
-/* Both directories use the same tool order and preview. Only saved tools
-   get number keys. The shelf scrolls independently for long pin lists. */
+/* The shelf scrolls independently for long pin lists. */
 #piger-mini .pg-heading .pg-next-view {color:var(--pg-dim);font-size:10.5px}
 #piger-mini .pg-strip button.pg-heading:hover .pg-next-view {color:var(--pg-ink)}
 #piger-mini .pg-directory .pg-edit-actions {grid-template-columns:1fr}
@@ -194,11 +189,31 @@
 }
 #piger-mini .pg-directory .pg-row>.pb-icon {width:15px;height:15px}
 #piger-mini .pg-directory .pg-muted .pg-small {font-size:10.5px;font-weight:475}
-#piger-mini .pg-fav-key {
-  position:absolute;top:3px;right:5px;color:var(--pg-dim);font-size:9px;line-height:11px;
-  font-weight:500;font-variant-numeric:tabular-nums;
+#piger-mini [data-sort-id],#piger-mini [data-sort-id] .pg-tool-run {
+  position:relative;cursor:grab;touch-action:none;user-select:none;
 }
-#piger-mini .pg-tile:enabled:is(:hover,:focus-visible,[data-previewing]) .pg-fav-key {color:var(--pg-focus)}
+#piger-mini .pg-grip {width:16px;height:32px;display:grid;place-items:center;flex:none;color:var(--pg-dim)}
+#piger-mini .pg-grip::before {
+  content:"";width:2px;height:2px;border-radius:50%;background:currentColor;opacity:.7;
+  margin-right:4px;box-shadow:0 -4px,0 4px,4px -4px,4px 0,4px 4px;
+}
+#piger-mini .pg-saved .pg-tool-run {min-width:0;gap:5px;font-weight:500;font-size:11.5px;padding:0 3px}
+#piger-mini .pg-saved .pg-tool-run>.pb-icon {width:15px;height:15px}
+#piger-mini .pg-move {width:24px;height:30px;flex:none;border-radius:5px;color:var(--pg-dim)}
+#piger-mini .pg-move .pb-icon {width:13px;height:13px}
+#piger-mini .pg-move[data-mini-action^="pgMoveUp"] .pb-icon {transform:rotate(180deg)}
+#piger-mini .pg-move:disabled {opacity:.25}
+#piger-mini .pg-move:enabled:hover {color:var(--pg-ink);background:var(--pg-pale)}
+#piger-mini[data-reordering] [data-sort-id],#piger-mini[data-reordering] [data-sort-id] * {cursor:grabbing}
+#piger-mini[data-reordering] [data-moving] {
+  z-index:5;background:var(--pg-hover);color:white;border-radius:5px;
+  box-shadow:inset 0 0 0 1px var(--pg-focus),0 3px 8px #0003;
+}
+#piger-mini [data-moving] :is(.pg-tool-run,.pg-grip,.pg-move) {color:white;background:transparent}
+#piger-mini [data-moving] > .pb-icon,#piger-mini [data-moving] .pg-grip {color:var(--pg-focus)}
+@media (prefers-reduced-motion:no-preference) {
+  #piger-mini[data-reordering] [data-sort-id]:not([data-moving]) {transition:translate .12s ease-out}
+}
 
 /* Keep the animation wordless. A single short outcome sits below the name. */
 #piger-mini .pg-hover-card {

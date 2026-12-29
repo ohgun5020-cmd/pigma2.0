@@ -197,7 +197,8 @@ html[data-piger-ui] .pg-preview-entry:hover {background:var(--pb-card)}
 #piger-mini .pg-found {height:202px;padding:4px 12px 8px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #piger-mini .pg-found::-webkit-scrollbar {width:3px}
 #piger-mini .pg-search-box .pg-tip {height:32px}
-#piger-mini .pg-saved {height:auto;min-height:68px;max-height:240px}
+/* Keep six complete 38px rows plus the 4px top inset in a long list. */
+#piger-mini .pg-saved {height:auto;min-height:68px;max-height:232px}
 #piger-mini .pg-intro {height:40px;padding:0 16px;border-bottom:1px solid var(--pg-border);display:flex;align-items:center;gap:6px}
 #piger-mini .pg-number {margin-left:auto;text-align:center;flex:none;min-width:27px;line-height:20px;font-size:11.5px;border-radius:6px;background:var(--pg-tint);color:var(--pg-positive)}
 #piger-mini .pg-blank {display:flex;height:152px;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}

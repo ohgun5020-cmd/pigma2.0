@@ -69,7 +69,8 @@ function createCustomerViews(ui, media) {
     attr(bar, "role", "status");
     const left = copy("pgLeft", quota.remaining);
     if (s.busy || checking) {
-      const status = copy(checking ? "pgQuotaCheck" : s.cancelRequested ? "stopping" : "building");
+      const status = exportCaption(s);
+      bar.dataset.phase = checking ? "pgServer" : job?.phase || "pgAnalyzing";
       bar.classList.add("pg-progress");
       const caption = label(bar, "pg-small pg-progress-label", status);
       if (!checking) {
@@ -77,8 +78,7 @@ function createCustomerViews(ui, media) {
         attr(spinner, "aria-hidden", "true");
         caption.prepend(spinner);
       }
-      const counted = s.busy && job?.total > 0;
-      if (counted) label(bar, "pg-small pg-progress-count", progressFraction.textContent);
+      if (s.busy) label(bar, "pg-small pg-progress-count", progressFraction.textContent);
       const meter = el("progress", "", bar);
       attr(meter, "aria-label", status);
     } else if (pending || locked || problem) {
@@ -238,7 +238,7 @@ function createCustomerViews(ui, media) {
   }
 
   function resultView(body, s, state) {
-    header("miniDone");
+    header(state.page === "importResult" ? "miniDone" : "pgSaveReady");
     if (state.page === "importResult") {
       message(body, copy("imported"), completedFile, "MiniCheck", "home", copy("miniOK"));
       return;

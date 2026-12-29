@@ -14,6 +14,14 @@ pgLeft|{n}회 남음|{n} left|Quedan {n}|残り {n} 回|剩余 {n} 次
 pgUnlimited|무제한|Unlimited|Sin límite|無制限|不限次数
 pgQuotaCheck|이용 횟수를 확인하고 있어요.|Checking export allowance…|Verificando el saldo…|残りの回数を確認しています。|正在检查剩余次数…
 pgWait|확인 중…|Checking…|Comprobando…|確認中…|检查中…
+pgServer|서버 확인|Checking server|Verificando servidor|サーバー確認中|检查服务器
+pgAnalyzing|레이어 분석|Analyzing layers|Analizando capas|レイヤー解析中|分析图层
+pgWriting|PSD 생성|Creating PSD|Creando PSD|PSD 作成中|生成 PSD
+pgSaving|저장 준비|Preparing to save|Preparando archivo|保存準備中|准备保存
+pgSaveReady|저장 준비 완료|Ready to save|Listo para guardar|保存の準備完了|已可保存
+pgReorder|드래그로 순서 변경|Drag to reorder|Arrastra para ordenar|ドラッグで並べ替え|拖动排序
+pgMoveUp|위로 이동|Move up|Subir|上に移動|上移
+pgMoveDown|아래로 이동|Move down|Bajar|下に移動|下移
 pgLimit|이용 한도 도달|Limit reached|Límite alcanzado|上限に達しました|已达上限
 pgNoCredit|남은 횟수가 없어요. 플랜을 확인하세요.|No exports left. Check your plan.|Sin saldo. Revisa tu plan.|残り 0 回です。プランをご確認ください。|次数已用完，请查看套餐。
 pgShort|횟수 부족|Not enough credits|Saldo insuficiente|残り回数が不足|剩余次数不足
@@ -24,7 +32,7 @@ pgTimeout|응답이 늦어요. 다시 시도하세요.|Request timed out. Try ag
 pgChanged|선택이 바뀌었어요. 다시 확인하세요.|Selection changed. Check it first.|Cambió la selección. Revísala.|選択が変わりました。ご確認ください。|选择已更改，请确认。
 pgRetry|다시 시도|Try again|Reintentar|再試行|重试
 pgTabGroup|작업 선택|Workspace|Área de trabajo|作業の選択|选择操作
-pgChoosePinsHint|고정한 도구는 1 · 2 · 3 키로 바로 실행해요|Pin tools to use keys 1 · 2 · 3|Fija herramientas para usar 1 · 2 · 3|固定したツールは 1・2・3 で実行|按 1、2、3 快速使用已固定的工具
+pgChoosePinsHint|고정한 도구가 여기에 표시돼요|Pinned tools appear here|Aquí verás las herramientas fijadas|固定したツールをここに表示|已固定的工具会显示在这里
 pgFindName|도구 이름으로 찾기|Search by name|Buscar por nombre|名前で検索|按名称搜索
 pgAll|모든 도구|All tools|Ver todo|全ツール|全部工具
 pgSavePSD|PSD 저장|Save PSD|Guardar PSD|PSD保存|保存 PSD

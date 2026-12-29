@@ -127,6 +127,7 @@ function createToolMotion(wrap, native = false) {
   }
 
   function show(b, instant) {
+    if (wrap.hasAttribute("data-reordering")) return;
     const tool = commands.get(b);
     if (!tool || owner === b || (pending === b && !instant)) return;
     const grid = !native && ["edit", "all"].includes(wrap.dataset.page);

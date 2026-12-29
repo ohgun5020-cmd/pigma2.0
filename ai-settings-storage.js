@@ -22,6 +22,8 @@
   });
 
   let cachedAiSettings = DEFAULT_AI_SETTINGS;
+  let shortcutWrites = Promise.resolve();
+  let shortcutRevision = 0;
 
   if (typeof originalOnMessage !== "function") {
     return;
@@ -29,14 +31,17 @@
 
   figma.ui.onmessage = async message => {
     if (isAiCorrectionShortcutsMessage(message)) {
-      if (message.type === "request-ai-correction-shortcuts") {
-        await postAiCorrectionShortcuts();
-        return;
-      }
-
-      await writeAiCorrectionShortcuts(message.pinnedIds);
-      await postAiCorrectionShortcuts();
-      return;
+      // Serialize writes, including rapid successive drops. Do not send an
+      // old read back to the panel after a newer order has been submitted.
+      const revision = ++shortcutRevision;
+      const save = async () => {
+        if (message.type === "update-ai-correction-shortcuts") {
+          await writeAiCorrectionShortcuts(message.pinnedIds);
+        }
+        if (revision === shortcutRevision) await postAiCorrectionShortcuts(revision);
+      };
+      shortcutWrites = shortcutWrites.then(save, save);
+      return shortcutWrites;
     }
 
     if (isAiSettingsMessage(message)) {
@@ -65,7 +70,7 @@
     );
   }
 
-  async function postAiCorrectionShortcuts() {
+  async function postAiCorrectionShortcuts(revision) {
     const state = { type: "ai-correction-shortcuts-state", pinnedIds: [] };
     try {
       state.pinnedIds = normalizeShortcutIds(await figma.clientStorage.getAsync(AI_CORRECTION_SHORTCUTS_KEY));
@@ -73,7 +78,7 @@
       // Only a storage failure should let the UI fall back to its local pins.
       state.unavailable = true;
     }
-    figma.ui.postMessage(state);
+    if (revision === shortcutRevision) figma.ui.postMessage(state);
   }
 
   async function writeAiCorrectionShortcuts(pinnedIds) {

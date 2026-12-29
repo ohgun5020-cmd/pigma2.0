@@ -108,10 +108,11 @@ function createCustomerTools(ui) {
   }
   function toolRow(parent, t) {
     const item = el("div", "pg-tool-line", parent);
-    const run = button(item, "pg-tool-run", "tool:" + t.key, copy(t.key), picture(t));
+    const savedList = parent.classList.contains("pg-saved");
+    const run = button(item, "pg-tool-run", "tool:" + t.key, copy((savedList ? "row_" : "") + t.key), picture(t));
     describe(run, t);
     if (miniPro.has(t.key) || locked(t)) {
-      if (parent === results) el("span", "pg-paid-dot", run);
+      if (parent === results || savedList) el("span", "pg-paid-dot", run);
       else label(run, "pg-pro", tier(t));
     }
     const saved = pinned(t);
@@ -124,6 +125,7 @@ function createCustomerTools(ui) {
   // Match the prototype's fixed spatial order independently of search rank and pin order.
   const lead = ["unlock", "split", "rename"];
   const motion = createToolMotion(wrap);
+  const ordering = createPinOrdering(wrap, motion);
   let favoritesOpen = true;
   let editingPins = false, highlighted = -1, composing = false;
   const picture = t => t.key === "tone" ? "Sun" : t.pic;
@@ -140,8 +142,7 @@ function createCustomerTools(ui) {
   }
   function launchOrder(list) {
     const keys = new Map(list.map(t => [t.id, t]));
-    // Native pins are appended in order. An unassigned key must never run a
-    // suggestion or a command from an obsolete local shortcut list.
+    // New pins start at the front. User reordering preserves that display order.
     if (!shortcuts) return [];
     const recent = all("button[data-shortcut-for]", shortcuts)
       .map(b => keys.get(b.dataset.shortcutFor)).filter(t => t && pinned(t)).reverse();
@@ -174,8 +175,7 @@ function createCustomerTools(ui) {
     entries.forEach((t, index) => {
       const launch = button(row, "pg-run", "quick:" + t.key, copy("tile_" + t.key));
       describe(launch, t);
-      label(launch, "pg-key", index + 1);
-      attr(launch, "aria-keyshortcuts", index + 1);
+      ordering.attach(launch, t, index, entries.length);
     });
   }
   function viewStrip(body, grouped) {
@@ -198,20 +198,16 @@ function createCustomerTools(ui) {
     attr(wrap, "aria-label", "PIGER · " + copy(grouped ? "pgGroups" : "pgAllHeading"));
     attr(wrap, "data-pin-mode", editingPins);
   }
-  function tile(grid, t, favorite = false, number = 0) {
+  function tile(grid, t, favorite = false) {
     const action = editingPins ? "pin:" : favorite ? "quick:" : "tool:";
     const b = button(grid, "pg-tile", action + t.key, copy("tile_" + t.key), picture(t));
     describe(b, t, editingPins);
-    if (favorite) {
-      if (number) {
-        label(b, "pg-fav-key", number);
-        attr(b, "aria-keyshortcuts", number);
-      }
-    } else if (editingPins || pinned(t)) {
+    if (!favorite && (editingPins || pinned(t))) {
       const flag = icon(pinned(t) ? "MiniPinFilled" : "Pin", b);
       flag.classList.add("pg-flag");
     }
     if (miniPro.has(t.key) || locked(t)) el("span", "pg-paid-dot", b);
+    return b;
   }
   function directory(body) {
     const list = visible();
@@ -243,9 +239,8 @@ function createCustomerTools(ui) {
     shelf.hidden = !favoritesOpen;
     if (favoritesOpen && pins.length) {
       const grid = el("div", "pg-tiles", shelf);
-      for (const t of new Set([...recent, ...pins])) {
-        tile(grid, t, true, recent.slice(0, 3).indexOf(t) + 1);
-      }
+      const ordered = Array.from(new Set([...recent, ...pins]));
+      ordered.forEach((t, i) => ordering.attach(tile(grid, t, true), t, i, ordered.length));
     } else if (favoritesOpen) {
       button(shelf, "pg-add-favorite", "addPins", copy("pgAddFavorite"), "Pin");
     }
@@ -274,12 +269,14 @@ function createCustomerTools(ui) {
     const tools = visible().filter(pinned);
     if (tools.length) {
       const intro = el("div", "pg-intro", body);
-      label(intro, "pg-small", copy("miniPinTip"));
+      label(intro, "pg-small", copy(tools.length > 1 ? "pgReorder" : "miniPinTip"));
       label(intro, "pg-number", tools.length);
     }
     const list = el("div", "pg-found pg-saved", body);
-    if (tools.length) for (const t of new Set([...launchOrder(tools), ...tools])) toolRow(list, t);
-    else {
+    if (tools.length) {
+      const ordered = Array.from(new Set([...launchOrder(tools), ...tools]));
+      ordered.forEach((t, i) => ordering.attach(toolRow(list, t).parentElement, t, i, ordered.length));
+    } else {
       const blank = empty(list, copy("miniEmpty"), copy("miniPinTip"), "Pin");
       button(blank, "pg-find-more", "all", copy("pgSeeAll"));
     }
@@ -414,6 +411,7 @@ function createCustomerTools(ui) {
     motion.reset();
   }
   function leave(page) {
+    ordering.cancel();
     editingPins = false;
     if (page === "home" || page === "all" || page === "edit") favoritesOpen = true;
     if (page !== "search") composing = false;
@@ -423,6 +421,7 @@ function createCustomerTools(ui) {
     if (composing) return false;
     const { key, target } = event;
     if (key === "Escape") {
+      if (ordering.cancel()) return true;
       if (editingPins) {
         ui.togglePins();
         return true;
@@ -432,12 +431,6 @@ function createCustomerTools(ui) {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
         target.closest?.("input,textarea,select,[contenteditable]")) return false;
     if (page !== "edit" && page !== "all") return false;
-    if (!editingPins && /^[123]$/.test(key)) {
-      const launch = wrap.querySelector('[aria-keyshortcuts="' + key + '"]');
-      if (!launch) return false;
-      if (!event.repeat) launch.click();
-      return true;
-    }
     const buttons = all(".pg-tile", wrap);
     if (!buttons.length) return false;
     const index = buttons.indexOf(target);
@@ -462,7 +455,7 @@ function createCustomerTools(ui) {
   return {
     show, toggle, stateKey, entry, setTerm, clear, locked, tier, disabled, keyboard, leave,
     foldPins() { favoritesOpen = !favoritesOpen; },
-    toggleEdit, reset: motion.reset, inComposition: () => composing,
+    toggleEdit, reset() { ordering.cancel(); motion.reset(); }, inComposition: () => composing,
     resetAccount() { clear(); leave("home"); },
   };
 }

@@ -1320,7 +1320,8 @@ if ($uiBundle.Contains($uiPreparedDownloadBlobFind)) {
     -Replace $uiPreparedDownloadBlobReplace `
     -ExpectedCount 1 `
     -Label 'ui prepared download local blob release'
-} elseif ($uiBundle.Contains($uiPreparedDownloadBlobReplace) -or $uiBundle.Contains($uiPreparedDownloadBlobCancelReplace)) {
+} elseif ($uiBundle.Contains($uiPreparedDownloadBlobReplace) -or $uiBundle.Contains($uiPreparedDownloadBlobCancelReplace) -or
+    $uiBundle.Contains($uiPreparedDownloadBlobCancelReplace.Replace('){let a=URL', '){if(D.exportCancelRequested)return;let a=URL'))) {
   # Already patched in this UI bundle variant.
 } else {
   throw 'Could not patch UI prepared download local blob release.'
@@ -1441,7 +1442,8 @@ if ($uiBundle.Contains($uiExportRootCancelFind)) {
     -Replace $uiExportRootCancelReplace `
     -ExpectedCount 1 `
     -Label 'ui PSD root build error guard'
-} elseif ($uiBundle.Contains($uiExportRootCancelReplace)) {
+} elseif ($uiBundle.Contains($uiExportRootCancelReplace) -or
+    $uiBundle.Contains($uiExportRootCancelReplace.Replace('n.builtFiles.length<n.rootCount&&qn', '!e.pigerRequestedNext&&n.builtFiles.length<n.rootCount&&qn'))) {
   # Already patched in this UI bundle variant.
 } else {
   throw 'Could not patch UI PSD cancel after root build.'
@@ -1502,7 +1504,8 @@ if ($uiBundle.Contains($uiExportDownloadReadyCancelFind)) {
     -Replace $uiExportDownloadReadyCancelReplace `
     -ExpectedCount 1 `
     -Label 'ui PSD cancel reset on download ready'
-} elseif ($uiBundle.Contains($uiExportDownloadReadyCancelReplace)) {
+} elseif ($uiBundle.Contains($uiExportDownloadReadyCancelReplace) -or
+    $uiBundle.Contains($uiExportDownloadReadyCancelReplace.Replace('){let a=URL', '){if(D.exportCancelRequested)return;let a=URL'))) {
   # Already patched in this UI bundle variant.
 } else {
   throw 'Could not patch UI PSD cancel reset on download ready.'
@@ -3609,7 +3612,7 @@ function pigerSvgPathNeedsSmartObject(e){let t=pigerSvgDecodeAttr(e);if(!t||/[Zz
 function pigerSvgPointCount(e){let t=pigerSvgDecodeAttr(e).trim().match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g);return t?Math.floor(t.length/2):0}
 function pigerSvgHasOpenStrokeSubpath(e){if(!e||typeof e!="string")return!1;let t=/<path\b[^>]*>/gi,r;for(;(r=t.exec(e));){let o=pigerSvgAttr(r[0],"d");if(o&&pigerSvgPathNeedsSmartObject(o))return!0}let n=/<polyline\b[^>]*>/gi,i;for(;(i=n.exec(e));){let o=pigerSvgAttr(i[0],"points");if(o&&pigerSvgPointCount(o)>2)return!0}return!1}
 function pigerGuessImageBytesMimeType(e){return e&&e.length>=8&&e[0]===137&&e[1]===80&&e[2]===78&&e[3]===71?"image/png":e&&e.length>=3&&e[0]===255&&e[1]===216&&e[2]===255?"image/jpeg":e&&e.length>=6&&e[0]===71&&e[1]===73&&e[2]===70?"image/gif":e&&e.length>=12&&e[0]===82&&e[1]===73&&e[2]===70&&e[3]===70&&e[8]===87&&e[9]===69&&e[10]===66&&e[11]===80?"image/webp":"image/png"}
-async function pigerResolveSingleImageFillSource(e){let t=pigerVisibleImageFillEntries(e);if(t.length!==1)return null;let r=t[0].paint.imageHash;try{let o=figma.getImageByHash(r);if(!o)return null;let n=await o.getBytesAsync();return n&&n.length>0?{hash:r,bytes:n,mimeType:pigerGuessImageBytesMimeType(n)}:null}catch(o){return null}}
+async function pigerResolveSingleImageFillSource(e){let t=pigerVisibleImageFillEntries(e);if(t.length!==1)return null;let r=t[0].paint.imageHash;let source=globalThis.pigerOriginalImageSource&&globalThis.pigerOriginalImageSource(e.id,r);if(source)return{hash:r,bytes:source.bytes,mimeType:source.mimeType};try{let o=figma.getImageByHash(r);if(!o)return null;let n=await o.getBytesAsync();return n&&n.length>0?{hash:r,bytes:n,mimeType:pigerGuessImageBytesMimeType(n)}:null}catch(o){return null}}
 async function pigerExportImageFillSmartObjectBitmap(e,t,r=null){let o=await qn(e,t,r);if(o&&o.kind==="bitmap"){o.smartObject=!0,o.smartObjectSourceKind="image-fill-preview";let n=await pigerResolveSingleImageFillSource(e);n&&(o.smartObjectSourceKind="original-image-fill",o.smartObjectSourceHash=n.hash,o.smartObjectSourceBytes=n.bytes,o.smartObjectSourceMimeType=n.mimeType)}return o}
 function pigerPsdFillStackEntries(e){return e.slice().reverse()}
 function pigerColorBurnOpacityScale(e){return e&&e.blendMode==="COLOR_BURN"?.875:1}
@@ -3903,6 +3906,42 @@ $bundle = Replace-Exact -Text $bundle `
   -Find 'strategy:a.strategy,svgString:E,fill:a.fill' `
   -Replace 'strategy:a.strategy,svgString:E,svgViewport:!o&&!n?globalThis.pigerVectorViewport(E,r,t.documentBounds):null,fill:a.fill' `
   -ExpectedCount 1 -Label 'pass original vector coordinates to the PSD writer'
+
+# Run a bounded set of small export-only operations inside the original
+# runtime so the existing cancellation, text, fallback and artboard paths
+# remain authoritative for every root.
+$batchSource = [System.IO.File]::ReadAllText((Join-Path $root 'psd-export-batches.js'), [System.Text.Encoding]::UTF8)
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'async function gr(e,t,r=null){' `
+  -Replace ($batchSource + "`n" + 'async function gr(e,t,r=null){') `
+  -ExpectedCount 1 -Label 'bounded PSD leaf collector'
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'for(let i of n){let a=await Mn(i,t,r);a&&o.push(a)}' `
+  -Replace 'o=await pigerCollectLayers(n,t,r,true);' `
+  -ExpectedCount 1 -Label 'batch independent group siblings'
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'let g=mt(e,t),y=[];for(let m of g){let T=await ct(m,p);T&&y.push(T)}' `
+  -Replace 'let g=mt(e,t),y=await pigerCollectLayers(g,p,null,false);' `
+  -ExpectedCount 1 -Label 'batch independent root siblings'
+# Synthetic backgrounds count toward the estimate, but do not call Me().
+# Finish their counter only when all the actual layers have been collected.
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'ae("payload-nodes-built",{rootName:p.rootName' `
+  -Replace 'if(p.currentLeaf<p.totalLeaves){p.currentLeaf=p.totalLeaves;Y(p,p.rootName)}ae("payload-nodes-built",{rootName:p.rootName' `
+  -ExpectedCount 1 -Label 'complete layer analysis including generated backgrounds'
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'function Y(e,t){let r=Date.now();' `
+  -Replace 'function Y(e,t){if(e.pigerBatch)return;let r=Date.now();' `
+  -ExpectedCount 1 -Label 'post ordered progress after a batch'
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'let c=await Jn(e,t);if(c)return c;t.warnings.add(' `
+  -Replace 'let c=await Jn(e,t);if(c)return c;if(t.pigerBatch&&!O.forceBitmapVectorPreview&&!pigerHasVisibleImageFill(e))throw new Error("Retry SVG in sequence");t.warnings.add(' `
+  -ExpectedCount 1 -Label 'retry a rejected concurrent SVG before using the original bitmap fallback'
+
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'rootIndex:t+1,rootCount:e.rootCount,payload:c}),qe(l)' `
+  -Replace 'rootIndex:t+1,rootCount:e.rootCount,payload:c,allowNextRoot:pigerAllowNextRoot(e,t)}),qe(l)' `
+  -ExpectedCount 1 -Label 'limit PSD read ahead by paired root sizes'
 
 # The six export-only wrappers are removed in their own finally blocks.
 # Register each new frame for targeted recovery, without traversing the canvas.

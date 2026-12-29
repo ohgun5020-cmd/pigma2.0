@@ -12,10 +12,10 @@ const iconLicense = read("LICENSE-lucide.txt");
 if (iconLicense.includes("*/")) throw new Error("Invalid icon license comment");
 const css = "/*\n" + iconLicense + "\n*/\n" +
   ["panel.css", "dialogs.css", "customer.css", "customer-commands.css"].map(read).join("\n");
-const handoff = ["variable-type.js", "handoff.js"].map(read).join("\n");
+const handoff = ["variable-type.js", "handoff.js", "export-flow.js"].map(read).join("\n");
 const scenes = JSON.parse(read("customer-motion.json"));
 const js = "const pgToolMotion = " + JSON.stringify(scenes) + ";\n" + [
-  "strings.js", "panel.js", "customer-media.js", "customer-motion.js", "customer-tools.js", "customer-views.js",
+  "strings.js", "panel.js", "customer-media.js", "customer-motion.js", "customer-order.js", "customer-tools.js", "customer-views.js",
   "customer.js", "dialogs.js"
 ].map(read).join("\n");
 // Parse in the same function scope used by the UI. Stop before writing an invalid bundle.
@@ -112,6 +112,21 @@ const startBundle = 'case"export-bundle-started":Xi(!0);';
 const startHandoff = startBundle + "pigerHandoff.begin(e);";
 if (result.split(startBundle).length !== 2) throw new Error("Missing or ambiguous export queue");
 if (!result.includes(startHandoff)) result = result.replace(startBundle, startHandoff);
+// Leave the exporter's single-file queue, fallback handling and ZIP writer in
+// place. Install the same hooks on both a clean and a previously built UI.
+for (const [old, current] of [
+  ["fh=fh.then(()=>KS(t))", "fh=fh.then(()=>pigerDispatchExport(t))"],
+  ["await sm(e.fileName,t)", "pigerProgress(\"pgSaving\",e);await sm(e.fileName,t)"],
+  ["function Yi(e,t,n,r,i){let a=URL", "function Yi(e,t,n,r,i){if(D.exportCancelRequested)return;let a=URL"],
+  ["function lm(e,t){pigerHandoff.finish(", "function lm(e,t){if(D.exportCancelRequested)return pigerCancelSave();pigerHandoff.finish("],
+  ['n.builtFiles.length<n.rootCount&&qn({type:"request-next-export-root"})',
+    '!e.pigerRequestedNext&&n.builtFiles.length<n.rootCount&&qn({type:"request-next-export-root"})'],
+  ["for(let[g,v]of p.entries()){let m=()=>{pigerHandoff.trace",
+    "for(let[g,v]of p.entries()){pigerWarmLayerPreviews(p,g);let m=()=>{pigerHandoff.trace"],
+]) {
+  if (!result.includes(current)) result = result.replace(old, current);
+  if (result.split(current).length !== 2) throw new Error("Unexpected export path " + old);
+}
 // On first launch Edit is an inactive native tab. Let its shortcut controller
 // prepare pins for the customer home without making any hidden command visible.
 const hiddenPin = "return hiddenAncestor instanceof HTMLElement && hiddenAncestor.id !== shortcutsId;";
@@ -131,6 +146,7 @@ for (const [hook, patched] of [
 }
 
 insert("HANDOFF", "/* The B layout reads the live selection", handoff, true);
+insert("PIN_ORDER", "function togglePinnedId(id) {", read("pin-order.js"), true);
 insert(
   "STYLE",
   "  </head>",

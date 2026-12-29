@@ -29,6 +29,73 @@ function scene(t, opts) {
   return b;
 }
 
+test("small shapes overlap safely, retry rejected SVG and keep their original order", async t => {
+  const b = scene(t);
+  const shapes = [];
+  let active = 0, peak = 0, rejected = 0, retries = 0;
+  const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  for (let i = 0; i < 16; i++) {
+    const n = b.node("RECTANGLE", "Layer " + i, 12, 8);
+    n.exportAsync = async options => {
+      const svg = options.format === "SVG_STRING";
+      peak = Math.max(peak, ++active);
+      try {
+        await delay(i % 2 ? 1 : 5);
+        if (svg && i === 2) {
+          if (rejected++ === 0) throw new Error("Simulated SVG throttle");
+          retries++;
+          assert.equal(active, 1, "a retry must run after the parallel jobs");
+        }
+        return svg ? '<svg width="12" height="8"><rect width="12" height="8"/></svg>' : fixturePNG(12, 8);
+      } finally { active--; }
+    };
+    b.poster.appendChild(n);
+    shapes.push(n);
+  }
+  const result = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Missing batch")), 3000);
+    b.flags.deliver = m => {
+      if (m.type !== "export-root-ready" && m.type !== "export-error") return;
+      clearTimeout(timer);
+      if (m.type === "export-error") reject(new Error(m.message));
+      else resolve(m);
+    };
+  });
+  await request(b);
+  const { payload, allowNextRoot } = await result;
+  assert.equal(peak, 4);
+  assert.equal(retries, 1);
+  assert.equal(allowNextRoot, false);
+  const ids = shapes.map(n => n.id);
+  const nodes = payload.nodes[0].children.filter(n => ids.includes(n.id));
+  // PSD stores the topmost sibling first, the reverse of Figma's insertion order.
+  assert.deepEqual(nodes.map(n => n.id), ids.slice().reverse());
+  assert.ok(nodes.every(n => n.kind === "vector" && n.svgString));
+  assert.equal(payload.warnings.filter(w => w.includes("SVG/vector")).length, 0);
+  const updates = b.posts.filter(m => m.type === "export-progress");
+  assert.ok(updates.length);
+  assert.equal(updates.at(-1).current, updates.at(-1).total);
+});
+
+test("rapid pin moves persist the last order and cannot echo an older read", async t => {
+  const b = scene(t), key = "piger:ai-correction-action-shortcuts:v1";
+  const set = b.api.clientStorage.setAsync.bind(b.api.clientStorage);
+  let active = 0, peak = 0;
+  b.api.clientStorage.setAsync = async (k, v) => {
+    if (k !== key) return set(k, v);
+    peak = Math.max(peak, ++active);
+    await new Promise(resolve => setTimeout(resolve, v[0] === "a" ? 32 : 1));
+    await set(k, v);
+    active--;
+  };
+  const orders = [["a", "b", "c"], ["c", "a", "b"], ["b", "c", "a"]];
+  await Promise.all(orders.map(pinnedIds => b.send({ type: "update-ai-correction-shortcuts", pinnedIds })));
+  assert.equal(peak, 1);
+  assert.deepEqual([...b.storage.get(key)], orders.at(-1));
+  const posts = b.posts.filter(m => m.type === "ai-correction-shortcuts-state");
+  assert.deepEqual(posts.map(m => m.pinnedIds), [orders.at(-1)]);
+});
+
 test("export skips unselected trees and never removes user layers with temporary names", async t => {
   const b = scene(t);
   const unrelated = b.node("FRAME", "Other project");

@@ -16,16 +16,33 @@
   const originalPostMessage = figma.ui.postMessage.bind(figma.ui);
   let originalSmartObjectCache = new Map();
   let originalSmartObjectExportEnabled = false;
+  let pendingScan = null;
 
   if (typeof originalOnMessage !== "function") {
     return;
   }
 
   globalScope[PATCH_FLAG] = true;
+  // The payload builder used to read bytes again for every occurrence,
+  // immediately before the enriched payload replaced them with these bytes.
+  globalScope.pigerOriginalImageSource = (id, imageHash) => {
+    if (!originalSmartObjectExportEnabled || !imageHash) return null;
+    const cached = originalSmartObjectCache.get(id);
+    return cached && cached.imageHash === imageHash ? cached : null;
+  };
 
   figma.ui.onmessage = async message => {
     if (isExportStartMessage(message)) {
-      await prepareOriginalSmartObjectCache(message);
+      const scan = pendingScan = {};
+      await prepareOriginalSmartObjectCache(message, scan);
+      if (pendingScan !== scan) return;
+      pendingScan = null;
+    } else if (message && message.type === "request-export-cancel" && pendingScan) {
+      // The runtime session only exists after the first image scan. A stop
+      // here must release the reservation and never start that session.
+      resetOriginalSmartObjectCache();
+      figma.ui.postMessage({ type: "export-error", cancelled: true, message: "PSD 만들기를 취소했습니다." });
+      return;
     }
 
     return originalOnMessage(message);
@@ -57,8 +74,9 @@
     return !!message && message.type === "request-export";
   }
 
-  async function prepareOriginalSmartObjectCache(message) {
-    resetOriginalSmartObjectCache();
+  async function prepareOriginalSmartObjectCache(message, scan) {
+    originalSmartObjectCache = new Map();
+    originalSmartObjectExportEnabled = false;
 
     if (!shouldEnableOriginalSmartObjects(message)) {
       return;
@@ -67,8 +85,10 @@
     originalSmartObjectExportEnabled = true;
 
     try {
-      originalSmartObjectCache = await collectOriginalSmartObjectSources(message);
+      const cache = await collectOriginalSmartObjectSources(message, scan);
+      if (scan === pendingScan) originalSmartObjectCache = cache;
     } catch (error) {
+      if (scan !== pendingScan) return;
       originalSmartObjectCache = new Map();
       console.warn("[piger-original-smart-object] Original image source scan failed.", error);
     }
@@ -80,11 +100,12 @@
   }
 
   function resetOriginalSmartObjectCache() {
+    pendingScan = null;
     originalSmartObjectExportEnabled = false;
     originalSmartObjectCache = new Map();
   }
 
-  async function collectOriginalSmartObjectSources(message) {
+  async function collectOriginalSmartObjectSources(message, scan) {
     const cache = new Map();
     const imageCacheByHash = new Map();
     const selection = Array.from(figma.currentPage.selection || []);
@@ -97,7 +118,7 @@
     let scannedCount = 0;
     let readCount = 0;
 
-    while (stack.length > 0) {
+    while (stack.length > 0 && scan === pendingScan) {
       const node = stack.pop();
       if (!node || node.removed) {
         continue;
@@ -106,6 +127,7 @@
       scannedCount += 1;
       if (scannedCount % SCAN_YIELD_INTERVAL === 0) {
         await waitForNextTick();
+        if (scan !== pendingScan) break;
       }
 
       if (ignoreHidden && node.visible === false) {
@@ -122,12 +144,14 @@
 
       const candidate = getOriginalImageCandidate(node);
       if (candidate) {
-        if (readCount > 0 && readCount % READ_YIELD_INTERVAL === 0) {
-          await waitForNextTick();
+        if (!imageCacheByHash.has(candidate.paint.imageHash)) {
+          if (readCount > 0 && readCount % READ_YIELD_INTERVAL === 0) {
+            await waitForNextTick();
+            if (scan !== pendingScan) break;
+          }
+          readCount += 1;
         }
-
-        readCount += 1;
-        const source = await buildOriginalSmartObjectSource(candidate, imageCacheByHash);
+        const source = await buildOriginalSmartObjectSource(candidate, imageCacheByHash, scan);
         if (source) {
           cache.set(node.id, source);
         }
@@ -157,7 +181,7 @@
     return { node, paint, bounds };
   }
 
-  async function buildOriginalSmartObjectSource(candidate, imageCacheByHash) {
+  async function buildOriginalSmartObjectSource(candidate, imageCacheByHash, scan) {
     const imageHash = candidate.paint.imageHash;
     let imageRecord = imageCacheByHash.get(imageHash);
 
@@ -168,6 +192,7 @@
       }
 
       const bytes = await image.getBytesAsync();
+      if (scan !== pendingScan) return null;
       const extension = detectImageExtension(bytes);
       const mimeType = detectImageMimeType(extension);
       const size = await readImageSize(image, bytes);
@@ -257,7 +282,7 @@
     }
 
     const source = typeof node.id === "string" ? originalSmartObjectCache.get(node.id) : null;
-    if (source) {
+    if (source && (!node.smartObjectSourceHash || node.smartObjectSourceHash === source.imageHash)) {
       convertToBitmapSmartObject(node);
       node.smartObjectSourceKind = "original-image";
       node.smartObjectSourceBytes = source.bytes;

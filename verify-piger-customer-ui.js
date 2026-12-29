@@ -433,6 +433,100 @@ module.exports = function register({
       assert.deepEqual(result.releases, []);
     }));
 
+  test("mini export: cancel the initial image scan and reuse a shared original on the next job", () =>
+    check({ role: "free", lang: "ko", quotaLeft: 2 }, async env => {
+      const { b, frame, $, sent } = env, go = navigate(env);
+      const meter = await useMeter(frame, { remaining: 2 });
+      const second = b.node("FRAME", "Second", 96, 120);
+      b.page.appendChild(second);
+      for (const root of [b.poster, second]) {
+        for (let i = 0; i < 8; i++) {
+          const layer = b.node("RECTANGLE", "Photo " + i, 20, 16);
+          layer.fills = [{ type: "IMAGE", imageHash: "reused", scaleMode: "FILL",
+            visible: true, opacity: 1, blendMode: "NORMAL" }];
+          root.appendChild(layer);
+        }
+      }
+      await env.choose([b.poster, second]);
+      let reads = 0, release;
+      const slow = new Promise(resolve => { release = resolve; });
+      const original = require("./verify-piger-runtime.js").fixturePNG(110, 85);
+      b.api.getImageByHash = () => ({
+        async getBytesAsync() {
+          if (++reads === 1) await slow;
+          return original.slice();
+        },
+        async getSizeAsync() { return { width: 110, height: 85 }; },
+      });
+      try {
+        await go("export");
+        await $(".pg-progress[data-phase=pgAnalyzing]").waitFor();
+        assert.equal(reads, 1);
+        await go("export");
+        await frame.waitForFunction(() => window.__psdMeter.releases.length === 1);
+        assert.equal((await meter()).remaining, 2);
+        assert.equal(env.downloads.length, 0);
+        assert.ok(!b.posts.some(m => m.type === "export-bundle-started"));
+        const files = readArchive(await download(env, "zip"));
+        for (const bytes of files.values()) readPsd(bytes, 96, 120);
+        assert.equal(files.size, 2);
+        assert.equal(reads, 2, "one read for the abandoned scan and one for all 16 subsequent layers");
+      } finally { release(); }
+      await env.wait(150);
+      assert.equal(b.posts.filter(m => m.type === "export-bundle-started").length, 1);
+      assert.equal(sent.filter(m => m.type === "piger-export-assembled").length, 1);
+      assert.equal(env.downloads.length, 1);
+      assert.equal((await meter()).remaining, 0);
+    }));
+
+  test("mini stages: prefetch once per root, stop during save preparation and retry the entire ZIP", () =>
+    check({ role: "free", lang: "ko", quotaLeft: 3 }, async env => {
+      const { b, frame, $, sent } = env;
+      const meter = await useMeter(frame, { remaining: 3, mode: "pause" });
+      const roots = [b.poster];
+      for (let i = 2; i <= 3; i++) {
+        const other = b.node("FRAME", "Poster-" + i, 96, 120);
+        for (let j = 0; j < 9; j++) other.appendChild(b.node("RECTANGLE", "Block-" + j, 24, 18));
+        b.page.appendChild(other);
+        roots.push(other);
+      }
+      await env.choose(roots);
+      await frame.evaluate(() => {
+        window.__stages = [];
+        window.__cancelFirstSave = true;
+        document.addEventListener("piger:export-stage", e => {
+          const { phase, rootIndex } = e.detail;
+          const tag = phase + (rootIndex || "");
+          if (tag !== window.__stages.at(-1)) window.__stages.push(tag);
+          if (phase === "pgSaving" && window.__cancelFirstSave) {
+            window.__cancelFirstSave = false;
+            document.querySelector("#piger-mini [data-mini-action=export]").click();
+          }
+        });
+      });
+      await navigate(env)("export");
+      await $(".pg-progress[data-phase=pgServer]").waitFor();
+      assert.equal(await $(".pg-progress-label").textContent(), "서버 확인");
+      await frame.evaluate(() => { window.__psdMeter.mode = "normal"; window.__resumePsd(); });
+      await frame.waitForFunction(() => window.__psdMeter.releases.length === 1);
+      assert.equal((await meter()).remaining, 3);
+      assert.equal(env.downloads.length, 0);
+      assert.equal(sent.filter(m => m.type === "piger-export-assembled").length, 0);
+      assert.equal(sent.filter(m => m.type === "request-next-export-root").length, 2);
+      assert.deepEqual(await frame.evaluate(() => window.__stages.filter(t => t !== "pgAnalyzing")), [
+        "pgAnalyzing1", "pgWriting1", "pgAnalyzing2", "pgWriting2", "pgAnalyzing3", "pgWriting3", "pgSaving",
+      ]);
+      const files = readArchive(await download(env, "zip"));
+      assert.equal(files.size, 3);
+      for (const bytes of files.values()) readPsd(bytes, 96, 120);
+      assert.equal(sent.filter(m => m.type === "request-next-export-root").length, 4);
+      assert.equal(sent.filter(m => m.type === "piger-export-assembled").length, 1);
+      assert.deepEqual(b.posts.filter(m => m.type === "export-root-ready").map(m => m.allowNextRoot),
+        [true, true, false, true, true, false]);
+      assert.equal((await meter()).remaining, 0);
+      assert.ok((await $("#piger-mini").innerText()).includes("저장 준비 완료"));
+    }));
+
   test("mini quota: a two-frame ZIP can spend exactly two remaining credits", () =>
     check({ role: "free", lang: "es", quotaLeft: 2 }, async env => {
       const { b, frame } = env;
@@ -706,7 +800,71 @@ module.exports = function register({
     });
   });
 
-  test("mini commands: PSD comes first, direct keys and native pins work under Edit", () =>
+  test("mini pin order: drag across rows, cancel, reorder quick pins and reopen with native storage", async () => {
+    let saved;
+    const start = ["comment", "rename", "unlock", "split", "guide", "detach"];
+    const keys = nodes => nodes.map(n => n.dataset.tool);
+    const shelf = ".pg-pin-shelf .pg-tile";
+    const quick = ".pg-shortcuts .pg-run";
+    const rows = ".pg-saved .pg-tool-run";
+    await check({ role: "pro", lang: "ko" }, async env => {
+      const { page, frame, $, sent, b } = env, go = navigate(env);
+      const ids = selector => frame.locator(selector).evaluateAll(keys);
+      const updates = () => sent.filter(m => m.type === "update-ai-correction-shortcuts");
+      async function drag(selector, from, to, cancel) {
+        const list = frame.locator(selector);
+        const a = await list.nth(from).boundingBox(), z = await list.nth(to).boundingBox();
+        await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(z.x + z.width / 2, z.y + z.height / 2, { steps: 7 });
+        assert.equal(await $("#piger-mini[data-reordering]").count(), 1);
+        assert.equal(await $(".pg-hover-card").count(), 0);
+        if (cancel === "escape") await page.keyboard.press("Escape");
+        if (cancel === "outside") await page.mouse.move(3, 8);
+        await page.mouse.up();
+        await env.wait(90);
+        assert.equal(await $("#piger-mini[data-reordering]").count(), 0);
+        assert.equal(await $("[data-moving]").count(), 0);
+      }
+      await go("edit", "edit");
+      await go("addPins");
+      for (const k of start.slice().reverse()) await go("pin:" + k);
+      await go("pickPins", "edit");
+      assert.deepEqual(await ids(shelf), start);
+      const count = updates().length;
+      await drag(shelf, 0, 4, "escape");
+      await drag(shelf, 3, 0, "outside");
+      assert.equal(updates().length, count);
+      assert.deepEqual(await ids(shelf), start);
+      await drag(shelf, 4, 0);
+      assert.deepEqual(await ids(shelf), ["guide", "comment", "rename", "unlock", "split", "detach"]);
+      await drag(shelf, 1, 5);
+      assert.deepEqual(await ids(shelf), ["guide", "rename", "unlock", "split", "detach", "comment"]);
+      await go("all", "all");
+      await drag(quick, 2, 0);
+      assert.deepEqual(await ids(quick), ["unlock", "guide", "rename"]);
+      await go("favorites", "favorites");
+      assert.deepEqual(await ids(rows), ["unlock", "guide", "rename", "split", "detach", "comment"]);
+      await drag(rows, 1, 3);
+      await go("pgMoveUp:detach");
+      assert.deepEqual(await ids(rows), ["unlock", "rename", "split", "detach", "guide", "comment"]);
+      assert.equal(updates().length, count + 5);
+      assert.ok(!b.requests.some(n => n.startsWith("run-")));
+      saved = [...b.storage].filter(([key]) => key.includes("shortcuts"));
+      assert.deepEqual(Array.from(saved[0][1]), updates().at(-1).pinnedIds);
+    });
+    await check({ role: "pro", lang: "es", dark: true, hostOptions: {
+      initialize({ storage }) { for (const [k, v] of saved) storage.set(k, v); },
+    } }, async env => {
+      const go = navigate(env);
+      await go("edit", "edit");
+      assert.deepEqual(await env.frame.locator(shelf).evaluateAll(keys),
+        ["unlock", "rename", "split", "detach", "guide", "comment"]);
+      await go("quick:unlock", "guard");
+    });
+  });
+
+  test("mini commands: PSD comes first, pin clicks work and number keys never run tools", () =>
     check({ role: "pro", dark: true, lang: "ko" }, async env => {
       const { frame, $, page, sent, b } = env;
       const go = navigate(env);
@@ -746,8 +904,10 @@ module.exports = function register({
       await go("pickPins");
       assert.deepEqual(await quick(), ["rename", "unlock", "split"]);
       await $(".pg-run").focus();
-      await page.keyboard.press("2");
-      await ready(env, "guard");
+      for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+      assert.equal(await $("#piger-mini").getAttribute("data-page"), "all");
+      assert.equal(await frame.locator(".pg-run [aria-keyshortcuts],.pg-run[aria-keyshortcuts],.pg-run .pg-key").count(), 0);
+      await go("quick:unlock", "guard");
       assert.deepEqual(b.sizes.at(-1), [270, 212]);
       assert.equal(await $(".pg-confirmation .pg-reminder").textContent(), "01 / Poster");
       await page.keyboard.press("Escape");
@@ -778,6 +938,8 @@ module.exports = function register({
       await page.mouse.move(0, 0);
       await $(".pg-run").focus();
       await page.keyboard.press("1");
+      assert.equal(await $("#layerNameReplaceModal").isVisible(), false);
+      await go("quick:rename");
       await $("#layerNameReplaceModal").waitFor({ state: "visible" });
       await frame.waitForFunction(() => document.activeElement.id === "layerNameFindInput");
       await page.keyboard.type("123/");
@@ -785,7 +947,7 @@ module.exports = function register({
       assert.ok(!b.requests.some(n => n.startsWith("run-")));
     }));
 
-  test("mini motion: favorites, grouped tools, search and pinned keys support real mouse hovers", () =>
+  test("mini motion: favorites, grouped tools, search and pinned buttons support real mouse hovers", () =>
     check({ role: "pro", lang: "ko" }, async env => {
       const { $, page, frame, b } = env;
       const go = navigate(env);
@@ -806,7 +968,7 @@ module.exports = function register({
       await go("pickPins");
       const pins = frame.locator(".pg-pin-shelf .pg-tile");
       assert.deepEqual(await pins.evaluateAll(nodes => nodes.map(n => n.dataset.tool)), ["split", "comment", "rename", "unlock"]);
-      assert.equal(await frame.locator(".pg-fav-key").count(), 3);
+      assert.equal(await frame.locator(".pg-fav-key,.pg-pin-shelf [aria-keyshortcuts]").count(), 0);
       await hover("quick:comment", "comment");
       await go("foldPins");
       assert.equal(await $(selector("foldPins")).getAttribute("aria-expanded"), "false");

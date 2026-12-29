@@ -501,7 +501,7 @@ function createCustomerPanel() {
     const exporting = (state.page === "home" || state.page === "expanded") && (s.quota?.checking || s.busy);
     const revision = exporting
       ? JSON.stringify(["exporting", state.page, localeIndex, s.theme, state.preview, s.id, s.count,
-        s.busy, s.cancelRequested, s.busy && mainAction.disabled, !!(s.busy && job?.total > 0)])
+        s.busy, s.cancelRequested, s.busy && mainAction.disabled, job?.phase, !!job?.total])
       : browsing
       ? JSON.stringify([state.page, localeIndex, s.theme, s.busy, tools.stateKey()])
       : JSON.stringify([
@@ -545,10 +545,10 @@ function createCustomerPanel() {
         if (list) list.scrollTop = oldScroll;
       }
     }
-    if (exporting && s.busy && job?.total > 0) {
+    if (exporting && s.busy) {
       const meter = wrap.querySelector(".pg-progress progress");
       const count = wrap.querySelector(".pg-progress-count");
-      if (meter) {
+      if (meter && job?.total > 0) {
         meter.max = job.total;
         meter.value = Math.min(job.total, Math.max(0, job.current || 0));
       }
