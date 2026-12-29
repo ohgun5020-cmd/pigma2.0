@@ -658,8 +658,8 @@ module.exports = function register({
       assert.ok(!b.requests.includes("request-export"));
     }));
 
-  test("mini quota: final credit produces a valid PSD in all five languages and blocks the next export", async () => {
-    const names = ["2026 Frame", "12 PSD", "al exportar 25 elementos", "86 件を書き出し", "导出 32 个"];
+  test("mini quota: final credit produces a valid PSD in all six languages and blocks the next export", async () => {
+    const names = ["2026 Frame", "12 PSD", "al exportar 25 elementos", "86 件を書き出し", "导出 32 个", "Exportar 12 quadros"];
     for (const [index, lang] of languages.entries()) {
       await check({ role: "free", lang, dark: index % 2 === 0, quotaLeft: 1 }, async env => {
         const { b, frame, $, choose } = env;
@@ -1376,7 +1376,7 @@ module.exports = function register({
     }
   });
 
-  test("mini matrix: five languages, two themes, all 32 tool routes and visible typography", async () => {
+  test("mini matrix: six languages, two themes, all 32 tool routes and visible typography", async () => {
     const issues = [];
     let screens = 0, actions = 0, searches = 0, hints = 0;
     const descriptions = fs.readFileSync(path.join(__dirname, "piger-ui", "strings.js"), "utf8")
@@ -1661,10 +1661,11 @@ module.exports = function register({
     }
     if (outputPath) fs.writeFileSync(path.join(outputPath, "checks.json"),
       JSON.stringify({ screens, actions, searches, hints, issues, captures }, null, 2));
-    assert.equal(screens, 240);
-    assert.equal(actions, 320);
-    assert.equal(searches, 960);
-    assert.equal(hints, 320, JSON.stringify(issues.slice(0, 3)));
+    const runs = languages.length * modes.length;
+    assert.equal(screens, 24 * runs);
+    assert.equal(actions, 32 * runs);
+    assert.equal(searches, 96 * runs);
+    assert.equal(hints, 32 * runs, JSON.stringify(issues.slice(0, 3)));
     assert.deepEqual(issues.slice(0, 8), [], JSON.stringify(issues.slice(0, 5)));
   });
 };

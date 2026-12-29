@@ -1157,14 +1157,20 @@ function renderSettings(s) {
     if (node === system) attr(node, "aria-pressed", active === name);
   }
   labelControl(languageTitle, "lang");
-  if (legalLinks[0]) labelControl(legalLinks[0], "privacy");
-  if (legalLinks[1]) labelControl(legalLinks[1], "terms");
+  // The short label is drawn with ::after. Expose it once to screen readers,
+  // without also reading the longer translated text behind it.
+  legalLinks.slice(0, 2).forEach((link, i) => {
+    const label = copy(i === 0 ? "privacy" : "terms");
+    attr(link, "data-piger-direct-label", "true");
+    attr(link, "aria-label", label);
+    labelControl(link, "", label);
+  });
   const admin = $("pigerWebAdminBadge");
   const planState = $("pigerWebPlanState");
   const raw = admin && !admin.hidden ? admin.textContent.trim() : planState.textContent.trim();
   const plan = raw.match(/\b(?:Pro|Basic|Free|Admin)\b/i);
   const owner = doc.dataset.pigerWebAdmin === "true";
-  put(planLabel, owner ? ["관리자", "Admin", "Admin", "管理者", "管理员"][localeIndex] : plan ? plan[0] : "");
+  put(planLabel, owner ? ["관리자", "Admin", "Admin", "管理者", "管理员", "Admin"][localeIndex] : plan ? plan[0] : "");
   const opened = panelList.find((p) => p.classList.contains("pb-active-panel"));
   if (opened && (opened.hidden || opened.hasAttribute("inert"))) routeSettings(null);
 }

@@ -27,7 +27,10 @@
     { "command": "piger-export-options-ja", "name": "書き出し設定を変更" },
     { "command": "piger-repeat-psd-zh-cn", "name": "重新创建 PSD" },
     { "command": "piger-repeat-zip-zh-cn", "name": "重新创建 ZIP" },
-    { "command": "piger-export-options-zh-cn", "name": "更改导出选项" }
+    { "command": "piger-export-options-zh-cn", "name": "更改导出选项" },
+    { "command": "piger-repeat-psd-pt-br", "name": "Recriar PSD" },
+    { "command": "piger-repeat-zip-pt-br", "name": "Recriar ZIP" },
+    { "command": "piger-export-options-pt-br", "name": "Alterar opções de exportação" }
   ],
   "networkAccess": {
     "allowedDomains": [

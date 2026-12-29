@@ -459,6 +459,27 @@ if (Test-Path $fontPostScriptMapBuilder) {
 }
 
 $bundle = [System.IO.File]::ReadAllText($source, [System.Text.Encoding]::UTF8)
+# Normalize detected Portuguese variants to the single pt-BR catalog. The iframe
+# formats status messages from the English source, just as it does for Spanish.
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'r==="es"||r.startsWith("es-")?"es":r==="zh"' `
+  -Replace 'r==="es"||r.startsWith("es-")?"es":r==="pt"||r.startsWith("pt-")||r.startsWith("pt_")?"pt-BR":r==="zh"' `
+  -ExpectedCount 1 -Label 'main pt-BR locale'
+$bundle = Replace-Exact -Text $bundle `
+  -Find '(i==null?void 0:i.locale)==="zh-CN",p=c?i.locale:null' `
+  -Replace '(i==null?void 0:i.locale)==="zh-CN"||(i==null?void 0:i.locale)==="pt-BR",p=c?i.locale:null' `
+  -ExpectedCount 1 -Label 'main pt-BR locale'
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'if(e==="es")return r;for(let a of xo)' `
+  -Replace 'if(e==="es"||e==="pt-BR")return r;for(let a of xo)' `
+  -ExpectedCount 1 -Label 'main pt-BR locale'
+
+# Remember the resolved automatic/manual UI locale for native Figma toasts.
+$bundle = Replace-Exact -Text $bundle `
+  -Find 'function Ot(){N({type:"preferences",preferences:P})}' `
+  -Replace 'function Ot(){pigerUiLocale=P.locale;N({type:"preferences",preferences:P})}' `
+  -ExpectedCount 1 -Label 'Figma notification language'
+
 # A marked artboard row can exceed the ordinary area threshold even though
 # every child is a small, independently editable frame.
 $bundle = Replace-Exact -Text $bundle `
@@ -4040,10 +4061,20 @@ if ($hasOriginalImageDownloadPatch -and $originalImageDownloadPatchContent.Trim(
 
 $patchedRuntimeParts += $psdOriginalImageSmartObjectPatchContent
 $patchedRuntimeParts += $aiDesignChatPatchContent
-$patchedRuntimeParts += [System.IO.File]::ReadAllText($pigerPreviewPatch, [System.Text.Encoding]::UTF8)
-$patchedRuntimeParts += [System.IO.File]::ReadAllText($pigerCustomerPatch, [System.Text.Encoding]::UTF8)
 
-[System.IO.File]::WriteAllText($destination, [string]::Join("`r`n", $patchedRuntimeParts), $utf8NoBom)
+# Route only our own calls through the translator. Do not modify the host API.
+# Function declarations are hoisted so startup notifications can use the same path.
+$runtime = [string]::Join("`r`n", $patchedRuntimeParts).Replace("figma.notify(", "pigerNotify(")
+$localeDirectory = Join-Path $root "piger-ui"
+$formatter = [System.IO.File]::ReadAllText((Join-Path $localeDirectory "pt-br.js"), [System.Text.Encoding]::UTF8)
+$notifier = [System.IO.File]::ReadAllText((Join-Path $localeDirectory "notifications.js"), [System.Text.Encoding]::UTF8)
+$messages = [System.IO.File]::ReadAllText((Join-Path $localeDirectory "pt-br-notifications.json"), [System.Text.Encoding]::UTF8)
+$runtime += "`r`n;`r`n$formatter`r`n$notifier`r`nfunction pigerPortugueseNotifications(){return $messages;}`r`n"
+# These two controllers have their own locale-aware labels. Preserve their exact
+# source boundaries so the packaged-source integrity check can verify them.
+$runtime += [System.IO.File]::ReadAllText($pigerPreviewPatch, [System.Text.Encoding]::UTF8)
+$runtime += "`r`n" + [System.IO.File]::ReadAllText($pigerCustomerPatch, [System.Text.Encoding]::UTF8)
+[System.IO.File]::WriteAllText($destination, $runtime, $utf8NoBom)
 
 & node $uiExternalizer $destination
 if ($LASTEXITCODE -ne 0) {

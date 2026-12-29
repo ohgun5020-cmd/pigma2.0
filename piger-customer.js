@@ -8,13 +8,14 @@ var pigerCustomerBridge = (function () {
   const options = "piger-export-options";
   // Figma renders manifest strings outside the iframe. Pick one pair in
   // the export language and replace only PIGER's previous commands.
-  const locales = ["ko", "en", "es", "ja", "zh-CN"];
+  const locales = ["ko", "en", "es", "ja", "zh-CN", "pt-BR"];
   const hints = [
     ["숨김 레이어 포함", "숨김 레이어 제외", "편집 가능 텍스트", "텍스트 이미지화"],
     ["Include hidden", "Skip hidden", "Editable text", "Rasterize text"],
     ["Con capas ocultas", "Sin capas ocultas", "Texto editable", "Texto rasterizado"],
     ["非表示を含む", "非表示を除外", "編集可能テキスト", "テキストを画像化"],
-    ["包含隐藏图层", "排除隐藏图层", "可编辑文本", "文本栅格化"]
+    ["包含隐藏图层", "排除隐藏图层", "可编辑文本", "文本栅格化"],
+    ["Com camadas ocultas", "Sem camadas ocultas", "Texto editável", "Texto rasterizado"]
   ];
   const suffixes = locales.map(function (locale) { return locale === "ko" ? "" : "-" + locale.toLowerCase(); });
   const commands = [];
@@ -84,7 +85,7 @@ var pigerCustomerBridge = (function () {
         const warnings = [
           "이 기기에 화면 선택을 저장하지 못했어요.", "Could not save this view on this device.",
           "No se pudo guardar esta vista en el dispositivo.", "この端末に表示設定を保存できませんでした。",
-          "无法在此设备上保存视图设置。"
+          "无法在此设备上保存视图设置。", "Não foi possível salvar esta visualização no dispositivo."
         ];
         figma.notify(warnings[Math.max(0, locales.indexOf(message.locale))], { error: true });
       }
@@ -249,7 +250,8 @@ var pigerCustomerBridge = (function () {
         "Couldn’t sync this view. We’ll retry next time you open PIGER.",
         "No se pudo sincronizar la vista. Se reintentará al abrir PIGER.",
         "表示設定を同期できませんでした。次回起動時に再試行します。",
-        "视图未同步，下次打开时会重试。"
+        "视图未同步，下次打开时会重试。",
+        "Falha ao sincronizar. Tentaremos de novo ao abrir o PIGER."
       ];
       figma.notify(warnings[Math.max(0, locales.indexOf(message.locale))], { error: true });
       return;

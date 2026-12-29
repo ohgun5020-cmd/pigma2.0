@@ -21,14 +21,15 @@ const js = "const pgToolMotion = " + JSON.stringify(scenes) + ";\n" + [
 // Parse in the same function scope used by the UI. Stop before writing an invalid bundle.
 new vm.Script("(() => {\n" + js + "\n});", { filename: "piger-b-panel.js" });
 new vm.Script(handoff, { filename: "piger-ui/handoff.js" });
-const labels = vm.runInNewContext(read("strings.js") + "\npbLines", {}, { timeout: 1000 });
+const { labels, locales } = vm.runInNewContext(read("strings.js") + "\n;({labels:pbLines, locales:pbLocales})", {}, { timeout: 1000 });
+if (new Set(locales).size !== locales.length) throw new Error("Duplicate PIGER locale");
 const ids = new Set();
 for (const row of labels.split("\n")) {
   const [id, ...values] = row.split("|");
   if (
     !id ||
     ids.has(id) ||
-    values.length !== 5 ||
+    values.length !== locales.length ||
     values.some((value) => !value.trim() || value.includes("{n}") !== values[0].includes("{n}"))
   ) {
     throw new Error("Invalid PIGER translations for " + id);
@@ -145,6 +146,17 @@ for (const [hook, patched] of [
   if (!result.includes(patched)) result = result.replace(hook, patched);
 }
 
+// The early importer and the late dialog localizer both need the same catalog.
+const portuguese = read("pt-br.js");
+const phrases = {
+  ...JSON.parse(read("pt-br-notifications.json")),
+  ...JSON.parse(read("pt-br-phrases.json")),
+};
+const localeSource = '(() => {\n"use strict";\n' + portuguese +
+  '\nwindow.__PIGER_PT_BR__ = createPigerPortuguese(' + JSON.stringify(phrases).replace(/</g, "\\u003c") +
+  ');\n})();';
+new vm.Script(localeSource, { filename: "piger-ui/pt-br.js" });
+insert("PT_BR", "  </head>", '<script id="piger-pt-br">\n' + localeSource + '\n</script>');
 insert("HANDOFF", "/* The B layout reads the live selection", handoff, true);
 insert("PIN_ORDER", "function togglePinnedId(id) {", read("pin-order.js"), true);
 insert(

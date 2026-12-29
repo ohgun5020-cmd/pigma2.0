@@ -83,7 +83,7 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
       if (window === parent) return;
       window.__localRequests = [];
       // Test-only route probe, before any document capture handlers. When not
-      // measuring the 320 routes every native click runs normally.
+      // measuring all tool routes every native click runs normally.
       window.addEventListener("click", event => {
         if (!window.__routeProbe) return;
         const target = event.target.closest("button.ai-correction-action[id]");
@@ -873,7 +873,7 @@ test("idle tooltips, pinned copies and the download name stay settled after loca
     await click('[data-pb-group="0"] summary');
     await click('[data-pb-group="0"] .ai-correction-action-pin');
     await wait(1400);
-    for (const locale of ["en", "es", "ja", "zh-CN", "ko"]) {
+    for (const locale of ["en", "es", "ja", "zh-CN", "pt-BR", "ko"]) {
       await tab("Settings");
       await switchLocale(frame, locale);
       await tab("Ai");
@@ -1026,7 +1026,42 @@ const switchLocale = async (frame, lang) => {
   await frame.waitForTimeout(110);
 };
 const modes = ["light", "dark"],
-  languages = ["ko", "en", "es", "ja", "zh-CN"];
+  languages = ["ko", "en", "es", "ja", "zh-CN", "pt-BR"];
+test("the customer language picker keeps native names and switches to Brazilian Portuguese and back", () =>
+  checkLayout({ role: "free", lang: "en" }, async ({ frame, click, wait, b }) => {
+    const item = action => '#piger-mini [data-mini-action="' + action + '"]';
+    await click(item("settings"));
+    await click(item("language"));
+    for (const [value, lang, label] of [["pt-BR", "pt-BR", "Idioma"], ["en", "en", "Language"], ["pt-BR", "pt-BR", "Idioma"], ["auto", "en", "Language"]]) {
+      await click(item("language:" + value));
+      await frame.waitForFunction(lang => document.documentElement.lang === lang, lang);
+      await wait(220);
+      const screen = await frame.locator("#piger-mini").innerText();
+      assert.ok(screen.includes(label) && screen.includes("Português (Brasil)") && screen.includes("English"));
+      const prefs = b.posts.findLast(m => m.type === "preferences").preferences;
+      assert.equal(prefs.locale, lang);
+      assert.equal(prefs.localeMode, value === "auto" ? "auto" : "manual");
+    }
+  }));
+
+test("Portuguese-only messages restore their source when the admin changes language", () =>
+  checkLayout({ role: "admin", lang: "en" }, async ({ frame, tab }) => {
+    await tab("Settings");
+    const status = frame.locator("#pigerVersionStatus");
+    const link = frame.locator("#viewSettings a[href$='/privacy']").first();
+    for (const lang of ["pt-BR", "en", "pt-BR", "ko"]) {
+      await switchLocale(frame, lang);
+      assert.equal(await status.textContent(), lang === "pt-BR" ? "Versão atualizada." : "Up to date on stable.");
+      assert.equal(await link.textContent(), lang === "pt-BR" ? "Política de privacidade" : "Privacy Policy");
+      const privacy = { "pt-BR": "Privacidade", en: "Privacy", ko: "개인정보 처리방침" }[lang];
+      const terms = { "pt-BR": "Termos", en: "Terms", ko: "이용약관" }[lang];
+      for (const name of [privacy, terms]) {
+        const row = frame.locator("#viewSettings").getByRole("link", { name, exact: true });
+        assert.equal(await row.count(), 1);
+      }
+    }
+  }));
+
 async function panelMatrix(env, screens) {
   const { frame, wait } = env;
   const press = (selector) => activate(frame, selector);
@@ -1200,13 +1235,13 @@ function audit(screens, admin) {
   }
   assert.equal(issues.length, 0, JSON.stringify(issues.slice(0, 5)));
 }
-test("130 panel layouts across five languages and both themes", () =>
+test("156 panel layouts across six languages and both themes", () =>
   check({ role: "free" }, async (env) => {
     const screens = [];
     await panelMatrix(env, screens);
     audit(screens, false);
   }));
-test("150 admin and dialog layouts including the automatic corner radius flow", () =>
+test("180 admin and dialog layouts including the automatic corner radius flow", () =>
   check({ role: "admin" }, async (env) => {
     const screens = [];
     await dialogMatrix(env, screens);

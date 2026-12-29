@@ -85,6 +85,24 @@
         return changedCount + "\u4EF6\u5909\u66F4\u3057\u307E\u3057\u305F" + (skippedCount > 0 ? "\u3001" + skippedCount + "\u4EF6\u30B9\u30AD\u30C3\u30D7" : "");
       },
     },
+    "pt-BR": {
+      alreadyRunning: "Já há uma alteração de nomes em andamento.",
+      finding: "Buscando camadas…",
+      replacing: "Renomeando camadas…",
+      previewingAffix: "Conferindo nomes…",
+      applyingAffix: "Adicionando texto aos nomes…",
+      previewError: "Não foi possível conferir os nomes.",
+      replaceError: "Não foi possível renomear as camadas.",
+      enterFind: "Digite o nome que deseja buscar.",
+      enterAffix: "Digite um prefixo ou sufixo.",
+      nothingToChange: "Nenhuma alteração.",
+      renameBlocked: "Não é possível renomear esta camada.",
+      selectFirst: "Selecione um quadro, grupo ou camada.",
+      noLayerNamesToChange: "Não há nomes para alterar.",
+      changed: function (changedCount, skippedCount) {
+        return "Camadas renomeadas: " + changedCount + (skippedCount > 0 ? " · Ignoradas: " + skippedCount : "");
+      },
+    },
     "zh-CN": {
       alreadyRunning: "\u56FE\u5C42\u540D\u79F0\u66FF\u6362\u5DF2\u5728\u8FDB\u884C\u4E2D\u3002",
       finding: "\u6B63\u5728\u67E5\u627E\u56FE\u5C42\u540D\u79F0...",
@@ -165,6 +183,7 @@
     if (!value) {
       return "ko";
     }
+    if (/^pt(?:$|[-_])/.test(value)) return "pt-BR";
     if (value === "zh-cn" || value === "zh-hans" || value.indexOf("zh") === 0) {
       return "zh-CN";
     }

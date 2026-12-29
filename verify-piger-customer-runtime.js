@@ -29,6 +29,38 @@ function scene(t, opts) {
   return b;
 }
 
+test("Portuguese regional settings resolve to pt-BR for the panel and native tool results", async t => {
+  for (const detectedLocale of ["pt", "pt-BR", "pt-PT", "PT_br"]) {
+    const b = scene(t);
+    await b.send({ type: "request-preferences", detectedLocale });
+    const current = b.posts.findLast(m => m.type === "preferences").preferences;
+    assert.equal(current.locale, "pt-BR");
+    assert.equal(current.localeMode, "auto");
+    b.poster.locked = true;
+    await b.send({ type: "run-unlock-locked-layers" });
+    assert.equal(b.notifies.at(-1), "Camadas desbloqueadas: 1");
+    assert.equal(b.poster.locked, false);
+  }
+});
+
+test("manual Portuguese survives reopening and switching back immediately restores native notifications", async t => {
+  const first = scene(t);
+  await first.send({ type: "request-preferences", detectedLocale: "en" });
+  await first.send({ type: "update-preferences", preferences: { locale: "pt-BR", localeMode: "manual" } });
+  const b = scene(t, { initialize({ storage }) {
+    for (const [k, v] of first.storage) storage.set(k, v);
+  } });
+  await b.send({ type: "request-preferences", detectedLocale: "ko" });
+  const current = b.posts.findLast(m => m.type === "preferences").preferences;
+  assert.equal(current.locale, "pt-BR");
+  assert.equal(current.localeMode, "manual");
+  await b.send({ type: "run-unlock-locked-layers" });
+  assert.equal(b.notifies.at(-1), "Nenhuma camada bloqueada.");
+  await b.send({ type: "update-preferences", preferences: { locale: "en", localeMode: "manual" } });
+  await b.send({ type: "run-unlock-locked-layers" });
+  assert.equal(b.notifies.at(-1), "There are no locked layers to unlock.");
+});
+
 test("admin layout: queued changes survive an immediate close without touching credentials or the canvas", async t => {
   const key = "piger:admin-customer-view:v1";
   const b = scene(t, { initialize({ storage }) {
@@ -375,13 +407,13 @@ test("returning to the canvas targets only the last successful frame on its own 
   assert.equal(b.flags.closed, true);
 });
 
-test("all five manifest languages replace only their own relaunch commands on export", async t => {
+test("all six manifest languages replace only their own relaunch commands on export", async t => {
   const b = scene(t);
   const labels = new Map(manifest.relaunchButtons.map(entry => [entry.command, entry.name]));
-  assert.equal(labels.size, 15);
+  assert.equal(labels.size, 18);
   const keep = { "another-button": "test" };
   b.poster.setRelaunchData(keep);
-  for (const [locale, suffix] of [["ko", ""], ["en", "-en"], ["es", "-es"], ["ja", "-ja"], ["zh-CN", "-zh-cn"]]) {
+  for (const [locale, suffix] of [["ko", ""], ["en", "-en"], ["es", "-es"], ["ja", "-ja"], ["zh-CN", "-zh-cn"], ["pt-BR", "-pt-br"]]) {
     for (const [format, type] of [["psd-only", "psd"], ["psd-with-png", "zip"]]) {
       await b.send({ ...await request(b, format), locale });
       const commands = b.poster.getRelaunchData();
