@@ -495,6 +495,7 @@ miniTerm5|댓글|Comments|Comentarios|コメント|评论
 miniTerm6|오타|Typos|Errores|誤字|错字
 miniTerm7|색상|Color|Color|色|颜色
 miniPreview|고객 모드로 보기|Preview customer mode|Ver como cliente|顧客モードで表示|预览客户模式
+miniSynced|계정에 저장됨|Saved to account|Guardado en la cuenta|アカウントに保存済み|已保存至账号
 miniReturn|관리자 모드로 돌아가기|Return to admin|Volver a admin|管理者モードへ戻る|返回管理员模式
 miniSelect|프레임을 선택하세요|Select a frame|Elige un marco|フレームを選択|请选择画框
 miniSelectHint|캔버스에서 고른 항목을 PSD로 만들어요.|Export a canvas selection to PSD.|Exporta la selección a PSD.|選択した項目を PSD に変換します。|将画布中的所选项目导出为 PSD。

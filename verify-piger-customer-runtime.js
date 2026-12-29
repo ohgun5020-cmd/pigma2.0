@@ -61,6 +61,26 @@ test("admin layout: queued changes survive an immediate close without touching c
   assert.deepEqual(next.posts.at(-1).customerViews, ["73300baa", "23cd4567"]);
 });
 
+test("account view: only a pending choice, its opaque scope and its revision can survive close", async t => {
+  const key = "piger:pending-admin-view:v1";
+  const entry = { scope: "1111aaaa", revision: 7, customer: true };
+  const b = scene(t, { initialize({ storage }) {
+    storage.set(key, [{ ...entry, token: "fixture" }, { ...entry, revision: -1 },
+      { ...entry, scope: "not an id" }, { ...entry, customer: "yes" }, null]);
+  } });
+  await b.send({ type: "piger-customer-ready" });
+  assert.deepEqual(structuredClone(b.posts.at(-1).pendingViews), [entry]);
+  const choose = data => b.send({ type: "piger-view-pending", ...data });
+  await choose({ ...entry, revision: 1.5 });
+  await choose({ ...entry, scope: "broken" });
+  const pending = { ...entry, scope: "2222aaaa", revision: 0 };
+  await Promise.all([choose({ ...pending, accessToken: "fixture" }), choose({ ...entry, revision: null }),
+    b.send({ type: "close-plugin" })]);
+  assert.equal(b.flags.closed, true);
+  assert.deepEqual(structuredClone(b.storage.get(key)), [pending]);
+  assert.equal(b.poster.getPluginData(key), "");
+});
+
 test("admin layout: storage errors leave login and close available, failed writes can be retried", async t => {
   const key = "piger:admin-customer-view:v1";
   const b = scene(t, { initialize({ api }) {

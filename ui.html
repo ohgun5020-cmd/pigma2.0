@@ -12652,7 +12652,7 @@ function togglePinnedId(id) {
             <footer class="settings-about" aria-label="PIGER app information">
               <div class="settings-about-main">
                 <strong>PIGER</strong>
-                <span id="pigerCurrentVersion" data-current-version="2.9.13">v2.9.13</span>
+                <span id="pigerCurrentVersion" data-current-version="2.9.14">v2.9.14</span>
               </div>
               <div class="settings-version-status" id="pigerVersionStatus" data-state="idle">Version status loads with notices.</div>
               <a href="mailto:ohgun5020@gmail.com">ohgun5020@gmail.com</a>
@@ -78956,6 +78956,28 @@ UPNG.encode.alphaMul = function(img, roundA) {
           }
         };
 
+        // Bind the write to this authenticated session, even if the account changes
+        // while a previous choice is still in flight. Never send tokens to the layout.
+        const createViewWriter = ({ serverUrl, accessToken }) => async (mode, ifRevision) => {
+          const controller = new AbortController();
+          const timeout = createAbortTimeout(controller, 5000);
+          try {
+            const response = await fetch(`${serverUrl}/api/plugin/view`, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+              cache: "no-store",
+              redirect: "error",
+              keepalive: true,
+              signal: controller.signal,
+              body: JSON.stringify({ mode, ifRevision }),
+            });
+            if (!response.ok) throw new Error("Could not sync plugin view");
+            return await response.json();
+          } finally {
+            timeout.clear();
+          }
+        };
+
         const publishPlanState = (payload) => {
           const user = payload && payload.user ? payload.user : null;
           const plan = user && user.plan ? String(user.plan).toLowerCase() : "free";
@@ -78996,6 +79018,8 @@ UPNG.encode.alphaMul = function(img, roundA) {
           root.dataset.pigerWebFreeBetaPsd = freeBetaPsdUnlimited ? "true" : "false";
           root.dataset.pigerWebPsdUnlimited = psdUsage && psdUsage.unlimited ? "true" : "false";
           window.__PIGER_WEB_ACCOUNT__ = accountPayload;
+          window.__PIGER_SAVE_PLUGIN_VIEW__ = isAdmin && user.isAdmin === true && user.pluginView
+            ? createViewWriter(readCurrentSettings()) : null;
           window.__PIGER_WEB_PLAN__ = {
             plan,
             tier,
@@ -79500,7 +79524,7 @@ UPNG.encode.alphaMul = function(img, roundA) {
         const LEGACY_SERVER_URLS = new Set(["https://oy-tools-production.up.railway.app"]);
         const NOTICE_URL = "https://pub-8e2f2ec9d22c4c97b52fe244b86bc4cf.r2.dev/notices/piger-notices.json";
         const NOTICE_CACHE_KEY = "piger:notices:v1";
-        const CURRENT_PLUGIN_VERSION = "2.9.13";
+        const CURRENT_PLUGIN_VERSION = "2.9.14";
         const MAX_NOTICE_BYTES = 64 * 1024;
         const panel = document.getElementById("settingsNoticePanel");
         const list = document.getElementById("pigerNoticeList");
@@ -83168,6 +83192,7 @@ miniTerm5|댓글|Comments|Comentarios|コメント|评论
 miniTerm6|오타|Typos|Errores|誤字|错字
 miniTerm7|색상|Color|Color|色|颜色
 miniPreview|고객 모드로 보기|Preview customer mode|Ver como cliente|顧客モードで表示|预览客户模式
+miniSynced|계정에 저장됨|Saved to account|Guardado en la cuenta|アカウントに保存済み|已保存至账号
 miniReturn|관리자 모드로 돌아가기|Return to admin|Volver a admin|管理者モードへ戻る|返回管理员模式
 miniSelect|프레임을 선택하세요|Select a frame|Elige un marco|フレームを選択|请选择画框
 miniSelectHint|캔버스에서 고른 항목을 PSD로 만들어요.|Export a canvas selection to PSD.|Exporta la selección a PSD.|選択した項目を PSD に変換します。|将画布中的所选项目导出为 PSD。
@@ -85777,6 +85802,109 @@ function createCustomerViews(ui, media) {
   }
   return { show, modes };
 }
+// The signed-in profile owns this preference. Only the old 2.9.13 choice
+// and unconfirmed writes use clientStorage. Neither can grant admin access.
+function createAccountView(send) {
+  const legacy = new Set(), pending = new Map();
+  let current = null;
+  function viewScope(user) {
+    const identity = String(user?.email || user?.id || "").trim().toLowerCase();
+    if (!identity) return "";
+    const value = identity + "|" + (user.createdAt || user.id || "");
+    let hash = 2166136261;
+    for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+    return (hash >>> 0).toString(16).padStart(8, "0");
+  }
+  function init({ customerViews, pendingViews }) {
+    if (Array.isArray(customerViews)) for (const key of customerViews) legacy.add(key);
+    if (Array.isArray(pendingViews)) for (const entry of pendingViews) pending.set(entry.scope, entry);
+  }
+  function valid(view) {
+    return view && Number.isSafeInteger(view.revision) && (view.revision === 0
+      ? view.mode === null : view.revision > 0 && ["admin", "customer"].includes(view.mode));
+  }
+  function local(scope, customer) {
+    if (customer) legacy.add(scope);
+    else legacy.delete(scope);
+    send({ type: "piger-admin-view", scope, customer, locale: pbLocales[localeIndex] });
+  }
+  function retry({ scope, customer }, revision) {
+    if (revision === null) pending.delete(scope);
+    else pending.set(scope, { scope, customer, revision });
+    send({ type: "piger-view-pending", scope, customer, revision, locale: pbLocales[localeIndex] });
+  }
+  function save(view, customer, ifRevision) {
+    view.customer = customer;
+    view.synced = false;
+    const choice = ++view.sequence;
+    retry(view, view.revision);
+    // Serialize quick toggles. Only the last selection can clear the retry or
+    // change the visible layout. An old login never updates the new account.
+    const run = async () => {
+      if (choice !== view.sequence || current !== view) return;
+      try {
+        const result = await view.write(customer ? "customer" : "admin", ifRevision);
+        if (!result?.ok || typeof result.saved !== "boolean" || !valid(result.view) || !result.view.revision)
+          throw new Error("Invalid view response");
+        view.revision = result.view.revision;
+        if (current !== view) return;
+        if (choice !== view.sequence) {
+          retry(view, view.revision);
+          return;
+        }
+        // An import or offline retry can lose a race with a newer device.
+        view.customer = result.view.mode === "customer";
+        view.synced = true;
+        retry(view, null);
+        if (legacy.has(view.scope)) local(view.scope, false);
+        schedule();
+      } catch (_) {
+        if (current === view && choice === view.sequence)
+          send({ type: "piger-view-deferred", locale: pbLocales[localeIndex] });
+      }
+    };
+    view.tail = view.tail ? view.tail.then(run) : run();
+  }
+  function resolve(user, allowed) {
+    const scope = allowed && viewScope(user);
+    if (!scope) {
+      current = null;
+      return false;
+    }
+    const remote = user.pluginView;
+    const write = valid(remote) && window.__PIGER_SAVE_PLUGIN_VIEW__;
+    // Plan refreshes must not interrupt editing or switch an active export.
+    if (current?.scope === scope && (!write || current.write)) {
+      if (write) current.write = write;
+      return current.customer;
+    }
+    const view = current = { scope, write, sequence: 0, revision: write ? remote.revision : 0,
+      customer: write ? remote.mode === "customer" : legacy.has(scope), synced: !!(write && remote.revision) };
+    if (write) {
+      const last = pending.get(scope);
+      if (last && last.revision === view.revision && (!view.revision || last.customer !== view.customer)) {
+        save(view, last.customer, view.revision);
+      } else {
+        if (last) retry(view, null);
+        if (legacy.has(scope)) {
+          if (view.revision) local(scope, false);
+          else save(view, true, 0);
+        }
+      }
+    }
+    return view.customer;
+  }
+  function choose(user, customer) {
+    if (!current || current.scope !== viewScope(user)) return false;
+    if (current.write) save(current, customer);
+    else {
+      current.customer = customer;
+      local(current.scope, customer);
+    }
+    return true;
+  }
+  return { init, resolve, choose, synced: () => !!current?.synced };
+}
 // Route customers through the small window. Auth, entitlements, document
 // changes and billing stay in the native 2.9.6 controllers.
 function createCustomerPanel() {
@@ -85799,25 +85927,8 @@ function createCustomerPanel() {
   const send = pluginMessage => parent.postMessage({ pluginMessage }, "*");
   const admin = () => doc.dataset.pigerWebAdmin === "true" && window.__PIGER_WEB_PLAN__?.isAdmin === true;
   const account = () => window.__PIGER_WEB_ACCOUNT__?.user;
-  // The live login and session payloads supply email + createdAt, but no user ID.
-  // This local lookup key never grants access. Only admin() can enable preview.
-  const customerViews = new Set();
-  function viewScope(user) {
-    const identity = String(user?.email || user?.id || "").trim().toLowerCase();
-    if (!identity) return "";
-    const value = identity + "|" + (user.createdAt || user.id || "");
-    let hash = 2166136261;
-    for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
-    return (hash >>> 0).toString(16).padStart(8, "0");
-  }
-  function chooseView(customer) {
-    const scope = viewScope(account());
-    if (!admin() || !ready || !scope) return false;
-    if (customer) customerViews.add(scope);
-    else customerViews.delete(scope);
-    send({ type: "piger-admin-view", scope, customer, locale: pbLocales[localeIndex] });
-    return true;
-  }
+  const accountView = createAccountView(send);
+  const chooseView = customer => ready && admin() && accountView.choose(account(), customer);
   const inNative = () => nativePages.has(state.page);
   const shownDialog = () => all(".modal-backdrop:not([hidden])").some(node =>
     node.getAttribute("aria-hidden") !== "true" && getComputedStyle(node).display !== "none");
@@ -86231,7 +86342,7 @@ function createCustomerPanel() {
     // While the saved session resolves, show a neutral mini window. Do not
     // populate the tools, quota or admin controls until the account is known.
     if (checkingSession && (user || !window.__PIGER_WEB_SESSION_PENDING__?.())) checkingSession = false;
-    if (ready && checkingSession && customerViews.size) {
+    if (ready && checkingSession) {
       if (!restoring) {
         restoring = true;
         viewport.hidden = false;
@@ -86248,10 +86359,12 @@ function createCustomerPanel() {
       return;
     }
     const userId = user ? String(user.id || user.email || "signed-in") : "";
-    state.preview = ready && admin() && customerViews.has(viewScope(user));
+    state.preview = ready && accountView.resolve(user, admin());
     const show = ready && !!user && (!admin() || state.preview);
     const hideEntry = !(ready && admin() && !state.preview);
     if (preview.hidden !== hideEntry) preview.hidden = hideEntry;
+    const syncHint = accountView.synced() ? " · " + copy("miniSynced") : "";
+    if (!hideEntry) attr(preview, "title", copy("miniPreview") + syncHint);
     if (restoring || active !== show || currentAccount !== userId) {
       restoring = false;
       changeMode(show, userId);
@@ -86362,6 +86475,8 @@ function createCustomerPanel() {
         if (list) list.scrollTop = oldScroll;
       }
     }
+    const adminButton = state.preview && titlebar?.querySelector(".pg-admin");
+    if (adminButton) attr(adminButton, "title", copy("miniReturn") + syncHint);
     if (exporting && s.busy) {
       const meter = wrap.querySelector(".pg-progress progress");
       const count = wrap.querySelector(".pg-progress-count");
@@ -86377,9 +86492,7 @@ function createCustomerPanel() {
   function receive(message) {
     if (message.type === "piger-web-auth-state") checkingSession = !active && !account() && !!message.state?.accessToken;
     if (message.type === "piger-customer-state" && !ready) {
-      if (Array.isArray(message.customerViews)) {
-        for (const scope of message.customerViews) customerViews.add(scope);
-      }
+      accountView.init(message);
       ready = true;
       launch = message.launch;
     }

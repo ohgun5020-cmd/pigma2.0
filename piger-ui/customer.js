@@ -20,25 +20,8 @@ function createCustomerPanel() {
   const send = pluginMessage => parent.postMessage({ pluginMessage }, "*");
   const admin = () => doc.dataset.pigerWebAdmin === "true" && window.__PIGER_WEB_PLAN__?.isAdmin === true;
   const account = () => window.__PIGER_WEB_ACCOUNT__?.user;
-  // The live login and session payloads supply email + createdAt, but no user ID.
-  // This local lookup key never grants access. Only admin() can enable preview.
-  const customerViews = new Set();
-  function viewScope(user) {
-    const identity = String(user?.email || user?.id || "").trim().toLowerCase();
-    if (!identity) return "";
-    const value = identity + "|" + (user.createdAt || user.id || "");
-    let hash = 2166136261;
-    for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
-    return (hash >>> 0).toString(16).padStart(8, "0");
-  }
-  function chooseView(customer) {
-    const scope = viewScope(account());
-    if (!admin() || !ready || !scope) return false;
-    if (customer) customerViews.add(scope);
-    else customerViews.delete(scope);
-    send({ type: "piger-admin-view", scope, customer, locale: pbLocales[localeIndex] });
-    return true;
-  }
+  const accountView = createAccountView(send);
+  const chooseView = customer => ready && admin() && accountView.choose(account(), customer);
   const inNative = () => nativePages.has(state.page);
   const shownDialog = () => all(".modal-backdrop:not([hidden])").some(node =>
     node.getAttribute("aria-hidden") !== "true" && getComputedStyle(node).display !== "none");
@@ -452,7 +435,7 @@ function createCustomerPanel() {
     // While the saved session resolves, show a neutral mini window. Do not
     // populate the tools, quota or admin controls until the account is known.
     if (checkingSession && (user || !window.__PIGER_WEB_SESSION_PENDING__?.())) checkingSession = false;
-    if (ready && checkingSession && customerViews.size) {
+    if (ready && checkingSession) {
       if (!restoring) {
         restoring = true;
         viewport.hidden = false;
@@ -469,10 +452,12 @@ function createCustomerPanel() {
       return;
     }
     const userId = user ? String(user.id || user.email || "signed-in") : "";
-    state.preview = ready && admin() && customerViews.has(viewScope(user));
+    state.preview = ready && accountView.resolve(user, admin());
     const show = ready && !!user && (!admin() || state.preview);
     const hideEntry = !(ready && admin() && !state.preview);
     if (preview.hidden !== hideEntry) preview.hidden = hideEntry;
+    const syncHint = accountView.synced() ? " · " + copy("miniSynced") : "";
+    if (!hideEntry) attr(preview, "title", copy("miniPreview") + syncHint);
     if (restoring || active !== show || currentAccount !== userId) {
       restoring = false;
       changeMode(show, userId);
@@ -583,6 +568,8 @@ function createCustomerPanel() {
         if (list) list.scrollTop = oldScroll;
       }
     }
+    const adminButton = state.preview && titlebar?.querySelector(".pg-admin");
+    if (adminButton) attr(adminButton, "title", copy("miniReturn") + syncHint);
     if (exporting && s.busy) {
       const meter = wrap.querySelector(".pg-progress progress");
       const count = wrap.querySelector(".pg-progress-count");
@@ -598,9 +585,7 @@ function createCustomerPanel() {
   function receive(message) {
     if (message.type === "piger-web-auth-state") checkingSession = !active && !account() && !!message.state?.accessToken;
     if (message.type === "piger-customer-state" && !ready) {
-      if (Array.isArray(message.customerViews)) {
-        for (const scope of message.customerViews) customerViews.add(scope);
-      }
+      accountView.init(message);
       ready = true;
       launch = message.launch;
     }

@@ -16,7 +16,7 @@ const handoff = ["variable-type.js", "handoff.js", "export-flow.js"].map(read).j
 const scenes = JSON.parse(read("customer-motion.json"));
 const js = "const pgToolMotion = " + JSON.stringify(scenes) + ";\n" + [
   "strings.js", "panel.js", "customer-media.js", "customer-motion.js", "customer-order.js", "customer-tools.js", "customer-views.js",
-  "customer.js", "dialogs.js"
+  "account-view.js", "customer.js", "dialogs.js"
 ].map(read).join("\n");
 // Parse in the same function scope used by the UI. Stop before writing an invalid bundle.
 new vm.Script("(() => {\n" + js + "\n});", { filename: "piger-b-panel.js" });

@@ -9,7 +9,7 @@ const { host, uiSource } = require("./verify-piger-runtime.js");
 
 const pw = require(process.env.PW_CORE || "playwright-core");
 
-async function connect(browser, { lang = "ko", role = "pro", dark = false, quotaLeft, hostOptions, legacy = false, duringLogin } = {}) {
+async function connect(browser, { lang = "ko", role = "pro", dark = false, quotaLeft, hostOptions, legacy = false, duringLogin, viewService } = {}) {
   const b = host(hostOptions);
   const [width, height] = b.sizes[0];
   assert.deepEqual([width, height], [270, 560]);
@@ -77,6 +77,7 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
       errors.push(m.type + " " + e.message);
     }
   });
+  if (viewService) await page.exposeFunction("__viewFixture", viewService);
   await page.addInitScript(
     ({ role, adminAddress, dark, quotaLeft, pauseLogin }) => {
       if (window === parent) return;
@@ -92,7 +93,7 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
         window.__routeProbe.push(target.id);
       }, true);
       window.__role = role;
-      window.fetch = async (url) => {
+      window.fetch = async (url, options = {}) => {
         const route = String(url)
           .split("?")[0]
           .replace(/^https?:\/\/[^/]+/, "");
@@ -122,6 +123,17 @@ async function connect(browser, { lang = "ko", role = "pro", dark = false, quota
         if (isSession && pauseLogin) {
           pauseLogin = false;
           await new Promise(resolve => { window.__continueLogin = resolve; });
+        }
+        if (window.__viewFixture && isSession && plan === "admin") {
+          user.isAdmin = true;
+          user.pluginView = await window.__viewFixture(null);
+        }
+        if (window.__viewFixture && route === "/api/plugin/view") {
+          const payload = await window.__viewFixture({
+            method: options.method, authorized: options.headers?.Authorization?.startsWith("Bearer "),
+            keepalive: options.keepalive, body: JSON.parse(options.body)
+          });
+          return Response.json(payload, { status: payload.ok ? 200 : 503 });
         }
         const isUsage = route.startsWith("/api/plugin/psd-usage");
         if (isUsage && plan === "guest") return Response.json({ authenticated: false }, { status: 401 });

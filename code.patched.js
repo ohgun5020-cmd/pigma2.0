@@ -56674,7 +56674,7 @@ var pigerCustomerBridge = (function () {
   let serial = 0, pending = null, recent = null;
   let launch = null;
 
-  // Preferences live on this device, never on a design node or in the auth record.
+  // Local storage only supports migration from 2.9.13, older servers and retries.
   const viewKey = "piger:admin-customer-view:v1";
   const validScope = value => typeof value === "string" && /^[0-9a-f]{8}$/.test(value);
   let viewWrites = Promise.resolve();
@@ -56686,13 +56686,30 @@ var pigerCustomerBridge = (function () {
       return [];
     }
   }
-  // Start the single local read alongside the login and selection handshakes.
+  const retryKey = "piger:pending-admin-view:v1";
+  const validRevision = n => Number.isSafeInteger(n) && n >= 0;
+  async function readPending() {
+    const entries = new Map();
+    try {
+      const pending = await figma.clientStorage.getAsync(retryKey);
+      if (Array.isArray(pending)) for (const entry of pending) {
+        if (entry && validScope(entry.scope) && typeof entry.customer === "boolean" && validRevision(entry.revision))
+          entries.set(entry.scope, { scope: entry.scope, customer: entry.customer, revision: entry.revision });
+      }
+    } catch (_) { /* Server preferences remain available. */ }
+    return entries;
+  }
+
+  // Read the old local choice and any unconfirmed write in parallel with sign-in.
   const initialViews = readViews();
+  const pendingViews = readPending();
   async function sendInitialState() {
     const customerViews = await initialViews;
+    const pending = await pendingViews;
     const selection = figma.currentPage.selection;
     const valid = launch && selection.length === 1 && selection[0].id === launch.id;
-    figma.ui.postMessage({ type: "piger-customer-state", launch: valid ? launch : null, customerViews: customerViews.slice() });
+    figma.ui.postMessage({ type: "piger-customer-state", launch: valid ? launch : null,
+      customerViews: customerViews.slice(), pendingViews: Array.from(pending.values()) });
     launch = null;
   }
 
@@ -56701,10 +56718,19 @@ var pigerCustomerBridge = (function () {
     const write = async function () {
       const scopes = await initialViews;
       const index = scopes.indexOf(message.scope);
-      if (message.customer && index < 0) scopes.push(message.scope);
-      if (!message.customer && index >= 0) scopes.splice(index, 1);
       try {
-        await figma.clientStorage.setAsync(viewKey, scopes.slice());
+        if (message.type === "piger-view-pending") {
+          const entries = await pendingViews;
+          const { scope, customer, revision } = message;
+          if (revision === null) entries.delete(scope);
+          else if (validRevision(revision)) entries.set(scope, { scope, customer, revision });
+          else return;
+          await figma.clientStorage.setAsync(retryKey, Array.from(entries.values()));
+        } else {
+          if (message.customer && index < 0) scopes.push(message.scope);
+          if (!message.customer && index >= 0) scopes.splice(index, 1);
+          await figma.clientStorage.setAsync(viewKey, scopes.slice());
+        }
       } catch (_) {
         const warnings = [
           "이 기기에 화면 선택을 저장하지 못했어요.", "Could not save this view on this device.",
@@ -56867,7 +56893,18 @@ var pigerCustomerBridge = (function () {
   launch = initialLaunch();
   figma.ui.onmessage = function (message, properties) {
     if (message && message.type === "piger-customer-ready") return sendInitialState();
-    if (message && message.type === "piger-admin-view") return saveView(message);
+    if (message && (message.type === "piger-admin-view" || message.type === "piger-view-pending")) return saveView(message);
+    if (message && message.type === "piger-view-deferred") {
+      const warnings = [
+        "계정에 저장하지 못했어요. 다음에 열 때 다시 시도합니다.",
+        "Couldn’t sync this view. We’ll retry next time you open PIGER.",
+        "No se pudo sincronizar la vista. Se reintentará al abrir PIGER.",
+        "表示設定を同期できませんでした。次回起動時に再試行します。",
+        "视图未同步，下次打开时会重试。"
+      ];
+      figma.notify(warnings[Math.max(0, locales.indexOf(message.locale))], { error: true });
+      return;
+    }
     if (message && message.type === "close-plugin")
       return viewWrites.then(() => originalOnMessage.call(this, message, properties));
     if (message && message.type === "piger-customer-resize") {

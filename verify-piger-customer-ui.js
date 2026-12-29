@@ -290,6 +290,144 @@ module.exports = function register({
       assert.ok(!env.b.requests.includes("request-export"));
     }));
 
+  const legacyKey = "piger:admin-customer-view:v1", retryKey = "piger:pending-admin-view:v1";
+  const enterCustomer = async env => {
+    await env.tab("Settings");
+    if (!await env.$("#settingsPlanStatusPanel").evaluate(e => e.open))
+      await env.click("#settingsPlanStatusPanel > summary");
+    await env.click("#pigerCustomerPreview");
+    await ready(env, "home");
+  };
+  const returnToAdmin = async env => {
+    await navigate(env)("return");
+    await env.$(".topbar").waitFor({ state: "visible" });
+    await env.frame.waitForFunction(() => innerHeight === 560);
+  };
+  function device(viewService, old = [], pending = []) {
+    return { role: "admin", viewService, hostOptions: { initialize({ storage }) {
+      if (old.length) storage.set(legacyKey, structuredClone(old));
+      if (pending.length) storage.set(retryKey, structuredClone(pending));
+    } } };
+  }
+
+  test("mini: account view migrates once, follows two isolated devices both ways and never grants access", async () => {
+    let profile = { mode: null, revision: 0 }, saved;
+    const writes = [];
+    const viewService = request => {
+      if (!request) return profile;
+      writes.push(request);
+      profile = { mode: request.body.mode, revision: profile.revision + 1 };
+      return { ok: true, saved: true, view: profile };
+    };
+    await check({ role: "admin" }, async env => {
+      await enterCustomer(env);
+      saved = [...env.b.storage.get(legacyKey)];
+    });
+    await check(device(viewService), async env => {
+      assert.ok(await env.$(".topbar").isVisible());
+      assert.equal(writes.length, 0, "an unconfigured device must not seed admin by default");
+    });
+    await check(device(viewService, saved), async env => {
+      await ready(env, "home");
+      assert.match(await env.$(".pg-admin").getAttribute("title"), /계정에 저장됨/);
+      assert.deepEqual(writes, [{ method: "POST", authorized: true, keepalive: true,
+        body: { mode: "customer", ifRevision: 0 } }]);
+      assert.deepEqual([...env.b.storage.get(legacyKey)], []);
+      assert.deepEqual([...env.b.storage.get(retryKey)], []);
+    });
+    await check({ ...device(viewService), lang: "en", dark: true, duringLogin: async ({ $ }) => {
+      await $(".pg-restore .pg-spinner").waitFor();
+      assert.ok(!await $(".topbar").isVisible());
+    } }, async env => {
+      await ready(env, "home");
+      assert.match(await env.$(".pg-admin").getAttribute("title"), /Saved to account/);
+      assert.equal(writes.length, 1);
+      assert.equal(env.b.storage.has(legacyKey), false);
+      await returnToAdmin(env);
+      assert.equal(profile.mode, "admin");
+      assert.deepEqual(writes.at(-1).body, { mode: "admin" });
+    });
+    await check({ ...device(viewService, saved), lang: "ja" }, async env => {
+      assert.ok(await env.$(".topbar").isVisible());
+      assert.deepEqual([...env.b.storage.get(legacyKey)], []);
+      assert.equal(writes.length, 2);
+      await enterCustomer(env);
+      assert.equal(profile.mode, "customer");
+      assert.deepEqual(writes.at(-1).body, { mode: "customer" });
+      await switchAccount(env, "free");
+      await ready(env, "home");
+      assert.ok(!await env.$(".pg-admin").isVisible());
+      assert.ok(!await env.$("#pigerCustomerPreview").isVisible());
+      assert.equal(await env.frame.evaluate(() => window.__PIGER_SAVE_PLUGIN_VIEW__), null);
+      await switchAccount(env, "admin");
+      await ready(env, "home");
+      assert.ok(await env.$(".pg-admin").isVisible());
+      assert.equal(writes.length, 3);
+      assert.ok(!env.sent.some(m => m.type === "request-export"));
+    });
+  });
+
+  test("mini: account view retries a failed save only while the account revision still matches", async () => {
+    let profile = { mode: "admin", revision: 8 }, pending;
+    const writes = [];
+    const viewService = request => {
+      if (!request) return profile;
+      writes.push(request.body);
+      if (writes.length === 1) return { ok: false };
+      profile = { mode: request.body.mode, revision: profile.revision + 1 };
+      return { ok: true, saved: true, view: profile };
+    };
+    await check(device(viewService), async env => {
+      await enterCustomer(env);
+      pending = structuredClone(env.b.storage.get(retryKey));
+      assert.deepEqual(pending, [{ scope: pending[0].scope, customer: true, revision: 8 }]);
+      assert.match(env.b.notifies.at(-1), /다음에 열 때/);
+      assert.doesNotMatch(await env.$(".pg-admin").getAttribute("title"), /계정에 저장됨/);
+    });
+    await check({ ...device(viewService, [], pending), lang: "es" }, async env => {
+      await ready(env, "home");
+      assert.deepEqual(writes.at(-1), { mode: "customer", ifRevision: 8 });
+      assert.deepEqual([...env.b.storage.get(retryKey)], []);
+      assert.equal(profile.revision, 9);
+    });
+    profile = { mode: "admin", revision: 10 };
+    await check({ ...device(viewService, [], pending), lang: "zh-CN" }, async env => {
+      assert.ok(await env.$(".topbar").isVisible());
+      assert.equal(writes.length, 2);
+      assert.deepEqual([...env.b.storage.get(retryKey)], []);
+    });
+    // The other device changes the selection between login and the retry.
+    const conflict = request => request
+      ? { ok: true, saved: false, view: profile } : { mode: "admin", revision: 8 };
+    await check(device(conflict, [], pending), async env => {
+      assert.ok(await env.$(".topbar").isVisible());
+      assert.deepEqual([...env.b.storage.get(retryKey)], []);
+    });
+  });
+
+  test("mini: account view rapid changes are serialized and only the final choice clears the retry", async () => {
+    let release;
+    const writes = [];
+    const viewService = async request => {
+      if (!request) return { mode: "admin", revision: 1 };
+      writes.push(request.body);
+      if (writes.length === 1) await new Promise(done => { release = done; });
+      return { ok: true, saved: true, view: { mode: request.body.mode, revision: 1 + writes.length } };
+    };
+    await check(device(viewService), async env => {
+      await enterCustomer(env);
+      await returnToAdmin(env);
+      assert.deepEqual(writes, [{ mode: "customer" }]);
+      assert.equal(env.b.storage.get(retryKey)[0].customer, false);
+      release();
+      await env.frame.waitForFunction(() => document.getElementById("pigerCustomerPreview").title.includes("계정에 저장됨"));
+      await env.wait(60);
+      assert.deepEqual(writes, [{ mode: "customer" }, { mode: "admin" }]);
+      assert.deepEqual([...env.b.storage.get(retryKey)], []);
+      assert.ok(await env.$(".topbar").isVisible());
+    });
+  });
+
   test("mini: admin view follows this account on reopen and both return controls reset it", async () => {
     const key = "piger:admin-customer-view:v1";
     let saved = [];
