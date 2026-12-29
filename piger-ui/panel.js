@@ -929,7 +929,6 @@ const toolEntries = Object.entries(editNames).flatMap(([id, [key, pic, gi]]) => 
   const btn = $(id);
   if (!btn || !actions.contains(btn)) return [];
   const group = btn.closest(".ai-correction-group");
-  const shell = btn.closest(".ai-correction-action-shell") || btn;
   if (!group) return [];
   const title = btn.querySelector(".ai-correction-action-title");
   if (!groups.has(group)) {
@@ -942,7 +941,10 @@ const toolEntries = Object.entries(editNames).flatMap(([id, [key, pic, gi]]) => 
   const words = [title && title.textContent, btn.getAttribute("aria-label"), ...pbCopy.get(key)].filter(
     Boolean,
   );
-  return [{ id, btn, shell, key, pic, group, words }];
+  // The legacy pin controls can wrap the action after panel initialization.
+  return [{ id, btn, key, pic, group, words,
+    get shell() { return btn.closest(".ai-correction-action-shell") || btn; },
+  }];
 });
 if (shortcuts) shortcuts.after(resultLabel, nothing);
 else if (nativeGroups.length) nativeGroups[0].before(resultLabel, nothing);

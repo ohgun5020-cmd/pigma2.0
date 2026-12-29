@@ -1044,6 +1044,40 @@ test("the customer language picker keeps native names and switches to Brazilian 
     }
   }));
 
+test("Portuguese tabs, tool descriptions and late pin controls have one localized accessible name", () =>
+  checkLayout({ role: "admin", lang: "pt-BR" }, async ({ frame, tab, wait }) => {
+    for (const lang of ["pt-BR", "en", "pt-BR"]) {
+      await tab("Settings");
+      await switchLocale(frame, lang);
+      const pt = lang === "pt-BR";
+      const byName = (role, name) => frame.getByRole(role, { name, exact: true }).count();
+      assert.equal(await byName("combobox", pt ? "Idioma" : "Language"), 1);
+      if (pt) {
+        for (const name of ["Criar", "Importar", "Editar", "Ajustes"]) {
+          assert.equal(await byName("tab", name), 1, name);
+        }
+        await tab("Main");
+        assert.equal(await byName("button", "Criar PSD"), 1);
+      }
+      await tab("Ai");
+      await frame.evaluate(() => document.querySelectorAll("details[data-pb-group]").forEach(d => d.open = true));
+      await wait(420);
+      const tool = id => frame.locator("#" + id).getAttribute("aria-label");
+      assert.match(await tool("aiUnlockLockedLayersButton"), pt ? /^Desbloquear camadas\. Encontre / : /^Unlock Locked Layers\. Find /);
+      for (const [id, format] of [["aiVideoToGifButton", "GIF"], ["aiVideoToApngButton", "APNG"]]) {
+        const label = await tool(id);
+        assert.ok(label.includes(format) && label.includes(pt ? "Selecione um vídeo" : "Select a local video"), label);
+      }
+      const pins = await frame.locator("[data-pb-group] .ai-correction-action-pin")
+        .evaluateAll(nodes => nodes.map(n => [n.getAttribute("aria-label"), n.dataset.tooltip]));
+      assert.ok(pins.length >= 32);
+      for (const [label, tooltip] of pins) {
+        assert.match(label, pt ? /^(Fixar nas ações rápidas|Desafixar) · / : /^(Pin to quick actions|Unpin) · /);
+        assert.equal(label, tooltip);
+      }
+    }
+  }));
+
 test("Portuguese-only messages restore their source when the admin changes language", () =>
   checkLayout({ role: "admin", lang: "en" }, async ({ frame, tab }) => {
     await tab("Settings");

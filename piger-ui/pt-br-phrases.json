@@ -601,6 +601,8 @@
   "Could not complete the AI video generation request.": "Não foi possível concluir a geração do vídeo com IA.",
   "Convert Video to GIF": "Converter vídeo em GIF",
   "Convert Video to APNG": "Converter vídeo em APNG",
+  "Convert video to GIF. Select a local video file and convert it to GIF.": "Converter vídeo em GIF. Selecione um vídeo local para converter em GIF.",
+  "Convert Video to APNG. Select a local video file and convert it to APNG.": "Converter vídeo em APNG. Selecione um vídeo local para converter em APNG.",
   "Video conversion was canceled.": "Conversão de vídeo cancelada.",
   "GIF conversion was canceled.": "Conversão para GIF cancelada.",
   "APNG conversion was canceled.": "Conversão para APNG cancelada.",

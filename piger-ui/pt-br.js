@@ -131,6 +131,11 @@ function createPigerPortuguese(catalog) {
     const exact = phrases.get(key);
     if (exact) return exact;
     if (key.length > 1200) return "";
+    // Older tool buttons concatenate two independently translated labels.
+    const parts = key.match(/^([^.]{1,95})\. (.+)$/);
+    if (parts && phrases.has(parts[1]) && phrases.has(parts[2])) {
+      return phrases.get(parts[1]) + ". " + phrases.get(parts[2]);
+    }
     if (key.startsWith("Cached: ")) {
       const cached = key.slice(8);
       const status = phrases.get(cached) || applyPatterns(counters, cached);

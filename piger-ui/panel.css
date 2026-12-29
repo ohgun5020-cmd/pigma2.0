@@ -55,6 +55,9 @@ html[data-piger-ui] .app .tabs .tab::after {
   margin:0; width:auto; max-width:100%; background:none; border:0; border-radius:0;
   font-size:10.8px;line-height:14px;letter-spacing:-.02em;color:inherit;white-space:nowrap;
 }
+/* A visible short label replaces translated text visually. Read the source only once. */
+html[data-piger-ui] [data-pb-label]:not(:empty)::after,
+html[data-piger-ui] .app .tabs .tab[data-pb-label]:not(:empty)::after {content:attr(data-pb-label) / ""}
 html[data-piger-ui] .app .tabs .tab::before, .pb-icon,
 html[data-piger-ui] :is(.pb-layer-opts .pb-pickmark,.pb-theme-indicator) .pb-icon,
 html[data-piger-ui] .app :is(#exportButton, #importActionButton)::before,
