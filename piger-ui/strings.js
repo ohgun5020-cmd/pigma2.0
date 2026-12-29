@@ -344,7 +344,9 @@ notices|공지사항|Updates|Novedades|お知らせ|公告|Novidades
 support|지원 문의|Contact support|Soporte|お問い合わせ|联系支持|Falar com o suporte
 memory|학습 메모리|Learning data|Aprendizaje|学習データ|学习记录|Aprendizado
 privacy|개인정보 처리방침|Privacy|Privacidad|プライバシー|隐私政策|Privacidade
-terms|이용약관|Terms|Condiciones|利用規約|使用条款|Termos
+terms|이용약관|Terms|Condiciones|利用規約|服务条款|Termos
+refund-policy|환불 정책|Refunds|Reembolsos|返金ポリシー|退款政策|Reembolsos
+policies|약관 및 정책|Terms and policies|Condiciones y políticas|規約とポリシー|条款与政策|Termos e políticas
 organize|레이어 정리|Layers|Capas|レイヤー整理|整理图层|Camadas
 alignment|정렬 및 교정|Align & adjust|Alinear y ajustar|整列と補正|对齐和调整|Alinhar e ajustar
 typography|텍스트|Text|Texto|テキスト|文本|Texto

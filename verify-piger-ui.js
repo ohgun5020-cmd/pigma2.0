@@ -1078,6 +1078,68 @@ test("Portuguese tabs, tool descriptions and late pin controls have one localize
     }
   }));
 
+const policyLabels = {
+  ko: ["이용약관", "개인정보 처리방침", "환불 정책"],
+  en: ["Terms", "Privacy", "Refunds"],
+  es: ["Condiciones", "Privacidad", "Reembolsos"],
+  ja: ["利用規約", "プライバシー", "返金ポリシー"],
+  "zh-CN": ["服务条款", "隐私政策", "退款政策"],
+  "pt-BR": ["Termos", "Privacidade", "Reembolsos"],
+};
+async function checkPolicyLinks({ frame, page, b, wait }, lang) {
+  const nav = frame.locator("#viewSettings .settings-about-links");
+  await nav.waitFor({ state: "visible" });
+  const slugs = ["terms", "privacy", "refund-policy"];
+  const hrefs = slugs.map(slug => "https://pigerplugin.com/" + lang.toLowerCase() + "/" + slug);
+  assert.deepEqual(await nav.locator("a").evaluateAll(nodes => nodes.map(n => n.href)), hrefs);
+  assert.equal(await nav.getByRole("link").count(), 3);
+  await nav.scrollIntoViewIfNeeded();
+  const bounds = await nav.locator("a").evaluateAll(nodes => nodes.map(n => {
+    const r = n.getBoundingClientRect();
+    return [Math.round(r.top), r.left >= 0 && r.right <= innerWidth && r.height >= 18 && r.width > 0];
+  }));
+  assert.ok(bounds.every(([y, fits]) => fits && y === bounds[0][0]), lang + " " + JSON.stringify(bounds));
+  const pages = page.context().pages().length;
+  for (const [i, name] of policyLabels[lang].entries()) {
+    const link = nav.getByRole("link", { name, exact: true });
+    assert.equal(await link.count(), 1);
+    assert.equal(await link.getAttribute("data-pb-label"), name);
+    if (i === 1) await link.press("Enter");
+    else await link.click();
+    await wait(85);
+    // A successful click must reach figma.openExternal exactly once with no account parameters.
+    assert.deepEqual(b.links.splice(0), [hrefs[i]]);
+    assert.equal(page.context().pages().length, pages);
+  }
+}
+test("policy links follow all six languages in customer Account & help, including auto", () =>
+  checkLayout({ role: "free", lang: "en" }, async (env) => {
+    const pick = action => env.click('#piger-mini [data-mini-action="' + action + '"]');
+    await pick("settings");
+    for (const choice of [...languages, "auto"]) {
+      await pick("language");
+      await pick("language:" + choice);
+      const active = choice === "auto" ? "en" : choice;
+      await env.frame.waitForFunction(lang => document.documentElement.lang === lang, active);
+      await pick("back");
+      await pick("account");
+      await checkPolicyLinks(env, active);
+      await pick("back");
+    }
+  }));
+
+test("policy links switch in place in admin settings, including auto", () =>
+  checkLayout({ role: "admin", lang: "ja", dark: true }, async (env) => {
+    await env.tab("Settings");
+    for (const lang of languages) {
+      await switchLocale(env.frame, lang);
+      await checkPolicyLinks(env, lang);
+    }
+    await env.frame.locator("#uiLanguageSelect").selectOption("auto");
+    await env.frame.waitForFunction(() => document.documentElement.lang === "ja");
+    await checkPolicyLinks(env, "ja");
+  }));
+
 test("Portuguese-only messages restore their source when the admin changes language", () =>
   checkLayout({ role: "admin", lang: "en" }, async ({ frame, tab }) => {
     await tab("Settings");

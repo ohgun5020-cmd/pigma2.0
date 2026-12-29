@@ -6883,7 +6883,9 @@ html[data-piger-ui] #viewSettings .settings-about-main strong {
   display:block;font-size:0;height:14px;width:58px;background:var(--pb-text);mask:var(--pb-i-Wordmark) center / auto no-repeat
 }
 html[data-piger-ui] #viewSettings :is(.settings-about-links a,#pigerCurrentVersion,#pigerVersionStatus) {font-size:10px;line-height:14px;--pb-size:10px;color:var(--pb-sub)}
-html[data-piger-ui] #viewSettings .settings-about-links a:hover {color:var(--pb-code)}
+html[data-piger-ui] #viewSettings .settings-about-links {max-width:100%;flex-wrap:wrap;gap:0 5px}
+html[data-piger-ui] #viewSettings .settings-about-links a {display:flex;align-items:center;min-height:22px;white-space:nowrap}
+html[data-piger-ui] #viewSettings .settings-about-links a:hover {color:var(--pb-code);text-decoration:underline;text-underline-offset:2px}
 html[data-piger-ui] #viewSettings #settingsScreenDebugRow {padding:4px 0 8px}
 html[data-piger-ui] #viewSettings #settingsScreenDebugRow .setting-hint {font-size:10.6px;line-height:1.4}
 html[data-piger-ui] #viewSettings #settingsScreenDebugRow .setting-label {display:none}
@@ -12822,14 +12824,16 @@ function togglePinnedId(id) {
             <footer class="settings-about" aria-label="PIGER app information">
               <div class="settings-about-main">
                 <strong>PIGER</strong>
-                <span id="pigerCurrentVersion" data-current-version="2.9.16">v2.9.16</span>
+                <span id="pigerCurrentVersion" data-current-version="2.9.17">v2.9.17</span>
               </div>
               <div class="settings-version-status" id="pigerVersionStatus" data-state="idle">Version status loads with notices.</div>
               <a href="mailto:ohgun5020@gmail.com">ohgun5020@gmail.com</a>
               <nav class="settings-about-links" aria-label="Legal">
-                <a href="https://pigerplugin.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+                <a data-policy="terms" target="_blank" rel="noopener noreferrer">Terms</a>
                 <span aria-hidden="true">·</span>
-                <a href="https://pigerplugin.com/terms" target="_blank" rel="noopener noreferrer">Terms</a>
+                <a data-policy="privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+                <span aria-hidden="true">·</span>
+                <a data-policy="refund-policy" target="_blank" rel="noopener noreferrer">Refunds</a>
               </nav>
             </footer>
           </div>
@@ -79725,7 +79729,7 @@ UPNG.encode.alphaMul = function(img, roundA) {
         const LEGACY_SERVER_URLS = new Set(["https://oy-tools-production.up.railway.app"]);
         const NOTICE_URL = "https://pub-8e2f2ec9d22c4c97b52fe244b86bc4cf.r2.dev/notices/piger-notices.json";
         const NOTICE_CACHE_KEY = "piger:notices:v1";
-        const CURRENT_PLUGIN_VERSION = "2.9.16";
+        const CURRENT_PLUGIN_VERSION = "2.9.17";
         const MAX_NOTICE_BYTES = 64 * 1024;
         const panel = document.getElementById("settingsNoticePanel");
         const list = document.getElementById("pigerNoticeList");
@@ -83253,7 +83257,9 @@ notices|공지사항|Updates|Novedades|お知らせ|公告|Novidades
 support|지원 문의|Contact support|Soporte|お問い合わせ|联系支持|Falar com o suporte
 memory|학습 메모리|Learning data|Aprendizaje|学習データ|学习记录|Aprendizado
 privacy|개인정보 처리방침|Privacy|Privacidad|プライバシー|隐私政策|Privacidade
-terms|이용약관|Terms|Condiciones|利用規約|使用条款|Termos
+terms|이용약관|Terms|Condiciones|利用規約|服务条款|Termos
+refund-policy|환불 정책|Refunds|Reembolsos|返金ポリシー|退款政策|Reembolsos
+policies|약관 및 정책|Terms and policies|Condiciones y políticas|規約とポリシー|条款与政策|Termos e políticas
 organize|레이어 정리|Layers|Capas|レイヤー整理|整理图层|Camadas
 alignment|정렬 및 교정|Align & adjust|Alinear y ajustar|整列と補正|对齐和调整|Alinhar e ajustar
 typography|텍스트|Text|Texto|テキスト|文本|Texto
@@ -84653,7 +84659,21 @@ if (support) {
   settingsStack.append(support);
 }
 settingsStack.append(about);
-const legalLinks = all(".settings-about-links a", about);
+const legalNav = about.querySelector(".settings-about-links");
+const legalLinks = all("a[data-policy]", legalNav);
+function policyUrl(link, locale) {
+  // Automatic language mode has already been resolved by the plugin.
+  const lang = pbLocales.includes(locale) ? locale : pbLocales[localeIndex];
+  return "https://pigerplugin.com/" + lang.toLowerCase() + "/" + link.dataset.policy;
+}
+for (const link of legalLinks) {
+  link.addEventListener("click", (event) => {
+    // Read the current selection even if the next panel repaint is still pending.
+    event.preventDefault();
+    const url = policyUrl(link, readPanel().locale);
+    parent.postMessage({ pluginMessage: { type: "piger-web-open-url", url } }, "*");
+  });
+}
 function routeSettings(panel) {
   const show = !!(panel && panel.open && !panel.hidden && !panel.hasAttribute("inert"));
   settingsStack.classList.toggle("pb-subpage", show);
@@ -84678,8 +84698,11 @@ function renderSettings(s) {
   labelControl(languageTitle, "lang");
   // The short label is drawn with ::after. Expose it once to screen readers,
   // without also reading the longer translated text behind it.
-  legalLinks.slice(0, 2).forEach((link, i) => {
-    const label = copy(i === 0 ? "privacy" : "terms");
+  attr(legalNav, "data-piger-direct-label", "true");
+  attr(legalNav, "aria-label", copy("policies"));
+  legalLinks.forEach((link) => {
+    const label = copy(link.dataset.policy);
+    attr(link, "href", policyUrl(link, s.locale));
     attr(link, "data-piger-direct-label", "true");
     attr(link, "aria-label", label);
     labelControl(link, "", label);

@@ -1136,7 +1136,21 @@ if (support) {
   settingsStack.append(support);
 }
 settingsStack.append(about);
-const legalLinks = all(".settings-about-links a", about);
+const legalNav = about.querySelector(".settings-about-links");
+const legalLinks = all("a[data-policy]", legalNav);
+function policyUrl(link, locale) {
+  // Automatic language mode has already been resolved by the plugin.
+  const lang = pbLocales.includes(locale) ? locale : pbLocales[localeIndex];
+  return "https://pigerplugin.com/" + lang.toLowerCase() + "/" + link.dataset.policy;
+}
+for (const link of legalLinks) {
+  link.addEventListener("click", (event) => {
+    // Read the current selection even if the next panel repaint is still pending.
+    event.preventDefault();
+    const url = policyUrl(link, readPanel().locale);
+    parent.postMessage({ pluginMessage: { type: "piger-web-open-url", url } }, "*");
+  });
+}
 function routeSettings(panel) {
   const show = !!(panel && panel.open && !panel.hidden && !panel.hasAttribute("inert"));
   settingsStack.classList.toggle("pb-subpage", show);
@@ -1161,8 +1175,11 @@ function renderSettings(s) {
   labelControl(languageTitle, "lang");
   // The short label is drawn with ::after. Expose it once to screen readers,
   // without also reading the longer translated text behind it.
-  legalLinks.slice(0, 2).forEach((link, i) => {
-    const label = copy(i === 0 ? "privacy" : "terms");
+  attr(legalNav, "data-piger-direct-label", "true");
+  attr(legalNav, "aria-label", copy("policies"));
+  legalLinks.forEach((link) => {
+    const label = copy(link.dataset.policy);
+    attr(link, "href", policyUrl(link, s.locale));
     attr(link, "data-piger-direct-label", "true");
     attr(link, "aria-label", label);
     labelControl(link, "", label);

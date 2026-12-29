@@ -426,7 +426,9 @@ html[data-piger-ui] #viewSettings .settings-about-main strong {
   display:block;font-size:0;height:14px;width:58px;background:var(--pb-text);mask:var(--pb-i-Wordmark) center / auto no-repeat
 }
 html[data-piger-ui] #viewSettings :is(.settings-about-links a,#pigerCurrentVersion,#pigerVersionStatus) {font-size:10px;line-height:14px;--pb-size:10px;color:var(--pb-sub)}
-html[data-piger-ui] #viewSettings .settings-about-links a:hover {color:var(--pb-code)}
+html[data-piger-ui] #viewSettings .settings-about-links {max-width:100%;flex-wrap:wrap;gap:0 5px}
+html[data-piger-ui] #viewSettings .settings-about-links a {display:flex;align-items:center;min-height:22px;white-space:nowrap}
+html[data-piger-ui] #viewSettings .settings-about-links a:hover {color:var(--pb-code);text-decoration:underline;text-underline-offset:2px}
 html[data-piger-ui] #viewSettings #settingsScreenDebugRow {padding:4px 0 8px}
 html[data-piger-ui] #viewSettings #settingsScreenDebugRow .setting-hint {font-size:10.6px;line-height:1.4}
 html[data-piger-ui] #viewSettings #settingsScreenDebugRow .setting-label {display:none}

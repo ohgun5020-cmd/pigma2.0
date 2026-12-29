@@ -76,6 +76,12 @@ The connected account authors the new comments. The original author and thread n
 - Main bundle: `code.patched.js`
 - UI entry: `ui.html`
 
+### PIGER 2.9.17 policy links
+
+In the compact window, open **Settings → Account & help**. In the admin panel, open **Settings**. Terms, Privacy and Refunds open the matching page on `https://pigerplugin.com` in the current plugin language. Automatic mode uses the language actually displayed by the plugin. The URL contains only the lowercase locale (`ko`, `en`, `es`, `ja`, `zh-cn` or `pt-br`) and the document path (`terms`, `privacy` or `refund-policy`).
+
+Run `node --test --test-name-pattern="policy links" verify-piger-ui.js` to check the two layouts, language changes, link labels and single external navigation per activation.
+
 ### PIGER 2.9.14 customer window and B admin panel
 
 PSD export serializes each editable layer's text into the `TySh` engine data. Keep `Txt2` at document level. Copying the layer engine data into that second tag on individual layers triggered an unreadable-data warning in Photoshop 2027. The UI regression test reads the actual layer records in both standalone and zipped PSDs.
