@@ -57,6 +57,8 @@ hint_pixel|좌표·크기를 정수로|Snap to whole pixels|Usar píxeles entero
 hint_buttonSize|글자에 맞춰 여백 조절|Fit padding to text|Ajustar márgenes|文字に合わせて余白調整|按文字调整内边距|Ajusta ao texto
 hint_skew|기울기·회전 조절|Tilt and rotate|Inclinar y girar|傾きと回転を調整|调整倾斜和旋转|Inclina e gira
 hint_radius|크기에 맞춰 자동 조절|Fit corners to size|Adaptar al tamaño|サイズに合わせて調整|按尺寸调整圆角|Ajusta ao tamanho
+hint_borders|색과 두께를 겹치기|Layer up to 5 strokes|Hasta 5 bordes|線を5本まで重ねる|叠加最多五层描边|Até 5 bordas
+hint_responsiveTable|표와 카드 동시 생성|Tables and cards|Tabla y tarjetas|表とカードを作成|生成表格和卡片|Tabela e cartões
 hint_colors|유사색을 대표색으로|Unify similar colors|Unificar tonos|近い色を一色に|相近颜色归为一色|Une tons parecidos
 hint_textStyle|크기·행간·색 통일|Unify type styles|Unificar estilos|文字サイズ・行間・色|统一字号行距和颜色|Unifica os estilos
 hint_selectText|하위 텍스트만 선택|Text layers only|Solo capas de texto|文字レイヤーのみ|仅选中文字图层|Só camadas de texto
@@ -70,6 +72,7 @@ hint_clearTypo|검수 표시만 제거|Only PIGER notes|Solo notas de PIGER|校�
 hint_crop|투명 여백 정리|Trim transparent areas|Recortar márgenes|透明な余白をカット|裁去透明边距|Corta transparências
 hint_originalSize|잘린 부분까지 복원|Restore full image|Restaurar imagen|切り抜きも元に戻す|恢复完整原图|Restaura o tamanho
 hint_original|중복 없이 내려받기|Skip duplicate files|Omitir duplicados|重複を除いて保存|去重后下载|Ignora duplicatas
+hint_webp|화질과 용량을 보고 저장|Compare size and quality|Compara peso y calidad|画質と容量を確認|对比画质和大小|Tamanho e qualidade
 hint_sharpen|윤곽·질감 강조|Bring out detail|Realzar detalles|輪郭と質感を強調|增强轮廓与纹理|Realça detalhes
 hint_tone|밝기·화이트 밸런스|Light and white balance|Luz y balance de color|明るさと白色を補正|亮度与白平衡|Ajusta luz e branco
 hint_palette|이미지로 팔레트 만들기|Build a palette|Crear una paleta|画像からパレット作成|从图片生成色板|Cria uma paleta
@@ -120,6 +123,12 @@ find_skew|수평 보정|Straighten|Enderezar|斜め補正|拉直|Endireitar
 tile_radius|둥글기|Radius|Redondear|角丸|圆角|Cantos
 row_radius|둥글기|Corner radius|Redondear|角丸を調整|调整圆角|Raio do canto
 find_radius|라운드|Round corners|Radio|角の丸み|半径|Arredondar cantos
+tile_borders|테두리|Strokes|Bordes|多重線|多重描边|Bordas
+row_borders|다중 테두리|Multi-stroke|Varios bordes|多重線|多重描边|Bordas múltiplas
+find_borders|여러 테두리|Multi border|Contornos|縁取り|多层边框|Contornos
+tile_responsiveTable|반응형 표|Table|Tabla|表作成|响应式表|Tabela
+row_responsiveTable|반응형 표|Responsive table|Tabla adaptable|レスポンシブ表|响应式表格|Tabela responsiva
+find_responsiveTable|엑셀 붙여넣기|Paste spreadsheet|Pegar datos|表を貼り付け|粘贴表格|Colar planilha
 tile_colors|색 묶기|Group hues|Unir tonos|色を統合|合并颜色|Unir tons
 row_colors|색 묶기|Group colors|Unir colores|色をまとめる|合并相似颜色|Agrupar cores
 find_colors|색상 통합|Merge colors|Combinar colores|色統合|合并色彩|Mesclar cores
@@ -159,6 +168,9 @@ find_originalSize|원래 크기|Reset size|Tamaño original|原寸|原始尺寸|
 tile_original|원본 저장|Save orig.|Guardar|元画像保存|保存原图|Salvar orig.
 row_original|원본 저장|Save original|Guardar orig.|元画像を保存|保存原图|Salvar original
 find_original|원본 내보내기|Export originals|Exportar original|原画像保存|导出原图|Baixar originais
+tile_webp|WebP 저장|WebP|WebP|WebP 保存|存为 WebP|WebP
+row_webp|WebP 저장|Save WebP|Guardar WebP|WebP 保存|保存 WebP|Salvar WebP
+find_webp|웹용 이미지 저장|Export WebP|Exportar WebP|WebP 書き出し|导出 WebP|Exportar WebP
 tile_sharpen|선명도|Sharpen|Enfocar|シャープ|锐化|Nitidez
 row_sharpen|선명도|Sharpen|Enfocar|シャープ補正|锐化图片|Ajustar nitidez
 find_sharpen|선명하게|Enhance|Nitidez|鮮明化|清晰度|Aumentar nitidez
@@ -366,6 +378,51 @@ pixel|정수 픽셀 정렬 교정|Align to pixels|Alinear a píxeles|ピクセ�
 buttonSize|버튼 사이즈 자동 맞춤|Fit button to text|Ajustar botón al texto|ボタンのサイズ調整|调整按钮尺寸|Ajustar botão ao texto
 skew|기울기 보정|Adjust skew|Ajustar inclinación|傾きを補正|调整倾斜|Ajustar inclinação
 radius|모서리 둥글기 조정|Corner radius|Redondear esquinas|角の丸みを調整|调整圆角|Raio dos cantos
+borders|다중 테두리|Multiple strokes|Bordes múltiples|多重線|多重描边|Bordas múltiplas
+responsiveTable|반응형 표|Responsive table|Tabla adaptable|レスポンシブ表|响应式表格|Tabela responsiva
+graphicBusy|만드는 중…|Creating…|Creando…|作成中…|正在创建…|Criando…
+graphicVerify|결과가 입력과 달라 취소했어요.|Result mismatch. Changes canceled.|El resultado no coincide. Se canceló la creación.|入力と一致しないため中止しました。|结果与输入不符，已取消。|O resultado não confere. Criação cancelada.
+graphicError|레이어를 확인하고 다시 시도해 주세요.|Check the layer and try again.|Revisa la capa y vuelve a intentarlo.|レイヤーを確認して再試行してください。|请检查图层并重试。|Confira a camada e tente de novo.
+graphicFont|Inter 글꼴을 불러올 수 없어요.|Could not load the Inter font.|No se pudo cargar la fuente Inter.|Inter フォントを読み込めません。|无法加载 Inter 字体。|Não foi possível carregar a fonte Inter.
+graphicMade|레이어를 만들고 검증했어요.|Created and checked.|Creación verificada.|作成と確認が完了しました。|已创建并验证。|Criação verificada.
+borderPick|편집 가능한 글자, 도형, 프레임을 하나 선택하세요.|Select one editable text layer, shape or frame.|Elige un texto, una forma o un marco editable.|編集可能なテキスト、図形、フレームを1つ選択。|请选择一个可编辑的文本、形状或画框。|Selecione um texto, forma ou quadro editável.
+borderValue|색상과 두께를 확인하세요. 0.1–100px|Use a valid color and 0.1–100 px.|Usa un color válido y 0,1–100 px.|色と太さ（0.1〜100px）を確認してください。|请检查颜色和宽度（0.1–100px）。|Use uma cor válida e 0,1–100 px.
+borderCreate|테두리 사본 만들기|Create outlined copy|Crear copia con bordes|縁取りしたコピーを作成|创建描边副本|Criar cópia com bordas
+borderShow|원본 보기|Original|Original|元の表示|查看原图|Original
+borderHide|테두리 보기|Show strokes|Ver bordes|線を表示|显示描边|Ver bordas
+borderAdd|테두리 추가|Add stroke|Añadir borde|線を追加|添加描边|Adicionar borda
+borderFill|채우기|Fill|Relleno|塗り|填充|Cor base
+borderIn|안쪽|Inside|Interior|内側|内侧|Interna
+borderOut|바깥쪽|Outside|Exterior|外側|外侧|Externa
+borderColor|테두리 {n} 색상|Stroke {n} color|Color del borde {n}|線{n}の色|描边 {n} 颜色|Cor da borda {n}
+borderWidth|테두리 {n} 두께 (px)|Stroke {n} width (px)|Grosor del borde {n} (px)|線{n}の太さ (px)|描边 {n} 宽度 (px)|Espessura da borda {n} (px)
+borderSide|테두리 {n} 위치|Stroke {n} position|Posición del borde {n}|線{n}の位置|描边 {n} 位置|Posição da borda {n}
+borderUp|테두리 {n} 위로|Move stroke {n} up|Subir borde {n}|線{n}を上へ|上移描边 {n}|Subir borda {n}
+borderRemove|테두리 {n} 삭제|Remove stroke {n}|Quitar borde {n}|線{n}を削除|移除描边 {n}|Remover borda {n}
+borderSample|예시|Sample|Ejemplo|サンプル|示例|Exemplo
+tablePC|PC 표|Desktop|Escritorio|PC 表|桌面表格|Desktop
+tableMO|모바일 카드|Mobile cards|Tarjetas|モバイルカード|移动卡片|Cartões
+tableBoth|둘 다|Both|Ambos|両方|两者|Ambos
+tableMake|표 만들기|Create table|Crear tabla|表を作成|创建表格|Criar tabela
+tablePair|PC 표와 모바일 카드 만들기|Create table and cards|Crear tabla y tarjetas|表とカードを作成|创建表格和卡片|Criar tabela e cartões
+tableCards|모바일 카드 만들기|Create mobile cards|Crear tarjetas|カードを作成|创建移动卡片|Criar cartões
+tablePaste|첫 행은 열 제목 · 엑셀 또는 CSV|Paste a sheet or CSV with headers|Pega una tabla o CSV con títulos|見出し付きの表・CSV を貼り付け|粘贴含表头的表格或 CSV|Cole tabela ou CSV com cabeçalho
+tableInvalid|첫 행은 제목, 아래는 1–50행. 2–8열로 맞춰 주세요.|Use a header and 1–50 rows with 2–8 columns each.|Usa títulos y 1–50 filas de 2–8 columnas.|見出しと1〜50行のデータを2〜8列で入力。|请填入表头和 1–50 行数据，每行 2–8 列。|Use cabeçalhos e 1–50 linhas com 2–8 colunas.
+tableSize|PC는 열당 80px 이상, 모바일은 240–1200px로 설정하세요.|Allow 80 px per column on desktop and 240–1200 px on mobile.|Usa 80 px por columna en PC y 240–1200 px en móvil.|PC は1列80px以上、モバイルは240〜1200px。|桌面每列至少 80px，移动端宽度 240–1200px。|Use 80 px por coluna no PC e 240–1200 px no celular.
+tableConflict|표 하나를 골라 다시 불러오세요.|Select one intact table and refresh.|Elige una tabla completa y actualiza.|表を1つ選び、再読み込みしてください。|请选择一个完整的表格并刷新。|Selecione uma tabela inteira e atualize.
+tableAdd|행 추가|Add row|Añadir fila|行を追加|添加行|Adicionar linha
+tableItem|새 항목|New item|Elemento|新規項目|新项目|Novo item
+tableWidth|너비 (px)|Width (px)|Ancho (px)|幅 (px)|宽度 (px)|Largura (px)
+tableRows|{n}행|{n} rows|{n} filas|{n}行|{n} 行|{n} linhas
+tableCols|{n}열|{n} cols|{n} cols.|{n}列|{n} 列|{n} col.
+tablePreview|미리보기|Preview|Vista previa|プレビュー|预览|Prévia
+tableModel|모델|Model|Modelo|モデル|型号|Modelo
+tableColor|색상|Color|Color|カラー|颜色|Cor
+tableFeature|특징|Feature|Función|特長|特点|Destaque
+tableBlue|블루|Blue|Azul|ブルー|蓝色|Azul
+tableSand|샌드|Sand|Arena|サンド|沙色|Areia
+tableTravel|휴대용 스피커|Portable speaker|Altavoz portátil|ポータブルスピーカー|便携式音箱|Caixa portátil
+tableHome|두 대를 연결해 스테레오로 재생|Pair two speakers for stereo sound|Conecta dos para sonido estéreo|2台接続でステレオ再生|连接两台即可播放立体声|Conecte duas para som estéreo
 colors|비슷한 색 묶기|Group similar colors|Agrupar colores|近い色をまとめる|合并相似颜色|Agrupar cores próximas
 textStyle|텍스트 스타일 정리|Clean up text styles|Ordenar estilos de texto|テキストスタイルを整理|整理文本样式|Organizar estilos de texto
 selectText|모든 텍스트 선택|Select all text|Seleccionar todo el texto|テキストをすべて選択|选择所有文本|Selecionar todo o texto
@@ -379,6 +436,27 @@ clearTypo|오타 주석 삭제|Clear typo notes|Borrar notas de ortografía|誤�
 crop|이미지 보이는 영역 맞춤|Fit visible image|Ajustar área visible|表示範囲に合わせる|适配可见区域|Ajustar à área visível
 originalSize|원본 크기 맞춤|Restore image size|Restaurar tamaño|元のサイズに戻す|恢复原始大小|Restaurar tamanho
 original|원본 이미지 저장|Save originals|Guardar originales|元画像を保存|保存原图|Salvar originais
+webp|WebP 저장|Save WebP|Guardar WebP|WebP で保存|保存为 WebP|Salvar WebP
+webpZip|ZIP 저장 · {n}개|Save ZIP · {n} files|Guardar ZIP · {n} archivos|ZIP 保存 · {n} 件|保存 ZIP · {n} 个文件|Salvar ZIP · {n} arquivos
+webpPick|저장할 프레임이나 레이어를 선택하세요.|Select a frame or layer to save.|Selecciona un marco o una capa.|保存するフレームかレイヤーを選択してください。|请选择要保存的画框或图层。|Selecione um quadro ou uma camada.
+webpPrev|이전 이미지|Previous image|Imagen anterior|前の画像|上一张|Imagem anterior
+webpNext|다음 이미지|Next image|Imagen siguiente|次の画像|下一张|Próxima imagem
+webpCompare|드래그해서 PNG와 WebP 비교|Drag to compare PNG and WebP|Arrastra para comparar PNG y WebP|ドラッグして PNG と WebP を比較|拖动对比 PNG 和 WebP|Arraste para comparar PNG e WebP
+webpQuality|화질|Quality|Calidad|画質|画质|Qualidade
+webpSize|크기|Size|Tamaño|サイズ|尺寸|Tamanho
+webpWidth|너비|Width|Ancho|幅|宽度|Largura
+webpTarget|장당 최대|Per file|Por archivo|1枚あたり|每张上限|Por arquivo
+webpAuto|자동|Auto|Auto|自動|自动|Automática
+webpNone|제한 없음|No limit|Sin límite|制限なし|不限|Sem limite
+webpBusy|WebP 변환 중…|Encoding WebP…|Creando WebP…|WebP に変換中…|正在转换 WebP…|Convertendo WebP…
+webpSent|다운로드를 요청했어요.|Download requested.|Descarga solicitada.|ダウンロードをリクエストしました。|已请求下载。|Download solicitado.
+webpUnavailable|이미지를 만들 수 없어요. 선택을 확인하거나 크기를 줄여 보세요.|Cannot render. Check the selection or try a smaller size.|Revisa la selección o reduce el tamaño.|選択を確認するかサイズを小さくしてください。|请检查所选图层或减小尺寸。|Verifique a seleção ou reduza o tamanho.
+webpUnsupported|이 환경은 WebP 저장을 지원하지 않아요.|WebP export is unavailable in this browser.|El navegador no permite exportar WebP.|この環境では WebP を保存できません。|当前环境不支持导出 WebP。|O navegador não permite exportar WebP.
+webpTooLarge|이미지가 너무 커요. 배율이나 너비를 줄여 주세요.|Image too large. Reduce the scale or width.|Reduce la escala o el ancho de la imagen.|倍率または幅を小さくしてください。|图片太大，请减小缩放比例或宽度。|Reduza a escala ou a largura da imagem.
+webpOver|목표 용량을 높이거나 크기를 줄여 주세요.|Raise the limit or reduce the image size.|Sube el límite o reduce el tamaño.|上限を増やすか画像を小さくしてください。|请提高大小上限或减小尺寸。|Aumente o limite ou reduza a imagem.
+webpBatchError|ZIP을 만들 수 없어요. 선택 개수를 줄여 주세요.|Cannot create ZIP. Select fewer items.|No se pudo crear el ZIP. Selecciona menos elementos.|ZIP を作成できません。選択数を減らしてください。|无法创建 ZIP，请减少选择数量。|Não foi possível criar o ZIP. Selecione menos itens.
+webpValue|너비와 용량을 양의 정수로 입력하세요.|Use whole numbers above zero for width and KB.|Usa enteros positivos para el ancho y los KB.|幅と容量は正の整数で入力してください。|宽度和大小请填写正整数。|Use números inteiros positivos para largura e KB.
+webpRefresh|미리보기 새로고침|Refresh preview|Actualizar vista previa|プレビューを更新|刷新预览|Atualizar prévia
 sharpen|선명도 보정|Sharpen|Enfocar|シャープ補正|锐化|Aumentar nitidez
 tone|색감 자동 보정|Auto color|Color automático|色を自動補正|自动调色|Cor automática
 palette|색상 추출|Extract colors|Extraer colores|色を抽出|提取颜色|Extrair cores
@@ -584,6 +662,8 @@ const editNames = {
   aiButtonTextAutoSizeButton: ["buttonSize", "AlignHorizontalSpaceAround", 1],
   aiSkewTransformButton: ["skew", "MoveDiagonal", 1],
   aiCornerRadiusButton: ["radius", "Radius", 1],
+  aiMultiBorderButton: ["borders", "MultiBorder", 1],
+  aiResponsiveTableButton: ["responsiveTable", "ResponsiveTable", 1],
   aiGroupSimilarColorsButton: ["colors", "SwatchBook", 1],
   aiTextStyleNormalizeButton: ["textStyle", "CaseSensitive", 1],
   aiSelectAllTextButton: ["selectText", "TextSelect", 2],
@@ -597,6 +677,7 @@ const editNames = {
   aiImageBoundsFitButton: ["crop", "Crop", 3],
   aiImageOriginalSizeFitButton: ["originalSize", "Maximize", 3],
   aiOriginalImageDownloadButton: ["original", "Download", 3],
+  aiWebpExportButton: ["webp", "FileImage", 3],
   aiImageSharpenButton: ["sharpen", "Aperture", 3],
   aiImageAutoToneButton: ["tone", "SunMedium", 3],
   aiColorExtractButton: ["palette", "Pipette", 3],

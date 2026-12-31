@@ -8,6 +8,8 @@ const uiFiles = ["ui.html", "ui-ai-correction.js", "ai-design-chat-ui.js", "ai-c
 const runtimeFiles = [
   "code.js",
   "piger-selection-preview.js",
+  "piger-webp-export.js",
+  "piger-graphics.js",
   "piger-customer.js",
   "psd-import-text-fix.js",
   "psd-export-boundary.js",

@@ -925,6 +925,10 @@ const nativeGroups = all(":scope > .ai-correction-group", actions);
 const groups = new Map();
 const shortcuts = $("aiCorrectionActionShortcuts");
 const quickTitle = shortcuts && shortcuts.querySelector(".ai-correction-shortcuts-title");
+// Install before collecting the shared edit catalog so the native pin,
+// search and shortcut controllers all target the same button.
+const webpTool = installWebpExport();
+const graphicsTools = installGraphicsTools();
 const toolEntries = Object.entries(editNames).flatMap(([id, [key, pic, gi]]) => {
   const btn = $(id);
   if (!btn || !actions.contains(btn)) return [];
@@ -1211,6 +1215,8 @@ function refreshPanel() {
     prevLang = lang;
     localeIndex = Math.max(0, pbLocales.indexOf(lang));
     attr(app, "data-pb-lang", pbLocales[localeIndex]);
+    webpTool.localize();
+    graphicsTools.localize();
     for (const span of all("[data-pb-copy]", app)) {
       if (span.dataset.pbCopy) put(span, copy(span.dataset.pbCopy));
     }

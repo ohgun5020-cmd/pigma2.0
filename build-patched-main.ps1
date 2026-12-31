@@ -34,6 +34,8 @@ $originalImageDownloadPatch = Join-Path $root "original-image-download.js"
 $psdOriginalImageSmartObjectPatch = Join-Path $root "psd-original-image-smart-object.js"
 $aiImageSharedBridgePatch = Join-Path $root "ai-image-shared-bridge.js"
 $pigerPreviewPatch = Join-Path $root "piger-selection-preview.js"
+$pigerWebpPatch = Join-Path $root "piger-webp-export.js"
+$pigerGraphicsPatch = Join-Path $root "piger-graphics.js"
 $pigerCustomerPatch = Join-Path $root "piger-customer.js"
 $pigerUiSync = Join-Path $root "sync-piger-ui.js"
 $destination = Join-Path $root "code.patched.js"
@@ -330,6 +332,8 @@ if ($LASTEXITCODE -ne 0) {
 
 $runtimeSyntaxSourceFiles = @(
   $pigerPreviewPatch
+  $pigerWebpPatch
+  $pigerGraphicsPatch
   $pigerCustomerPatch
   $patch,
   $exportPatch,
@@ -4073,6 +4077,8 @@ $runtime += "`r`n;`r`n$formatter`r`n$notifier`r`nfunction pigerPortugueseNotific
 # These two controllers have their own locale-aware labels. Preserve their exact
 # source boundaries so the packaged-source integrity check can verify them.
 $runtime += [System.IO.File]::ReadAllText($pigerPreviewPatch, [System.Text.Encoding]::UTF8)
+$runtime += "`r`n" + [System.IO.File]::ReadAllText($pigerWebpPatch, [System.Text.Encoding]::UTF8)
+$runtime += "`r`n" + [System.IO.File]::ReadAllText($pigerGraphicsPatch, [System.Text.Encoding]::UTF8)
 $runtime += "`r`n" + [System.IO.File]::ReadAllText($pigerCustomerPatch, [System.Text.Encoding]::UTF8)
 [System.IO.File]::WriteAllText($destination, $runtime, $utf8NoBom)
 

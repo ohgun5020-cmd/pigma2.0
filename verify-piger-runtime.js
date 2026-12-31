@@ -8,8 +8,8 @@ const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "manifest.json"
 const uiSource = fs.readFileSync(path.join(__dirname, manifest.ui), "utf8");
 const runtimeSource = fs.readFileSync(path.join(__dirname, manifest.main), "utf8");
 const { crc32, deflateSync } = require("node:zlib");
-function fixturePNG(width = 1, height = 1) {
-  // Real-size, opaque solid pixels for tests. No artwork is sent or read.
+function fixturePNG(width = 1, height = 1, rgba) {
+  // Real-size local pixels, opaque green unless a fixture supplies RGBA.
   const chunk = (name, data) => {
     const out = Buffer.alloc(data.length + 12);
     out.writeUInt32BE(data.length);
@@ -26,7 +26,7 @@ function fixturePNG(width = 1, height = 1) {
   const bytes = Buffer.alloc((width * 4 + 1) * height);
   for (let row = 0; row < height; row++)
     for (let col = 0; col < width; col++) {
-      bytes.writeUInt32BE(0x38f879ff, (width * 4 + 1) * row + col * 4 + 1);
+      bytes.writeUInt32BE(rgba ? rgba(col, row) : 0x38f879ff, (width * 4 + 1) * row + col * 4 + 1);
     }
   return new Uint8Array(
     Buffer.concat([

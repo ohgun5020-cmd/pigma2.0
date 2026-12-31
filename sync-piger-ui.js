@@ -11,12 +11,12 @@ const read = (name) => fs.readFileSync(path.join(dir, name), "utf8").replace(/\r
 const iconLicense = read("LICENSE-lucide.txt");
 if (iconLicense.includes("*/")) throw new Error("Invalid icon license comment");
 const css = "/*\n" + iconLicense + "\n*/\n" +
-  ["panel.css", "dialogs.css", "customer.css", "customer-commands.css"].map(read).join("\n");
+  ["panel.css", "dialogs.css", "customer.css", "customer-commands.css", "webp-export.css", "graphics.css"].map(read).join("\n");
 const handoff = ["variable-type.js", "handoff.js", "export-flow.js"].map(read).join("\n");
 const scenes = JSON.parse(read("customer-motion.json"));
 const js = "const pgToolMotion = " + JSON.stringify(scenes) + ";\n" + [
   "strings.js", "panel.js", "customer-media.js", "customer-motion.js", "customer-order.js", "customer-tools.js", "customer-views.js",
-  "account-view.js", "customer.js", "dialogs.js"
+  "account-view.js", "customer.js", "webp-export.js", "graphics.js", "dialogs.js"
 ].map(read).join("\n");
 // Parse in the same function scope used by the UI. Stop before writing an invalid bundle.
 new vm.Script("(() => {\n" + js + "\n});", { filename: "piger-b-panel.js" });
@@ -44,8 +44,8 @@ const icons = fs
 const iconNames = new Set(icons.map((file) => file.slice(0, -4)));
 const tools = vm.runInNewContext(read("strings.js") + "\neditNames", {}, { timeout: 1000 });
 const toolsInUI = Object.values(tools).filter(([, , group]) => group < 5);
-if (toolsInUI.length !== 32 || Object.keys(scenes).length !== toolsInUI.length)
-  throw new Error("Expected 32 PIGER customer tools");
+if (toolsInUI.length !== 35 || Object.keys(scenes).length !== toolsInUI.length)
+  throw new Error("Expected 35 PIGER customer tools");
 for (const [key, icon] of toolsInUI) {
   const poses = scenes[key];
   if (!iconNames.has(icon) || !poses || poses.length !== 4 ||
@@ -106,6 +106,12 @@ for (const name of ["ai-design-chat-ui.js", "ai-color-extract-ui.js"]) {
   if (first) result = result.replace("\n" + external, "");
 }
 if (/<script\b[^>]*\bsrc\s*=/i.test(result)) throw new Error("Unexpected external script in plugin UI");
+
+// Reuse the local image exporter's UTF-8, uncompressed ZIP writer. The PSD
+// export queue and the original-image download state stay independent.
+const imageZip = "function buildZipBlob(sourceFiles) {";
+if (result.split(imageZip).length !== 2) throw new Error("Missing or ambiguous image ZIP writer");
+insert("IMAGE_ZIP", imageZip, "window.__PIGER_BUILD_IMAGE_ZIP__ = buildZipBlob;", true);
 
 // Bind the acknowledgement to the bundle actually being assembled by the
 // serial export queue, never to a later selection event or download history.

@@ -1,0 +1,106 @@
+/* Both graphic editors use the native Edit panel's 270 × 560 viewport. */
+#piger-graphics {
+  inset:0;margin:0;width:100vw;height:100vh;max-width:none;max-height:none;
+  padding:11px 12px 12px;border:none;background:var(--pb-bg);color:var(--pb-text);
+  font:500 12px/1.4 var(--pb-type);font-variant-numeric:tabular-nums;overflow:auto;
+}
+#piger-graphics[open] {display:flex;flex-direction:column;gap:8px}
+#piger-graphics::backdrop {background:var(--pb-bg)}
+#piger-graphics [hidden] {display:none!important}
+#piger-graphics,#piger-graphics * {min-width:0;box-sizing:border-box}
+#piger-graphics :is(header,.gx-line,label) {display:flex;align-items:center;gap:5px}
+#piger-graphics header strong {font-size:14px;font-weight:650;flex:1}
+#piger-graphics :is(button,select,input,textarea) {
+  margin:0;padding:0;color:inherit;font:inherit;line-height:1.35;letter-spacing:inherit;
+  border:0;box-shadow:none;min-height:0;background:transparent;border-radius:5px;
+}
+#piger-graphics button {
+  display:flex;align-items:center;justify-content:center;gap:3px;height:27px;min-width:22px;
+  padding:0 4px;cursor:pointer;font-size:11px;font-weight:550;white-space:nowrap
+}
+#piger-graphics button:enabled:hover {background:var(--pb-card);color:var(--pb-code)}
+#piger-graphics :is(button,select,input,textarea):focus-visible {outline:2px solid var(--pb-code);outline-offset:1px}
+#piger-graphics :disabled {opacity:.5;cursor:default}
+#piger-graphics fieldset:disabled :disabled {opacity:1}
+#piger-graphics #gx-refresh {font:20px/1 Arial;color:var(--pb-sub)}
+#piger-graphics header button {width:26px}
+#piger-graphics .pb-icon {width:15px;height:15px}
+#piger-graphics fieldset {flex:auto;min-inline-size:0;display:flex;flex-direction:column;margin:0;border:0;padding:0}
+#piger-graphics section {flex:1;display:flex;flex-direction:column;gap:7px}
+#piger-graphics #gx-name {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#piger-graphics :is(#gx-original,#gx-switch,#gx-default) {color:var(--pb-sub)}
+#piger-graphics .gx-image {
+  flex:1 0 100px;position:relative;border-radius:8px;overflow:hidden;background-color:var(--pb-paper);
+  background-image:conic-gradient(var(--pb-tray) 25%,transparent 0 50%,var(--pb-tray) 0 75%,transparent 0);
+  background-size:16px 16px;box-shadow:inset 0 0 0 1px var(--pb-line);
+}
+#piger-graphics canvas {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#piger-graphics :is(#gx-add,#gx-row) {margin-left:auto;color:var(--pb-code);background:var(--pb-pick);padding:0 7px}
+#piger-graphics :is(input,select,textarea) {background:var(--pb-card);height:29px;padding:0 4px}
+#piger-graphics :is(input,textarea):invalid {box-shadow:inset 0 0 0 1px var(--pb-err)}
+#piger-graphics input[type=color] {padding:0;width:23px;height:23px;cursor:pointer;flex:none}
+#piger-graphics input[type=color]::-webkit-color-swatch-wrapper {padding:0}
+#piger-graphics input[type=color]::-webkit-color-swatch {border:1px solid var(--pb-line);border-radius:5px}
+#piger-graphics input[type=number] {appearance:textfield;text-align:center}
+#piger-graphics input[type=number]::-webkit-inner-spin-button {appearance:none}
+#piger-graphics :is(.gx-options,.gx-edge,.gx-sizes) {font-size:11px}
+#piger-graphics .gx-options {padding:2px 0}
+#piger-graphics #gx-edges {display:grid;gap:5px}
+#piger-graphics .gx-edge {gap:3px;display:grid;grid-template-columns:23px 57px 36px 1fr 20px 19px}
+#piger-graphics .gx-hex {padding:0 2px;font:500 11px/1 Consolas,monospace;text-align:center}
+#piger-graphics .gx-side {padding:0 1px;cursor:pointer}
+#piger-graphics .gx-edge button {padding:0;min-width:0;font-size:15px;color:var(--pb-sub)}
+#piger-graphics .gx-edge .pb-icon {width:13px;height:13px}
+#piger-graphics :is(#gx-sum,.gx-summary,.gx-preview-label) {color:var(--pb-sub);font-size:11px}
+#piger-graphics #gx-sum {justify-content:center;min-height:19px;white-space:pre}
+#piger-graphics .gx-modes {border-radius:7px;background:var(--pb-card);padding:3px;gap:1px}
+#piger-graphics .gx-modes button {flex:1;padding:0 3px;color:var(--pb-sub)}
+#piger-graphics .gx-modes button[aria-pressed=true] {background:var(--pb-bg);color:var(--pb-text);box-shadow:0 1px 4px #0001}
+#piger-graphics #gx-mode button:nth-child(2) {flex:1.32}
+#piger-graphics #gx-mode button:last-child {flex:.81}
+#piger-graphics .gx-preview-label {gap:3px;justify-content:space-between}
+#piger-graphics #gx-theme {margin-left:auto;flex:none}
+#piger-graphics #gx-theme button {height:21px;padding:0 6px;font-size:10.5px}
+#piger-graphics #gx-switch {font-size:10.5px}
+#piger-graphics #gx-paper {
+  --ink:#1b2431;--paper:#fff;--tint:#f4f7fa;--bar:#172c3a;--head:#fff;--line:#dce2eb;
+  border-radius:7px;border:1px solid var(--pb-line);background:var(--pb-tray);color:var(--ink);
+  height:130px;flex:1 0 115px;overflow:auto;scrollbar-width:thin;display:block;overscroll-behavior:contain
+}
+#piger-graphics #gx-paper[data-palette=dark] {
+  --ink:#f3f5fa;--paper:#1b2331;--tint:#212b3a;--bar:#baf6db;--head:#102c28;--line:#384355
+}
+#piger-graphics :is(.gx-grid,.gx-cards) {
+  margin:8px auto;font-size:10px;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.4
+}
+#piger-graphics :is(.gx-grid,.gx-card) {border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
+#piger-graphics :is(.gx-grid,.gx-card)>div {display:flex;gap:7px;padding:6px 7px}
+#piger-graphics :is(.gx-grid,.gx-card)>div:nth-child(odd) {background:var(--tint)}
+#piger-graphics .gx-grid>div+div {border-top:1px solid var(--line)}
+#piger-graphics .gx-grid>div span {flex:1}
+#piger-graphics :is(.gx-grid>div:first-child,.gx-card>b) {background:var(--bar);color:var(--head);font-weight:650}
+#piger-graphics .gx-card>b {display:block;padding:6px 7px}
+#piger-graphics .gx-card+.gx-card {margin-top:8px}
+#piger-graphics .gx-card>div span:first-child {width:30%;flex:none}
+#piger-graphics :is(.gx-grid,.gx-card)>div span:first-child {font-weight:650}
+#piger-graphics label[for=gx-data] {font-size:11px;color:var(--pb-sub);margin-top:2px}
+#piger-graphics #gx-data {
+  padding:7px;width:100%;height:85px;resize:none;font:11px/16px var(--pb-type);tab-size:4;
+  white-space:pre;scrollbar-width:thin;user-select:text;overscroll-behavior:contain
+}
+#piger-graphics .gx-sizes {border-top:1px solid var(--pb-line);gap:8px;padding-top:9px}
+#piger-graphics .gx-sizes span {margin-right:auto}
+#piger-graphics .gx-sizes label {gap:4px;color:var(--pb-sub)}
+#piger-graphics .gx-sizes input {width:48px;color:var(--pb-text)}
+#piger-graphics footer {margin-top:auto;display:grid;gap:4px;flex:none}
+#piger-graphics #gx-status {
+  color:var(--pb-code);font-size:11px;line-height:14px;text-align:center;
+  word-break:keep-all;overflow-wrap:anywhere
+}
+#piger-graphics #gx-status.gx-error {color:var(--pb-err)}
+#piger-graphics #gx-create {
+  width:100%;min-height:37px;background:var(--pb-go);color:var(--pb-on-go);
+  font-size:12px;line-height:16px;font-weight:650;height:auto;padding:6px 8px
+}
+#piger-graphics #gx-create:enabled:hover {background:#25e769}
+#piger-graphics #gx-create:disabled {opacity:1;background:var(--pb-disabled);color:var(--pb-disabled-text)}

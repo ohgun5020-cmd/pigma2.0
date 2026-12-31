@@ -574,7 +574,7 @@ module.exports = function register({
       await go("edit", "edit");
       await go("all", "all");
       await go("search", "search");
-      assert.equal(await frame.locator(".pg-tool-run").count(), 32);
+      assert.equal(await frame.locator(".pg-tool-run").count(), userTools.length);
       for (const id of adminOnly) assert.equal(await frame.locator('[data-command="' + id + '"]').count(), 0);
       await go("back", "all");
       await go("groups", "edit");
@@ -1283,7 +1283,7 @@ module.exports = function register({
       assert.ok(!b.requests.some(n => n.startsWith("run-")));
     }));
 
-  test("mini motion: 32 language-neutral four-step clips in both themes, rapid exit and reduced motion", async () => {
+  test("mini motion: all language-neutral four-step clips in both themes, rapid exit and reduced motion", async () => {
     for (const dark of [false, true]) {
       await check({ role: "pro", lang: "ko", dark }, async env => {
         const { frame, $, page, b } = env;
@@ -1304,7 +1304,7 @@ module.exports = function register({
           const r = b.getBoundingClientRect();
           return { key: b.dataset.tool, x: r.left + r.width / 2, y: r.top + r.height / 2 };
         }));
-        assert.equal(new Set(tiles.map(t => t.key)).size, 32);
+        assert.equal(new Set(tiles.map(t => t.key)).size, userTools.length);
         // Advance only the local browser clock. Actual pointer hit testing and the
         // production event listeners, DOM and four animation poses remain live.
         const start = Date.now();
@@ -1376,15 +1376,15 @@ module.exports = function register({
     }
   });
 
-  test("mini matrix: six languages, two themes, all 32 tool routes and visible typography", async () => {
+  test("mini matrix: six languages, two themes, all tool routes and visible typography", async () => {
     const issues = [];
     let screens = 0, actions = 0, searches = 0, hints = 0;
     const descriptions = fs.readFileSync(path.join(__dirname, "piger-ui", "strings.js"), "utf8")
       .split(/\r?\n/).filter(line => line.startsWith("hint_")).map(line => line.split("|"));
-    assert.equal(descriptions.length, 32);
+    assert.equal(descriptions.length, userTools.length);
     const words = fs.readFileSync(path.join(__dirname, "piger-ui", "strings.js"), "utf8")
       .split(/\r?\n/).filter(s => /^(tile|row|find)_/.test(s)).map(s => s.split("|"));
-    assert.equal(words.length, 96);
+    assert.equal(words.length, 3 * userTools.length);
     const outputPath = process.env.PIGER_MINI_QA;
     if (outputPath) fs.mkdirSync(outputPath, { recursive: true });
     const captures = [];
@@ -1455,7 +1455,9 @@ module.exports = function register({
             const tiles = root.querySelectorAll(".pg-tile");
             for (const button of tiles) {
               const st = getComputedStyle(button);
-              if (st.width !== "59px" || st.height !== "46px" || st.borderRadius !== "5px")
+              const grid = button.closest(".pg-tiles");
+              const wide = grid && button.matches(":nth-child(n+33)");
+              if (st.width !== (wide ? "80px" : "59px") || st.height !== (grid ? "40px" : "46px") || st.borderRadius !== "5px")
                 errors.push(["grid cell", button.dataset.command, st.width, st.height, st.borderRadius]);
             }
             return { errors, mode, width: innerWidth, height: innerHeight, page: root.dataset.page };
@@ -1508,7 +1510,7 @@ module.exports = function register({
         await record("10-edit", 387);
         await go("all", "all");
         const keys = await frame.locator("#piger-mini .pg-tile").evaluateAll(ns => ns.map(n => n.dataset.tool));
-        assert.equal(keys.length, 32);
+        assert.equal(keys.length, userTools.length);
         assert.equal(await frame.locator("#piger-mini .pg-run").count(), 0);
         await record("11-tools", 560);
         await page.keyboard.press("Tab");
@@ -1548,7 +1550,7 @@ module.exports = function register({
         hints += hintPass.count;
         if (hintPass.errors.length) issues.push({ lang, theme, label: "hints", errors: hintPass.errors });
         await go("groups", "edit");
-        const groups = [8, 6, 8, 8, 2];
+        const groups = [8, 8, 8, 9, 2];
         let total = 0;
         for (let i = 0; i < groups.length; i++) {
           await go("category-" + i, "category-" + i);
@@ -1563,8 +1565,8 @@ module.exports = function register({
         await go("search", "search");
         await record("18-search", 269);
         const results = frame.locator(".pg-found .pg-tool-run");
-        assert.equal(await results.count(), 32);
-        const counts = [9, 10, 9, 2, 6, 1, 3, 4];
+        assert.equal(await results.count(), userTools.length);
+        const counts = [9, 10, 10, 2, 8, 1, 3, 5];
         for (let i = 0; i < counts.length; i++) {
           if (i > 0) await go("clear");
           await go("term:" + i);
@@ -1663,9 +1665,9 @@ module.exports = function register({
       JSON.stringify({ screens, actions, searches, hints, issues, captures }, null, 2));
     const runs = languages.length * modes.length;
     assert.equal(screens, 24 * runs);
-    assert.equal(actions, 32 * runs);
-    assert.equal(searches, 96 * runs);
-    assert.equal(hints, 32 * runs, JSON.stringify(issues.slice(0, 3)));
+    assert.equal(actions, userTools.length * runs);
+    assert.equal(searches, 3 * userTools.length * runs);
+    assert.equal(hints, userTools.length * runs, JSON.stringify(issues.slice(0, 3)));
     assert.deepEqual(issues.slice(0, 8), [], JSON.stringify(issues.slice(0, 5)));
   });
 };

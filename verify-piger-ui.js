@@ -707,6 +707,8 @@ const userTools = [
   "aiButtonTextAutoSizeButton",
   "aiSkewTransformButton",
   "aiCornerRadiusButton",
+  "aiMultiBorderButton",
+  "aiResponsiveTableButton",
   "aiGroupSimilarColorsButton",
   "aiTextStyleNormalizeButton",
   "aiSelectAllTextButton",
@@ -720,6 +722,7 @@ const userTools = [
   "aiImageBoundsFitButton",
   "aiImageOriginalSizeFitButton",
   "aiOriginalImageDownloadButton",
+  "aiWebpExportButton",
   "aiImageSharpenButton",
   "aiImageAutoToneButton",
   "aiColorExtractButton",
@@ -1070,7 +1073,7 @@ test("Portuguese tabs, tool descriptions and late pin controls have one localize
       }
       const pins = await frame.locator("[data-pb-group] .ai-correction-action-pin")
         .evaluateAll(nodes => nodes.map(n => [n.getAttribute("aria-label"), n.dataset.tooltip]));
-      assert.ok(pins.length >= 32);
+      assert.ok(pins.length >= userTools.length);
       for (const [label, tooltip] of pins) {
         assert.match(label, pt ? /^(Fixar nas ações rápidas|Desafixar) · / : /^(Pin to quick actions|Unpin) · /);
         assert.equal(label, tooltip);
@@ -1348,3 +1351,5 @@ require("./verify-piger-customer-ui.js")({
   check: checkLayout, activate, languages, modes, userTools, adminOnly, paidTools, switchAccount,
   readArchive, readPsd, fileInput,
 });
+require("./verify-piger-webp-ui.js")({ check: checkLayout, languages, modes, readArchive });
+require("./verify-piger-graphics-ui.js")({ check: checkLayout, languages, modes });

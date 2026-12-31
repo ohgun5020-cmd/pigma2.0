@@ -23,7 +23,7 @@ function createCustomerPanel() {
   const accountView = createAccountView(send);
   const chooseView = customer => ready && admin() && accountView.choose(account(), customer);
   const inNative = () => nativePages.has(state.page);
-  const shownDialog = () => all(".modal-backdrop:not([hidden])").some(node =>
+  const shownDialog = () => webpTool.isOpen() || graphicsTools.isOpen() || all(".modal-backdrop:not([hidden])").some(node =>
     node.getAttribute("aria-hidden") !== "true" && getComputedStyle(node).display !== "none");
   const preview = control(null, "pg-preview-entry", "", () => {
     if (!chooseView(true)) return;

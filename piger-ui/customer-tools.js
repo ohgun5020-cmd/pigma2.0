@@ -13,6 +13,8 @@ const miniAliases = {
   buttonSize: "button fit size resize fit button to text but btn 버튼 맞춤 boton tamano botan saizu anniu",
   skew: "skew tilt rotate angle adjust skew ske 기울기 각도 inclinacion katamuki qingxie",
   radius: "radius round corner corners corner radius cor rad 모서리 둥글기 esquinas redondear marumi kado yuanjiao",
+  borders: "multi stroke strokes multiple outlines border borders ring inner outer 다중테두리 외곽선 윤곽선 획 스트로크 trazos bordes contornos 線 縁取り 描边 边框 bordas traços",
+  responsiveTable: "responsive table grid mobile card cards paste csv tsv spreadsheet excel 표 반응형 텍스트 엑셀 카드 모바일 시트 tabla adaptable tarjetas 表 テーブル カード 表格 卡片 tabela responsiva cartões",
   colors: "colors group similar group similar colors col pal 비슷한 묶기 agrupar colores iro yanse hebing",
   textStyle: "style styles font typography clean up text styles sty 스타일 estilos sutairu yangshi",
   selectText: "select all text select all text sel all texts 선택 전체 seleccionar sentaku xuanze",
@@ -26,6 +28,7 @@ const miniAliases = {
   crop: "crop fit visible fit visible image cro picture 보이는 영역 hyouji quyu",
   originalSize: "size original restore restore image size res original size 크기 원본 restaurar tamano saizu daxiao",
   original: "save export download original originals save originals sav save original 저장 원본 guardar originales hozon baocun yuantu",
+  webp: "webp web export save compress compression optimize download image zip kb 웹피 웹용 웹 이미지 저장 내보내기 압축 용량 투명 guardar exportar comprimir 書き出し 圧縮 导出 压缩 salvar exportar compactar",
   sharpen: "sharp sharpen clarity sha shar 선명도 선명 enfocar shaapu ruihua",
   tone: "tone auto auto color balance auto tone 색감 자동보정 automatico jidou tiaose",
   palette: "colors picker palette pick extract extract colors col pal 추출 팔레트 extraer colores iro tiqu",
@@ -37,12 +40,12 @@ const miniAliases = {
 const miniTerms = [
   ["unlock", "detach", "autolayout", "deleteHidden", "guide", "rename", "comment", "split", "selectText"],
   ["buttonSize", "textStyle", "selectText", "typo", "fix", "translate", "ocr", "highlight", "lineHeight", "clearTypo"],
-  ["ocr", "crop", "originalSize", "original", "sharpen", "tone", "palette", "reference", "merge"],
+  ["ocr", "crop", "originalSize", "original", "webp", "sharpen", "tone", "palette", "reference", "merge"],
   ["gif", "apng"],
-  ["pixel", "buttonSize", "skew", "radius", "colors", "textStyle"],
+  ["pixel", "buttonSize", "skew", "radius", "borders", "responsiveTable", "colors", "textStyle"],
   ["comment"],
   ["typo", "fix", "clearTypo"],
-  ["colors", "highlight", "tone", "palette"],
+  ["colors", "highlight", "tone", "palette", "borders"],
 ];
 const miniPro = new Set(["typo", "fix", "translate", "ocr", "reference"]);
 

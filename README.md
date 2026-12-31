@@ -76,6 +76,16 @@ The connected account authors the new comments. The original author and thread n
 - Main bundle: `code.patched.js`
 - UI entry: `ui.html`
 
+### PIGER 2.9.18 editing tools
+
+Open **Edit → Align & adjust** for the new drawing and layout commands. They create editable copies on the current page and check the generated layers against the input. The source stays in place.
+
+- **Multiple strokes** accepts one editable text layer, shape, vector or frame. Stack up to five inside or outside strokes, choose colors and set widths from 0.1 to 100 px. Each layer contains the cumulative width for its own side. Select the generated frame to read the widths back. After changing the face text, create a new copy from that frame to refresh the outlines. Image fills follow their shape's outline.
+- **Responsive table** reads pasted spreadsheet data or quoted CSV. Use one header row, 1–50 data rows, 2–8 columns, up to 2,000 characters per cell and 50,000 in total. Create a desktop table, mobile cards or both. Each output uses auto layout with wrapping text and content-based row heights. The two layouts are independent. Select a generated frame to reuse the current cell values in the editor.
+- **Edit → Images → Save WebP** renders the selection locally at the chosen scale or width. Set a per-file KB target for automatic quality selection. Multiple files export as one ZIP. An unreachable target blocks saving. WebP supports up to 16,383 pixels per side. Reduce the scale to export taller frames.
+
+Build with `build-patched-main.ps1` and check `node sync-piger-ui.js --check`. Run `node --test verify-piger-graphics.js verify-piger-runtime.js` for data integrity, stale selections and rollback. Run `node --test verify-piger-ui.js` for the two customer and admin layouts, localized dialogs and WebP downloads. Optional output directories are `PIGER_GRAPHICS_DIR`, `PIGER_WEBP_QA` and `PIGER_MINI_QA`.
+
 ### PIGER 2.9.17 policy links
 
 In the compact window, open **Settings → Account & help**. In the admin panel, open **Settings**. Terms, Privacy and Refunds open the matching page on `https://pigerplugin.com` in the current plugin language. Automatic mode uses the language actually displayed by the plugin. The URL contains only the lowercase locale (`ko`, `en`, `es`, `ja`, `zh-cn` or `pt-br`) and the document path (`terms`, `privacy` or `refund-policy`).

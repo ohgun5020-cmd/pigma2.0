@@ -7,6 +7,8 @@ const root = __dirname;
 
 const defaultFiles = [
   { file: "piger-selection-preview.js" },
+  { file: "piger-webp-export.js" },
+  { file: "piger-graphics.js" },
   { file: "piger-customer.js" },
   { file: "psd-import-text-fix.js" },
   { file: "psd-export-boundary.js" },
